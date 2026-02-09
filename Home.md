@@ -11,5 +11,6 @@ Welcome to the code-on-incus wiki!
 - **[Security Best Practices](Security-Best-Practices)** - Security recommendations for using COI
 
 ### Help and Reference
+- **[System Health Check](System-Health-Check)** - Diagnose setup issues and verify configuration
 - **[FAQ](FAQ)** - Frequently Asked Questions about COI
 - **[Troubleshooting](Troubleshooting)** - Common issues and solutions
