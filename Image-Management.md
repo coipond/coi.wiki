@@ -37,8 +37,8 @@ coi image publish coi-workspace-1 coi-rust --description "COI with Rust toolchai
 # Delete specific image
 coi image delete my-custom-image
 
-# Delete with confirmation
-coi image delete --force my-old-image
+# Delete old image
+coi image delete my-old-image
 ```
 
 ## Check Image Existence
