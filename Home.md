@@ -2,7 +2,13 @@ Welcome to the code-on-incus wiki!
 
 ## Documentation
 
+### Setup and Installation
+- **[macOS Setup Guide](macOS-Setup-Guide)** - Running COI on macOS with Colima/Lima
+
+### Configuration and Usage
+- **[Resource and Time Limits](Resource-and-Time-Limits)** - Control container resource consumption and runtime
+- **[Security Best Practices](Security-Best-Practices)** - Security recommendations for using COI
+
+### Help and Reference
 - **[FAQ](FAQ)** - Frequently Asked Questions about COI
 - **[Troubleshooting](Troubleshooting)** - Common issues and solutions
-- **[Security Best Practices](Security-Best-Practices)** - Security recommendations for using COI
-- **[Resource and Time Limits](Resource-and-Time-Limits)** - Control container resource consumption and runtime
