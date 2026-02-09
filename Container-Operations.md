@@ -83,11 +83,54 @@ coi container exec my-container -- ls -la /workspace
 # With user, environment, and working directory
 coi container exec my-container --user 1000 --env FOO=bar --cwd /workspace -- npm test
 
+# Allocate a PTY for interactive sessions (shells, tmux, etc.)
+coi container exec my-container -t -- bash
+coi container exec my-container --tty -- bash
+
+# Interactive tmux session with PTY
+coi container exec my-container -t -- tmux attach
+
 # Capture output in JSON format
 coi container exec my-container --capture -- echo "hello"
 
 # Capture output in raw format (for scripting)
 coi container exec my-container --capture --format=raw -- pwd
+```
+
+**PTY Allocation (`-t, --tty`)**
+
+The `-t` or `--tty` flag allocates a pseudo-terminal (PTY) for the command execution. This is essential for:
+
+- **Interactive shells** - Running bash, zsh, or other shells interactively
+- **Tmux sessions** - Attaching to or creating tmux sessions
+- **Terminal applications** - Any application that requires terminal capabilities (vim, nano, htop, etc.)
+- **Programs checking for TTY** - Applications that behave differently when stdin is a terminal
+
+**Important Notes:**
+
+- The `--tty` and `--capture` flags are mutually exclusive (cannot be used together)
+- PTY allocation requires stdin/stdout/stderr to be connected to the terminal
+- Without `-t`, the command runs in non-interactive mode (stdin is not a terminal)
+
+**Example Use Cases:**
+
+```bash
+# Start an interactive shell
+coi container exec my-container -t -- bash
+
+# Run a command that requires TTY
+coi container exec my-container -t -- python -c "import sys; print(sys.stdin.isatty())"
+# Output: True
+
+# Without -t, stdin is not a TTY
+coi container exec my-container -- python -c "import sys; print(sys.stdin.isatty())"
+# Output: False
+
+# Attach to tmux session in container
+coi container exec my-container -t -- tmux attach -t session-name
+
+# Run vim editor
+coi container exec my-container -t -- vim /workspace/file.txt
 ```
 
 ### Check Status
