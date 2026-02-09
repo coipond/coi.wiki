@@ -7,6 +7,7 @@ Welcome to the code-on-incus wiki!
 
 ### Configuration and Usage
 - **[Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions)** - Understanding how containers and sessions work
+- **[Snapshot Management](Snapshot-Management)** - Create checkpoints, rollback, and branch experiments
 - **[Network Isolation](Network-Isolation)** - Network security modes and firewalld setup
 - **[Resource and Time Limits](Resource-and-Time-Limits)** - Control container resource consumption and runtime
 - **[Security Best Practices](Security-Best-Practices)** - Security recommendations for using COI
