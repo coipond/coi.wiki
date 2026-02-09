@@ -45,6 +45,35 @@ coi clean --force
 
 Low-level container commands for advanced use cases and automation.
 
+### List Containers
+
+```bash
+# List all containers in text format (default)
+coi container list
+
+# List all containers in JSON format (for programmatic use)
+coi container list --format=json
+
+# Example JSON output structure:
+# [
+#   {
+#     "name": "my-container",
+#     "status": "Running",
+#     "created_at": "2026-02-09T10:30:00Z",
+#     "config": {...},
+#     "state": {...}
+#   }
+# ]
+```
+
+**Use Cases:**
+- **Automation** - Query container state in scripts
+- **Monitoring** - Check container status programmatically
+- **Integration** - Parse container info in other tools
+- **Admin checks** - Verify running containers exist
+
+**Note:** For a higher-level view with session info and workspace details, use `coi list` instead. The `coi container list` command provides raw Incus container data without session enrichment.
+
 ### Launch Containers
 
 ```bash
