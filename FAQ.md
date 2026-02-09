@@ -1,5 +1,3 @@
-# Frequently Asked Questions
-
 ## How is COI different from Docker Sandboxes?
 
 Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on macOS/Windows. On Linux, it falls back to traditional containers. COI is built specifically for Linux using Incus system containers:
