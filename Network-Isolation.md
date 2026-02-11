@@ -163,3 +163,24 @@ sudo chmod 440 /etc/sudoers.d/coi-firewalld
 - Firewalld direct rules are added with priorities (lower = evaluated first)
 - Restricted mode: Allow gateway, block RFC1918, allow all else
 - Allowlist mode: Allow gateway, allow specific IPs, block RFC1918, block all else
+
+### Automatic Cleanup
+
+COI automatically manages firewalld resources to prevent accumulation of stale configurations:
+
+- **Zone bindings cleanup**: When containers are deleted (via `coi kill` or `coi clean`), their veth interface zone bindings are automatically removed from firewalld
+- **Orphaned resource detection**: `coi clean --orphans` scans for and removes:
+  - Orphaned veth interfaces (no master bridge)
+  - Orphaned firewall rules (for non-existent container IPs)
+  - Orphaned firewalld zone bindings (veths registered in zones but no longer exist on the system)
+
+This prevents firewalld from accumulating stale interface bindings over time, which could otherwise cause configuration bloat and potential conflicts.
+
+**Manual cleanup:**
+```bash
+# Clean up all orphaned resources (veths, firewall rules, zone bindings)
+coi clean --orphans
+
+# Dry run to see what would be cleaned
+coi clean --orphans --dry-run
+```
