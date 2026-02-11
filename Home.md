@@ -12,9 +12,11 @@ Welcome to the code-on-incus wiki!
 - **[File Transfer](File-Transfer)** - Push/pull files between host and containers
 - **[Tmux Automation](Tmux-Automation)** - Automate AI sessions with tmux commands
 - **[Image Management](Image-Management)** - Create and manage custom images
-- **[Network Isolation](Network-Isolation)** - Network security modes and firewalld setup
 - **[Resource and Time Limits](Resource-and-Time-Limits)** - Control container resource consumption and runtime
-- **[Security Best Practices](Security-Best-Practices)** - Security recommendations for using COI
+
+### Security
+- **[Security Best Practices](Security-Best-Practices)** - Git hooks protection, path security, and safe commit practices
+- **[Network Isolation](Network-Isolation)** - Network security modes and firewalld setup
 
 ### Help and Reference
 - **[System Health Check](System-Health-Check)** - Diagnose setup issues and verify configuration
