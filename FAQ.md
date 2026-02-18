@@ -1,3 +1,20 @@
+## Why does my agent freeze completely with no error?
+
+The most common cause is a full `/tmp`. The agent writes gigabytes of temp data (package tarballs, compiler artefacts, test output) and the RAM-backed tmpfs silently fills up. The kernel blocks every subsequent write with `ENOSPC` and tools freeze waiting for I/O that will never complete.
+
+Quick check:
+```bash
+incus exec <container-name> -- df -h /tmp
+```
+
+If it shows 100% used, increase the cap in your config:
+```toml
+[limits.disk]
+tmpfs_size = "8GiB"   # default is 4GiB
+```
+
+See [Troubleshooting → Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task) for full diagnosis steps, immediate fixes without restarting, and the `TMPDIR` workaround for very large builds.
+
 ## How is COI different from Docker Sandboxes?
 
 Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on macOS/Windows. On Linux, it falls back to traditional containers. COI is built specifically for Linux using Incus system containers:

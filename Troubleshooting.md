@@ -1,3 +1,61 @@
+## Agent Freezes Completely Mid-Task
+
+**Symptom:** The agent stops producing output entirely — no error, no progress, just silence for minutes at a time. Often happens partway through `npm install`, a `cargo build`, running tests, or any operation that writes a lot of temporary data.
+
+**Cause:** `/tmp` inside the container is full. `/tmp` is a **tmpfs** — a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully — they freeze waiting for a write that will never succeed.
+
+Common sources of large `/tmp` usage:
+- `npm` / `yarn` / `pnpm` — package tarballs and unpack staging
+- `cargo` — incremental compilation artefacts and linker inputs
+- Test runners — coverage reports, snapshots, JUnit XML output
+- `tsc` / Babel — intermediate `.js` files and source maps
+- Docker builds — layer staging and build context tarballs
+- `sort`, `grep`, `awk` on large datasets — write temp files to `/tmp` by default
+
+**Why Linux doesn't auto-clean it:** Ubuntu's `systemd-tmpfiles-clean.timer` runs daily and only removes files older than 10 days. Nothing in a normal session ever ages out. There is no back-pressure mechanism — the kernel does not evict files when space runs low the way it pages out memory.
+
+**Diagnosis:** From your host while the agent is running:
+
+```bash
+# Check how full /tmp is
+incus exec <container-name> -- df -h /tmp
+
+# Find the largest files/directories
+incus exec <container-name> -- du -sh /tmp/* 2>/dev/null | sort -rh | head -20
+```
+
+**Immediate fix (without restarting):** Clear known large cache directories:
+
+```bash
+incus exec <container-name> -- find /tmp -maxdepth 1 -name 'npm-*' -exec rm -rf {} +
+incus exec <container-name> -- find /tmp -maxdepth 1 -size +100M -delete
+```
+
+**Permanent fix:** Increase the `/tmp` size cap in your config (takes effect on next session start):
+
+```toml
+# ~/.config/coi/config.toml  or  .coi.toml in your project
+[limits.disk]
+tmpfs_size = "8GiB"   # default is 4GiB
+```
+
+**Alternative:** Move `TMPDIR` onto disk instead of the RAM-backed tmpfs, avoiding the size limit entirely at the cost of slightly slower temp I/O:
+
+```bash
+# Add to your project's .claude.json or run at the start of the session
+export TMPDIR=/workspace/.tmp
+mkdir -p "$TMPDIR"
+```
+
+Note: `/workspace/.tmp` is on your host filesystem, so files persist after the session — add it to `.gitignore` and clean it up periodically.
+
+**COI's built-in protection (since v0.7.0):**
+- Hard 4 GiB size cap on `/tmp` applied at container start
+- `/etc/tmpfiles.d/coi-tmp-cleanup.conf` in the base image removes files not accessed for 1 hour
+- `systemd-tmpfiles-clean.timer` overridden to run every 15 minutes so abandoned artefacts are reclaimed automatically
+
+---
+
 ## DNS Issues During Build
 
 **Symptom:** `coi build` hangs at "Still waiting for network..." even though the container has an IP address.
