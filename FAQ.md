@@ -7,10 +7,15 @@ Quick check:
 incus exec <container-name> -- df -h /tmp
 ```
 
-If it shows 100% used, increase the cap in your config:
+If it shows 100% used, either the storage pool itself is full (check `incus storage info default`) or you have opted into a RAM-backed tmpfs. To switch to the unlimited disk-backed default, remove or clear the setting:
 ```toml
 [limits.disk]
-tmpfs_size = "8GiB"   # default is 4GiB
+tmpfs_size = ""   # default — use container root disk, no size cap
+```
+Or opt into a RAM-backed cap if you prefer speed over capacity:
+```toml
+[limits.disk]
+tmpfs_size = "8GiB"
 ```
 
 See [Troubleshooting → Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task) for full diagnosis steps, immediate fixes without restarting, and the `TMPDIR` workaround for very large builds.

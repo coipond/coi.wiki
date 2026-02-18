@@ -50,9 +50,10 @@ mkdir -p "$TMPDIR"
 Note: `/workspace/.tmp` is on your host filesystem, so files persist after the session — add it to `.gitignore` and clean it up periodically.
 
 **COI's built-in protection (since v0.7.0):**
-- Hard 4 GiB size cap on `/tmp` applied at container start
+- `/tmp` defaults to the container's root virtual disk — no RAM cap, shares the storage pool
 - `/etc/tmpfiles.d/coi-tmp-cleanup.conf` in the base image removes files not accessed for 1 hour
 - `systemd-tmpfiles-clean.timer` overridden to run every 15 minutes so abandoned artefacts are reclaimed automatically
+- Optional RAM-backed tmpfs available by setting `tmpfs_size = "4GiB"` in `[limits.disk]`
 
 ---
 
