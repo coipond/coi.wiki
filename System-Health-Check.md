@@ -37,6 +37,7 @@ STORAGE:
   [OK]   COI directory      ~/.coi (writable)
   [OK]   Sessions dir       ~/.coi/sessions-claude (writable)
   [OK]   Disk space         455.0 GB available
+  [OK]   Incus storage pool Pool 'default': 26.1 GiB free of 50.0 GiB (48% used)
 
 CONFIGURATION:
   [OK]   Config loaded      ~/.config/coi/config.toml
@@ -47,8 +48,20 @@ STATUS:
   [OK]   Containers         1 running
   [OK]   Saved sessions     12 session(s)
 
+MONITORING:
+  [OK]   nftables           Available and configured
+  [OK]   systemd journal    Access granted
+  [OK]   libsystemd         Installed
+  [OK]   Monitoring config  Enabled
+  [OK]   Audit log dir      ~/.coi/audit (writable)
+  [OK]   Cgroup availability Available
+
+CONTAINER NETWORKING:
+  [OK]   Container connectivity External network OK (api.anthropic.com)
+  [OK]   Network restriction    Restricted mode working
+
 STATUS: HEALTHY
-All 16 checks passed
+All 24 checks passed
 ```
 
 ## Exit Codes
@@ -64,10 +77,12 @@ All 16 checks passed
 | **System** | OS info, Colima/Lima detection |
 | **Critical** | Incus availability, group permissions, default image, image age |
 | **Networking** | Network bridge, IP forwarding, firewalld (mode-aware) |
-| **Storage** | COI directory, sessions directory, disk space (warns if <5GB) |
+| **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pool (warns if <5GB free or >80% used) |
 | **Configuration** | Config files, network mode, tool |
-| **Status** | Running containers, saved sessions |
-| **Optional** | DNS resolution, passwordless sudo (with `--verbose`) |
+| **Status** | Running containers, saved sessions, orphaned resources |
+| **Monitoring** | nftables, systemd-journal access, libsystemd, monitoring config, audit log directory, cgroup availability |
+| **Container Networking** | Container connectivity (DNS + HTTP), network restriction verification |
+| **Optional** | DNS resolution, passwordless sudo, process monitoring capability (with `--verbose`) |
 
 ## Notes
 

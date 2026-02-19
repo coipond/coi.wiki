@@ -1,0 +1,140 @@
+# Supported AI Coding Tools
+
+COI supports multiple AI coding assistants through a pluggable tool abstraction.
+
+## Currently Supported
+
+### Claude Code (default)
+
+Anthropic's official CLI tool for AI-assisted coding.
+
+```bash
+# Use Claude Code (default)
+coi shell
+
+# Explicit tool selection
+coi shell --tool claude
+```
+
+**Configuration:**
+- Config directory: `~/.claude/`
+- Session storage: `~/.coi/sessions-claude/`
+- Resume: `coi shell --resume` (auto-continues last conversation)
+
+**Requirements:**
+- Claude account (shows login screen if not authenticated)
+- API access via Anthropic or AWS Bedrock
+
+### opencode
+
+Open-source AI coding agent from [opencode.ai](https://opencode.ai).
+
+```bash
+# Use opencode
+coi shell --tool opencode
+
+# Or configure as default in .coi.toml
+[tool]
+name = "opencode"
+```
+
+**Configuration:**
+- Config file: `~/.opencode.json` (API keys and settings)
+- Session storage: `.opencode/` in workspace directory
+- Resume: Sessions persist in workspace; use `Ctrl+S` inside opencode to switch sessions
+
+**Requirements:**
+- API key required (unlike Claude, opencode won't start without one)
+- Set `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` environment variable
+- Or configure in `~/.opencode.json`:
+
+```json
+{
+  "providers": {
+    "anthropic": {
+      "apiKey": "sk-ant-..."
+    }
+  }
+}
+```
+
+**Key Differences from Claude:**
+
+| Feature | Claude Code | opencode |
+|---------|-------------|----------|
+| Login screen | Shows if no API key | Fails if no API key |
+| Session storage | `~/.claude/` (home dir) | `.opencode/` (workspace) |
+| Resume behavior | `--resume` continues last conversation | Start new session, `Ctrl+S` to switch |
+| Config location | `~/.claude/` directory | `~/.opencode.json` file |
+
+## Passing API Keys
+
+For opencode and other tools that require API keys:
+
+```bash
+# Via environment variable
+coi shell --tool opencode -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
+
+# Via host config file (copied into container automatically)
+# ~/.opencode.json on host is copied and merged with permission bypass
+```
+
+## Tool Selection
+
+### Per-Session (CLI Flag)
+
+```bash
+coi shell --tool opencode
+coi shell --tool claude
+```
+
+### Per-Project (.coi.toml)
+
+```toml
+# .coi.toml in project root
+[tool]
+name = "opencode"
+```
+
+### Global Default (~/.config/coi/config.toml)
+
+```toml
+[tool]
+name = "opencode"
+```
+
+**Precedence:** CLI flag > .coi.toml > global config > "claude" (default)
+
+## Adding New Tools
+
+COI's tool abstraction makes it straightforward to add new AI coding assistants. Each tool implements the `Tool` interface:
+
+```go
+type Tool interface {
+    Name() string
+    Binary() string
+    ConfigDirName() string
+    SessionsDirName() string
+    BuildCommand(sessionID string, resume bool, resumeSessionID string) []string
+    DiscoverSessionID(stateDir string) string
+    GetSandboxSettings() map[string]interface{}
+}
+```
+
+For tools that use a single config file instead of a directory (like opencode), implement `ToolWithHomeConfigFile`:
+
+```go
+type ToolWithHomeConfigFile interface {
+    Tool
+    HomeConfigFileName() string
+}
+```
+
+See `internal/tool/opencode.go` for a complete example.
+
+## Coming Soon
+
+- **Aider** - AI pair programming in your terminal
+- **Cursor** - AI-first code editor (CLI mode)
+
+The tool abstraction layer makes it easy to add support for new AI coding assistants as they become available.

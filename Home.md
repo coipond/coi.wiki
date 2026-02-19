@@ -6,6 +6,7 @@ Welcome to the code-on-incus wiki!
 - **[macOS Setup Guide](macOS-Setup-Guide)** - Running COI on macOS with Colima/Lima
 
 ### Configuration and Usage
+- **[Supported Tools](Supported-Tools)** - Claude Code, opencode, and adding new AI tools
 - **[Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions)** - Understanding how containers and sessions work
 - **[Container Operations](Container-Operations)** - Container management and low-level operations
 - **[Snapshot Management](Snapshot-Management)** - Create checkpoints, rollback, and branch experiments
@@ -15,6 +16,7 @@ Welcome to the code-on-incus wiki!
 - **[Resource and Time Limits](Resource-and-Time-Limits)** - Control container resource consumption and runtime
 
 ### Security
+- **[Security Monitoring](Security-Monitoring)** - Real-time threat detection, automated response, and audit logging
 - **[Security Best Practices](Security-Best-Practices)** - Git hooks protection, path security, and safe commit practices
 - **[Network Isolation](Network-Isolation)** - Network security modes and firewalld setup
 

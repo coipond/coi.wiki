@@ -150,6 +150,22 @@ In addition to path protection, COI provides [network isolation](Network-Isolati
 - **Allowlist mode**: Only allows access to specific domains
 - **Open mode**: No restrictions (use only for trusted projects)
 
+## Real-Time Security Monitoring
+
+In addition to passive protections, COI includes active [Security Monitoring](Security-Monitoring) that:
+
+- **Detects threats in real-time**: Reverse shells, credential scanning, data exfiltration
+- **Responds automatically**: Pause or kill containers based on threat severity
+- **Logs everything**: Audit trail in JSON Lines format for post-session review
+
+Enable monitoring with:
+
+```bash
+coi shell --monitor
+```
+
+See the [Security Monitoring](Security-Monitoring) page for full details.
+
 ## Summary
 
 COI's defense-in-depth approach:
@@ -157,6 +173,7 @@ COI's defense-in-depth approach:
 1. **Container isolation**: AI runs in an isolated Incus container
 2. **Path protection**: Security-sensitive paths mounted read-only
 3. **Network isolation**: Prevents unauthorized network access
-4. **Safe commit practices**: Extra protection when committing changes
+4. **Security monitoring**: Real-time threat detection and automated response
+5. **Safe commit practices**: Extra protection when committing changes
 
 These layers work together to minimize the blast radius if an AI tool is compromised or generates malicious code.
