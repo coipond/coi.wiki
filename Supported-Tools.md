@@ -40,8 +40,8 @@ name = "opencode"
 
 **Configuration:**
 - Config file: `~/.opencode.json` (API keys and settings)
-- Session storage: `.opencode/` in workspace directory
-- Resume: Sessions persist in workspace; use `Ctrl+S` inside opencode to switch sessions
+- Session storage: `.opencode/` in workspace directory (SQLite database)
+- Resume: `coi shell --tool opencode --resume` uses `--continue` to resume the last session
 
 **Requirements:**
 - API key required (unlike Claude, opencode won't start without one)
@@ -63,9 +63,10 @@ name = "opencode"
 | Feature | Claude Code | opencode |
 |---------|-------------|----------|
 | Login screen | Shows if no API key | Fails if no API key |
-| Session storage | `~/.claude/` (home dir) | `.opencode/` (workspace) |
-| Resume behavior | `--resume` continues last conversation | Start new session, `Ctrl+S` to switch |
+| Session storage | `~/.claude/` (home dir) | `.opencode/` (workspace, SQLite) |
+| Resume behavior | `--resume` continues last conversation | `--resume` uses `--continue` flag |
 | Config location | `~/.claude/` directory | `~/.opencode.json` file |
+| Permission bypass | Auto-injected into settings.json | Auto-injected `"permission": {"*": "allow"}` |
 
 ## Passing API Keys
 

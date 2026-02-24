@@ -77,7 +77,7 @@ All 24 checks passed
 | **System** | OS info, Colima/Lima detection |
 | **Critical** | Incus availability, group permissions, default image, image age |
 | **Networking** | Network bridge, IP forwarding, firewalld (mode-aware) |
-| **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pool (warns if <5GB free or >80% used) |
+| **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pool (warns if <5GB free or >80% used, fails if <2GB free or >90% used) |
 | **Configuration** | Config files, network mode, tool |
 | **Status** | Running containers, saved sessions, orphaned resources |
 | **Monitoring** | nftables, systemd-journal access, libsystemd, monitoring config, audit log directory, cgroup availability |

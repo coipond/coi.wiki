@@ -93,3 +93,90 @@ COI deliberately uses an in-container fix rather than modifying your Incus netwo
 5. **Principle of least surprise** - Modifying system-level Incus config without explicit consent could break other setups
 
 The in-container approach is self-contained and only affects COI images, leaving your Incus configuration untouched.
+
+---
+
+## Container Paused by Security Monitoring
+
+**Symptom:** Your session suddenly freezes and `coi list` shows the container in "Frozen" state.
+
+**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity.
+
+**Common triggers:**
+- Large file read operations (>50MB) — could be legitimate if analyzing big files
+- Large file write operations (>50MB) — could be legitimate if creating archives
+- Suspicious process patterns that match known attack tools
+
+**Diagnosis:**
+
+```bash
+# Check the audit log for what triggered the pause
+coi monitor audit --container <container-name>
+
+# Look for HIGH-level threats
+cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"high"'
+```
+
+**Resolution:**
+
+If the activity was legitimate (e.g., you asked the AI to analyze a large codebase):
+
+```bash
+# Resume the specific container
+coi resume <container-name>
+
+# Or resume all frozen COI containers
+coi resume
+```
+
+If you're unsure, review the audit log first. Look at the `title`, `category`, and `evidence` fields to understand what was detected.
+
+**Prevention:**
+
+For projects that legitimately need large file operations, increase the thresholds:
+
+```toml
+# ~/.config/coi/config.toml or .coi.toml
+[monitoring]
+file_read_threshold_mb = 200    # Increase from default 50MB
+file_write_threshold_mb = 200
+```
+
+**Note:** Only increase thresholds if you understand the security implications. The defaults are set to catch most exfiltration attempts while allowing normal development work.
+
+---
+
+## Container Killed by Security Monitoring
+
+**Symptom:** Your session terminates unexpectedly and `coi list` shows no container for your workspace.
+
+**Cause:** The security monitoring daemon detected a CRITICAL-severity threat and automatically killed the container to prevent malicious activity.
+
+**Common triggers:**
+- Reverse shell patterns detected (bash -i, /dev/tcp, nc with suspicious flags)
+- Metadata endpoint access (169.254.169.254) — cloud credential theft attempt
+- Connection to known attack ports (4444, 5555, 31337)
+
+**Diagnosis:**
+
+```bash
+# Check the audit log (persists after container is killed)
+coi monitor audit --container <container-name>
+
+# Look for CRITICAL-level threats
+cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
+```
+
+**Resolution:**
+
+CRITICAL threats are serious and typically indicate:
+1. A prompt injection attack tricked the AI into malicious behavior
+2. Malicious code in the project attempted to run
+3. A false positive (rare, but possible)
+
+Before starting a new session:
+1. Review what the AI was doing when killed
+2. Check if the project contains suspicious code
+3. If it was a false positive, report it as an issue
+
+**Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional — the container state may be compromised.

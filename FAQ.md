@@ -57,6 +57,7 @@ Note: Windows support via WSL2 is experimental and not officially tested. Linux 
 - ✅ **Lateral movement** - Network isolation prevents access to local network resources (in restricted mode)
 - ✅ **Remote code execution blast radius** - Built-in firewalld networking limits access to private networks and metadata services in restricted mode, and allowlist mode can constrain egress to approved domains/IPs, reducing (but not eliminating) data exfiltration and command-and-control risk
 - ✅ **Persistent damage** - Ephemeral containers mean any malicious modifications are discarded
+- ✅ **Real-time threat detection** - Security monitoring detects reverse shells, data exfiltration attempts, and malicious patterns, automatically pausing or killing the container (see [Security Monitoring](Security-Monitoring))
 
 What COI **doesn't** protect against:
 
@@ -69,6 +70,8 @@ What COI **doesn't** protect against:
 - Review AI-generated code before committing
 - Don't mount sensitive credentials into containers
 - Use network isolation (restricted/allowlist modes) to limit data exfiltration
+- Enable security monitoring with `--monitor` flag for untrusted projects
+- Review audit logs after sessions: `coi monitor audit`
 - Commit AI changes with git hooks disabled (see [Security Best Practices](https://github.com/mensfeld/code-on-incus#security-best-practices))
 
 ## What about API key security?
