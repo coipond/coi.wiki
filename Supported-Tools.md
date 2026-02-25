@@ -21,6 +21,20 @@ coi shell --tool claude
 - Session storage: `~/.coi/sessions-claude/`
 - Resume: `coi shell --resume` (auto-continues last conversation)
 
+**Claude-Specific Settings:**
+
+You can configure Claude Code-specific settings in your `.coi.toml`:
+
+```toml
+[tool]
+name = "claude"
+
+[tool.claude]
+effort_level = "medium"  # "low", "medium", or "high" (default: "medium")
+```
+
+The `effort_level` setting controls Claude's response thoroughness (introduced in Opus 4.6). COI automatically injects this setting to prevent the interactive effort selection prompt from appearing during autonomous shell sessions.
+
 **Requirements:**
 - Claude account (shows login screen if not authenticated)
 - API access via Anthropic or AWS Bedrock
