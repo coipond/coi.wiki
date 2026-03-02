@@ -142,6 +142,18 @@ COI rejects symlinked protected paths to prevent attacks where a symlink could t
 - `.git` as a file (submodules) is safely handled
 - Symlinked protected paths like `.vscode -> /etc/passwd` are rejected
 
+## Permission Mode
+
+By default, COI bypasses all tool permission prompts so sessions run autonomously. For higher-security workflows, you can enable **interactive mode** so the tool asks before running each command:
+
+```toml
+# .coi.toml or ~/.config/coi/config.toml
+[tool]
+permission_mode = "interactive"
+```
+
+This affects both Claude Code and opencode — see the [Supported Tools](Supported-Tools#permission-mode) page for details on how each tool behaves in interactive mode.
+
 ## Network Isolation
 
 In addition to path protection, COI provides [network isolation](Network-Isolation) to prevent data exfiltration:
@@ -172,8 +184,9 @@ COI's defense-in-depth approach:
 
 1. **Container isolation**: AI runs in an isolated Incus container
 2. **Path protection**: Security-sensitive paths mounted read-only
-3. **Network isolation**: Prevents unauthorized network access
-4. **Security monitoring**: Real-time threat detection and automated response
-5. **Safe commit practices**: Extra protection when committing changes
+3. **Permission mode**: Optional human-in-the-loop approval for tool commands
+4. **Network isolation**: Prevents unauthorized network access
+5. **Security monitoring**: Real-time threat detection and automated response
+6. **Safe commit practices**: Extra protection when committing changes
 
 These layers work together to minimize the blast radius if an AI tool is compromised or generates malicious code.

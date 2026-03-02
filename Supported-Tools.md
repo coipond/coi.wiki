@@ -120,6 +120,26 @@ name = "opencode"
 
 **Precedence:** CLI flag > .coi.toml > global config > "claude" (default)
 
+## Permission Mode
+
+By default, COI bypasses all permission prompts inside containers so tools run autonomously. If you prefer a **human-in-the-loop** workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
+
+```toml
+# .coi.toml or ~/.config/coi/config.toml
+[tool]
+permission_mode = "interactive"  # "bypass" (default) or "interactive"
+```
+
+| Mode | Claude Code | opencode |
+|------|-------------|----------|
+| `bypass` (default) | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | `"permission": {"*": "allow"}` injected into `opencode.json` |
+| `interactive` | No bypass flag or settings — Claude asks before running commands | No permission bypass injected — opencode asks before running commands |
+
+**Notes:**
+- This is a cross-cutting setting that applies to whichever tool is active
+- Effort level settings (for Claude) are always injected regardless of permission mode
+- Empty or omitted value defaults to `"bypass"` for backward compatibility
+
 ## Adding New Tools
 
 COI's tool abstraction makes it straightforward to add new AI coding assistants. Each tool implements the `Tool` interface:
@@ -156,7 +176,16 @@ type ToolWithEffortLevel interface {
 }
 ```
 
-See `internal/tool/claude.go` and `internal/tool/opencode.go` for complete examples.
+Tools that support configurable permission modes can implement `ToolWithPermissionMode`:
+
+```go
+type ToolWithPermissionMode interface {
+    Tool
+    SetPermissionMode(mode string)  // "bypass" (default) or "interactive"
+}
+```
+
+See `internal/tool/tool.go` and `internal/tool/opencode.go` for complete examples.
 
 ## Coming Soon
 
