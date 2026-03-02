@@ -123,6 +123,39 @@ If Docker commands fail, verify that:
 1. Your COI image was built with the latest `coi build`
 2. You're using `coi shell` (not raw `incus exec`)
 
+## How do I add extra context files (agents, rules, configs) into my container?
+
+Use the `--mount` flag or config file mounts to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** — mounting the entire config directory (e.g., `~/.config/opencode`) will conflict with COI's own config setup and can wipe your config files.
+
+**Via CLI flag:**
+
+```bash
+# Mount opencode agents directory
+coi shell --tool opencode --mount ~/.config/opencode/agents:/home/code/.config/opencode/agents
+
+# Mount Claude CLAUDE.md or other context files
+coi shell --mount ~/my-global-rules:/home/code/.claude
+```
+
+**Via config file (`~/.config/coi/config.toml`):**
+
+```toml
+# Mount specific subdirectories — NOT the parent config dir
+[[mounts.default]]
+host = "~/.config/opencode/agents"
+container = "/home/code/.config/opencode/agents"
+```
+
+**Common use cases:**
+
+| What to mount | Host path | Container path |
+|---------------|-----------|----------------|
+| opencode custom agents | `~/.config/opencode/agents` | `/home/code/.config/opencode/agents` |
+| opencode global AGENTS.md | `~/.config/opencode/AGENTS.md` | `/home/code/.config/opencode/AGENTS.md` |
+| Shared coding standards | `~/my-standards` | `/home/code/standards` |
+
+**Do not mount** the entire `~/.config/opencode` or `~/.claude` directory — COI manages those automatically and mounting over them will cause config files to be wiped on both host and container.
+
 ## What is Incus? (Is it the same as tmux?)
 
 **No, Incus is not tmux.** They're completely different tools:
