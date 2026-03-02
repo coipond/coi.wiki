@@ -180,3 +180,89 @@ Before starting a new session:
 3. If it was a false positive, report it as an issue
 
 **Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional — the container state may be compromised.
+
+---
+
+## Docker Compose Fails Inside Session Containers
+
+**Symptom:** `docker compose up` or `docker-compose` commands fail inside containers started with `coi shell`. Docker itself may work fine, but Compose specifically errors out.
+
+**Cause:** Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) were not being set on session containers. This was a race condition where `incus launch` started the container before the configuration was applied.
+
+**Fix:** This was fixed in COI. The container launch now uses a three-step sequence: `incus init` → configure flags → `incus start`, ensuring Docker support flags are always applied before the container starts. Update to the latest version of COI.
+
+---
+
+## "Permission denied" or "I have no name!" in Container
+
+**Symptom:** You see `I have no name!` as your shell prompt, or get `Permission denied` errors when accessing files like `.bashrc` inside the container.
+
+**Cause:** The container's `code` user has a default UID/GID of 1000 baked into the base image, but your `code_uid` config is set to a different value. The mismatch means files owned by UID 1000 are inaccessible to the new UID.
+
+**Fix:** COI now automatically remaps the container user's UID/GID when `code_uid` differs from the image default, running `groupmod`, `usermod`, and `chown` during session setup. Update to the latest version.
+
+If you need to fix this manually for a persistent container:
+
+```bash
+incus exec <container-name> -- usermod -u <your-uid> code
+incus exec <container-name> -- groupmod -g <your-uid> code
+incus exec <container-name> -- chown -R <your-uid>:<your-uid> /home/code
+```
+
+---
+
+## Security Settings Silently Disabled
+
+**Symptom:** Security features like `block_private_networks`, `auto_pause_on_high`, or `auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
+
+**Cause:** In older versions, the multi-layer config merge (global → project → CLI) used plain `bool` fields. When a higher-priority config file omitted a boolean field, it defaulted to `false` and overwrote the `true` value from a lower-priority config. This meant security-critical defaults could be silently lost.
+
+**Fix:** This was fixed by converting 13 boolean config fields to pointer types (`*bool`), so omitted fields are `nil` (no override) rather than `false`. Update to the latest version.
+
+**Verification:** After updating, check that your security settings are applied:
+
+```bash
+coi health --verbose
+```
+
+Look for the Monitoring section to confirm `auto_pause=true` and other security settings.
+
+---
+
+## Firewall Rules Accumulating (Thousands of Rules)
+
+**Symptom:** `sudo firewall-cmd --direct --get-all-rules` shows hundreds or thousands of stale rules. System may slow down as firewalld processes a bloated ruleset.
+
+**Cause:** This could happen when containers were killed via signals, `coi shutdown` was used without proper cleanup, or containers crashed. Older versions had paths where deferred firewall cleanup was skipped.
+
+**Fix:** COI now cleans up firewall rules on all termination paths (normal exit, shutdown, kill, security responder auto-kill). To clean up existing stale rules:
+
+```bash
+# Dry run — see what would be cleaned
+coi clean --orphans --dry-run
+
+# Clean orphaned rules, zone bindings, and veth interfaces
+coi clean --orphans
+```
+
+**Prevention:** Always stop containers via `coi shutdown` or `coi kill` rather than directly via `incus stop/delete`.
+
+---
+
+## Settings.json Overwritten (Lost API Credentials)
+
+**Symptom:** Your `~/.claude/settings.json` is overwritten with sandbox/bypass settings after running `coi shell`. Custom settings like AWS Bedrock credentials, environment variables, or personal preferences are lost.
+
+**Cause:** Older versions would overwrite the entire settings file with sandbox permissions rather than merging.
+
+**Fix:** COI now performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
+
+If your settings were already lost, restore from backup or recreate them. Going forward, updates should preserve your configuration.
+
+---
+
+## Cross-Device Link Error When Saving Session
+
+**Symptom:** Session save fails with `EXDEV` (cross-device link) error, typically when `/tmp` and the session storage directory are on different filesystems or mount points.
+
+**Fix:** COI now uses a recursive copy with proper symlink handling as a fallback when `os.Rename` fails with `EXDEV`. Update to the latest version.

@@ -20,6 +20,7 @@ read = "10MiB/s"         # Read rate: "10MiB/s", "1000iops" or "" (unlimited)
 write = "5MiB/s"         # Write rate: "5MiB/s", "1000iops" or "" (unlimited)
 max = ""                 # Combined I/O limit (overrides read/write)
 priority = 0             # Disk priority: 0-10
+tmpfs_size = ""          # /tmp size: "" (disk-backed, unlimited) or "4GiB" (RAM-backed)
 
 [limits.runtime]
 max_duration = "2h"      # Max runtime: "2h", "30m", "1h30m" or "" (unlimited)

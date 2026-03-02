@@ -33,7 +33,7 @@ name = "claude"
 effort_level = "medium"  # "low", "medium", or "high" (default: "medium")
 ```
 
-The `effort_level` setting controls Claude's response thoroughness (introduced in Opus 4.6). COI automatically injects this setting to prevent the interactive effort selection prompt from appearing during autonomous shell sessions.
+The `effort_level` setting controls Claude's response thoroughness. COI automatically injects this setting to prevent the interactive effort selection prompt from appearing during autonomous shell sessions.
 
 **Requirements:**
 - Claude account (shows login screen if not authenticated)
@@ -53,7 +53,7 @@ name = "opencode"
 ```
 
 **Configuration:**
-- Config file: `~/.opencode.json` (API keys and settings)
+- Config file: `~/.config/opencode/opencode.json` (XDG-compliant location)
 - Session storage: `.opencode/` in workspace directory (SQLite database)
 - Resume: `coi shell --tool opencode --resume` uses `--continue` to resume the last session
 
@@ -79,7 +79,7 @@ name = "opencode"
 | Login screen | Shows if no API key | Fails if no API key |
 | Session storage | `~/.claude/` (home dir) | `.opencode/` (workspace, SQLite) |
 | Resume behavior | `--resume` continues last conversation | `--resume` uses `--continue` flag |
-| Config location | `~/.claude/` directory | `~/.opencode.json` file |
+| Config location | `~/.claude/` directory | `~/.config/opencode/opencode.json` |
 | Permission bypass | Auto-injected into settings.json | Auto-injected `"permission": {"*": "allow"}` |
 
 ## Passing API Keys
@@ -136,16 +136,27 @@ type Tool interface {
 }
 ```
 
-For tools that use a single config file instead of a directory (like opencode), implement `ToolWithHomeConfigFile`:
+Tools that use a config directory (most tools) should also implement `ToolWithConfigDirFiles`, which tells COI which files to copy from the host and where to inject sandbox settings:
 
 ```go
-type ToolWithHomeConfigFile interface {
+type ToolWithConfigDirFiles interface {
     Tool
-    HomeConfigFileName() string
+    EssentialConfigFiles() []string       // Files to copy from host config dir
+    SandboxSettingsFileName() string      // File to inject sandbox/bypass settings into
+    StateConfigFileName() string          // Sibling state file (e.g. ".claude.json"), "" if none
 }
 ```
 
-See `internal/tool/opencode.go` for a complete example.
+Tools that support configurable reasoning effort (like Claude) can implement `ToolWithEffortLevel`:
+
+```go
+type ToolWithEffortLevel interface {
+    Tool
+    SetEffortLevel(level string)  // "low", "medium", or "high"
+}
+```
+
+See `internal/tool/claude.go` and `internal/tool/opencode.go` for complete examples.
 
 ## Coming Soon
 

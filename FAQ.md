@@ -88,6 +88,18 @@ What COI **doesn't** protect against:
 - Use temporary/scoped credentials with minimal permissions
 - Prefer explicit mounting of credentials rather than storing them in the workspace
 
+## Can I preserve the workspace path inside the container?
+
+**Yes.** By default, your project is mounted at `/workspace` inside the container. If you need the container workspace to use the same absolute path as on your host (useful for tools that store session data relative to the workspace directory), enable `preserve_workspace_path`:
+
+```toml
+# .coi.toml or ~/.config/coi/config.toml
+[container]
+preserve_workspace_path = true
+```
+
+With this enabled, if your project is at `/home/user/projects/my-app`, it will be mounted at the same path inside the container.
+
 ## Is this really simpler than just running Claude Code directly?
 
 **First-time setup:** `coi build` (one time, 5-10 minutes), then `coi shell` - that's it!
@@ -100,6 +112,16 @@ What COI **doesn't** protect against:
 - ✅ Clean environment (no host pollution)
 
 The complexity is hidden. You get security and isolation with the same simple workflow.
+
+## Can I use Docker and Docker Compose inside COI?
+
+**Yes.** COI automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. Docker and Docker Compose work out of the box without any additional configuration.
+
+Docker commands also work without `sudo` — the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership.
+
+If Docker commands fail, verify that:
+1. Your COI image was built with the latest `coi build`
+2. You're using `coi shell` (not raw `incus exec`)
 
 ## What is Incus? (Is it the same as tmux?)
 

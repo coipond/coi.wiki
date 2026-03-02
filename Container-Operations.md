@@ -84,6 +84,8 @@ coi container launch coi my-container
 coi container launch coi my-container --ephemeral
 ```
 
+**Note:** COI uses a three-step launch sequence (`incus init` → configure → `incus start`) to ensure Docker support flags and other configuration are applied before the container starts. This guarantees Docker and Docker Compose work correctly inside session containers.
+
 ### Start/Stop/Delete
 
 ```bash
@@ -177,7 +179,12 @@ coi container running my-container
 ```bash
 # Mount directory into container
 coi container mount my-container workspace /home/user/project /workspace --shift
+
+# Mount extra directories (via --mount flag)
+coi shell --mount /path/to/data:/data --mount /path/to/config:/config
 ```
+
+**UID/GID Remapping:** When the `code_uid` config differs from the image default (1000), COI automatically remaps the container user's UID/GID and re-owns home directory files. This prevents "Permission denied" errors and `I have no name!` shell prompts.
 
 ## Use Cases
 

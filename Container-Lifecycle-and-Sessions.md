@@ -14,6 +14,9 @@ Understanding how containers and sessions work in COI.
    - Session data (tool config directory) is **always** saved to `~/.coi/sessions-<tool>/`
    - If `--persistent` was NOT set: container is deleted after saving
    - If `--persistent` was set: container is kept for reuse
+   - Cleanup is protected by `sync.Once` to prevent race conditions between signal handlers and deferred cleanup
+
+4. **Docker/Compose support**: Session containers automatically get Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod/setxattr`) applied before the container starts, so Docker and Docker Compose work out of the box inside sessions.
 
 ## What Gets Preserved
 
@@ -39,6 +42,17 @@ Keeps the **entire container** with all modifications:
 - Use when you've installed tools, built artifacts, or modified the environment
 - `coi attach` reconnects to the same container with everything intact
 
+### `coi persist`
+
+Converts a running ephemeral session to persistent mode:
+
+```bash
+# Convert the current session to persistent (keeps the container on exit)
+coi persist
+```
+
+This is useful when you started an ephemeral session but later decide you want to keep the container (e.g., after installing tools or setting up the environment).
+
 ## Stopping Containers
 
 ### From Inside the Container
@@ -56,6 +70,7 @@ Keeps the **entire container** with all modifications:
 - `coi kill <name>` → force stop and delete immediately
 - `coi kill --all` → force stop and delete all containers (with confirmation)
 - `coi kill --all --force` → force stop all without confirmation
+- `coi resume` → resume a paused container (e.g., after security monitor auto-pause)
 
 ## Example Workflows
 

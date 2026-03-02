@@ -58,9 +58,9 @@ refresh_interval_minutes = 30  # IP refresh interval (0 to disable)
 
 ### Important for Allowlist Mode
 
-- **Gateway IP is auto-detected** - COI automatically detects and allows your network gateway IP. You don't need to add it manually. Containers must reach their gateway to route traffic.
-- **Public DNS servers required** - `8.8.8.8` and `1.1.1.1` must be in the allowlist for DNS resolution to work.
-- **Firewall rule ordering** - COI adds ALLOW rules first (for gateway, allowed domains/IPs), then REJECT rules (for RFC1918 ranges), then a default REJECT rule for allowlist mode.
+- **Gateway IP is auto-detected and excluded from RFC1918 checks** — COI automatically detects your network gateway IP and exempts it from private network blocking. This prevents false-positive alerts on routine DNS/NTP traffic that routes through the Incus bridge gateway. You don't need to add it manually.
+- **Public DNS servers required** — `8.8.8.8` and `1.1.1.1` must be in the allowlist for DNS resolution to work.
+- **Firewall rule ordering** — COI adds ALLOW rules first (for gateway, allowed domains/IPs), then REJECT rules (for RFC1918 ranges), then a default REJECT rule for allowlist mode.
 - Supports both domain names (`github.com`) and raw IPv4 addresses (`8.8.8.8`)
 - Subdomains must be listed explicitly (`github.com` ≠ `api.github.com`)
 - Domains behind CDNs may have many IPs that change frequently
@@ -95,19 +95,7 @@ allow_local_network_access = true  # Allow all RFC1918, not just gateway
 
 **Note:** Firewalld rules filter traffic at the FORWARD chain level. All traffic from the container to the gateway IP is permitted to allow host-to-container communication.
 
-## Accessing Container Services from Host
-
-With standard bridge networking, containers are directly accessible from your host. If you run a web server, database, or API inside the container, you can access it from your host browser or tools using the container's IP address.
-
-```bash
-# Find container IP
-coi list  # Shows IPv4 for running containers
-
-# Access service from host
-curl http://<container-ip>:3000
-```
-
-### Troubleshooting
+### Troubleshooting Container Access
 
 If you see "Connection refused" when trying to access container services:
 
@@ -169,16 +157,18 @@ sudo chmod 440 /etc/sudoers.d/coi-firewalld
 COI automatically manages firewalld resources to prevent accumulation of stale configurations:
 
 - **Zone bindings cleanup**: When containers are deleted (via `coi kill` or `coi clean`), their veth interface zone bindings are automatically removed from firewalld
+- **Cleanup on all termination paths**: Firewall rules and veth zone bindings are cleaned up during normal exit, `coi shutdown`, `coi kill`, and when the security responder auto-kills a container
 - **Orphaned resource detection**: `coi clean --orphans` scans for and removes:
   - Orphaned veth interfaces (no master bridge)
   - Orphaned firewall rules (for non-existent container IPs)
   - Orphaned firewalld zone bindings (veths registered in zones but no longer exist on the system)
+  - Orphaned nftables monitoring rules and chains (when nftables monitoring is enabled)
 
 This prevents firewalld from accumulating stale interface bindings over time, which could otherwise cause configuration bloat and potential conflicts.
 
 **Manual cleanup:**
 ```bash
-# Clean up all orphaned resources (veths, firewall rules, zone bindings)
+# Clean up all orphaned resources (veths, firewall rules, zone bindings, nft rules)
 coi clean --orphans
 
 # Dry run to see what would be cleaned

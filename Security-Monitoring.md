@@ -57,6 +57,8 @@ The monitoring system detects multiple threat categories:
 | Suspicious ports | Connections to common attack ports (4444, 5555, 31337) | HIGH | Alert |
 | DNS anomalies | Unusual DNS query patterns | INFO | Log |
 
+**Note:** The Incus bridge gateway IP is automatically excluded from RFC1918 private network checks. This prevents false-positive HIGH alerts on routine DNS/NTP traffic routed through the gateway, which could otherwise incorrectly pause or freeze the container.
+
 ## Threat Levels
 
 | Level | Description | Default Action |
@@ -178,6 +180,18 @@ Or use the provided setup script:
 4. All events are recorded to the audit log
 5. Rules are automatically cleaned up when containers are killed or stopped
 
+### Dropped Event Tracking
+
+Under heavy network traffic, the event channel may fill up. The NFT monitor tracks dropped events atomically and reports via the `OnError` callback on the 1st drop and every 100th subsequent drop. The event channel buffer is sized at 1000 events to absorb traffic bursts.
+
+### Orphan Rule Cleanup
+
+If containers are killed without proper cleanup (e.g., force-kill, crash), nftables rules can accumulate. COI handles this automatically:
+
+- `coi clean --orphans` detects and removes orphaned nftables rules and chains
+- Chain existence is verified before rule operations to prevent errors
+- Rules are cleaned up on all termination paths: normal exit, `coi shutdown`, `coi kill`, and security responder auto-kill
+
 ### Configuration
 
 ```toml
@@ -241,6 +255,7 @@ Both patterns are detected and can automatically pause the container before the 
 - **nftables monitoring requires root (via sudo)** — Passwordless sudo is configured for specific nft commands only
 - **macOS/Colima** — nftables monitoring is not available; process monitoring works via limactl wrapper
 - **Disk space monitoring** — Requires /tmp to be a separate filesystem (tmpfs) to detect usage percentage
+- **NFT monitoring errors route through OnError callback** — Errors are not printed to stdout/stderr to avoid corrupting the TUI; check audit logs instead
 
 ## Troubleshooting
 
