@@ -4,7 +4,7 @@ COI includes a built-in security monitoring system that actively watches AI tool
 
 ## Overview
 
-The security monitoring daemon runs automatically during sessions and provides:
+The security monitoring daemon provides:
 
 - **Real-time threat detection** for reverse shells, data exfiltration, and credential scanning
 - **Automated response** based on threat severity (log → alert → pause → kill)
@@ -137,13 +137,14 @@ View audit logs:
 
 ```bash
 # Real-time monitoring dashboard
-coi monitor
+coi monitor coi-abc123-1
 
 # Review historical events
-coi monitor audit
+cat ~/.coi/audit/coi-abc123-1.jsonl
 
-# Filter by container
-coi monitor audit --container coi-abc123-1
+# Filter by severity
+cat ~/.coi/audit/coi-abc123-1.jsonl | grep '"level":"high"'
+cat ~/.coi/audit/coi-abc123-1.jsonl | grep '"level":"critical"'
 ```
 
 ## nftables Network Monitoring
@@ -219,7 +220,7 @@ MONITORING:
 
 1. **Always enable monitoring for untrusted projects** — Use `--monitor` when working with unfamiliar codebases
 
-2. **Review audit logs after sessions** — Check `coi monitor audit` for any suspicious activity
+2. **Review audit logs after sessions** — Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
 3. **Configure appropriate thresholds** — Adjust `file_read_threshold_mb` and `file_write_threshold_mb` based on your project's normal behavior (large codebases may need higher thresholds)
 
@@ -227,7 +228,7 @@ MONITORING:
 
 5. **Don't disable auto_pause without good reason** — It's your last line of defense against active threats
 
-6. **Investigate before resuming** — When a container is paused, check `coi monitor audit` before using `coi resume`
+6. **Investigate before resuming** — When a container is paused, check `~/.coi/audit/<container-name>.jsonl` before using `coi resume`
 
 ## Example: Detecting Data Exfiltration
 
@@ -288,7 +289,7 @@ Or use the `--monitor` flag when starting sessions.
 
 1. Check the audit log:
    ```bash
-   coi monitor audit --container <name>
+   cat ~/.coi/audit/<name>.jsonl
    ```
 
 2. Look for HIGH-level threats that triggered the pause

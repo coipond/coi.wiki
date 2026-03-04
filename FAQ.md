@@ -71,7 +71,7 @@ What COI **doesn't** protect against:
 - Don't mount sensitive credentials into containers
 - Use network isolation (restricted/allowlist modes) to limit data exfiltration
 - Enable security monitoring with `--monitor` flag for untrusted projects
-- Review audit logs after sessions: `coi monitor audit`
+- Review audit logs after sessions: `cat ~/.coi/audit/<container-name>.jsonl`
 - Commit AI changes with git hooks disabled (see [Security Best Practices](https://github.com/mensfeld/code-on-incus#security-best-practices))
 
 ## What about API key security?

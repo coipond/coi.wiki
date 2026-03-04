@@ -111,7 +111,7 @@ The in-container approach is self-contained and only affects COI images, leaving
 
 ```bash
 # Check the audit log for what triggered the pause
-coi monitor audit --container <container-name>
+cat ~/.coi/audit/<container-name>.jsonl
 
 # Look for HIGH-level threats
 cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"high"'
@@ -161,7 +161,7 @@ file_write_threshold_mb = 200
 
 ```bash
 # Check the audit log (persists after container is killed)
-coi monitor audit --container <container-name>
+cat ~/.coi/audit/<container-name>.jsonl
 
 # Look for CRITICAL-level threats
 cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
