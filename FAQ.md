@@ -20,12 +20,38 @@ tmpfs_size = "8GiB"
 
 See [Troubleshooting → Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task) for full diagnosis steps, immediate fixes without restarting, and the `TMPDIR` workaround for very large builds.
 
+## Why not just use Docker with a volume?
+
+A Docker container with a volume mount gives you filesystem isolation — but that's only one layer of defense, and not the most important one for AI agents.
+
+| Capability | Docker + Volume | COI |
+|------------|----------------|-----|
+| **Filesystem isolation** | Yes | Yes |
+| **Credential isolation** | Manual (you decide what to mount) | Automatic (nothing exposed by default) |
+| **Reverse shell detection** | No | Yes (real-time process monitoring) |
+| **Data exfiltration detection** | No | Yes (filesystem I/O + network monitoring) |
+| **Network filtering** | Basic (`--network none` or full access) | Granular (restricted/allowlist/open modes) |
+| **C2 port blocking** | No | Yes (nftables blocks known C2 ports) |
+| **Cloud metadata protection** | No | Yes (169.254.169.254 blocked) |
+| **Supply-chain attack prevention** | No | Yes (`.git/hooks`, `.vscode`, `.husky` read-only) |
+| **Automated threat response** | No | Yes (pause on HIGH, kill on CRITICAL) |
+| **Audit logging** | No | Yes (JSONL forensic logs) |
+| **Session resume** | No | Yes (conversation history + credentials restored) |
+| **File permission handling** | Manual UID mapping | Automatic UID shifting |
+| **Docker-in-Docker** | Requires `--privileged` | Works unprivileged (systemd + nesting) |
+
+Docker gives you a box. COI gives you a box with [security monitoring](Security-Monitoring) — real-time kernel-level threat detection, automated response, and forensic audit logging.
+
+Additionally, Docker application containers run a single process without an init system. COI uses Incus system containers with full systemd, which means Docker, systemd services, and other system-level tools work natively inside the container without privileged mode.
+
 ## How is COI different from Docker Sandboxes?
 
 Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on macOS/Windows. On Linux, it falls back to traditional containers. COI is built specifically for Linux using Incus system containers:
 - **No Docker Desktop needed** - COI uses Incus (fully open source), while Docker Sandboxes requires Docker Desktop (not open source, commercial licensing for organizations)
 - **System containers, not microVMs** - One clean isolation layer vs. containers-in-VMs complexity
 - **Linux-first design** - Built for Linux from day one, not as an afterthought
+
+Beyond architectural differences, COI includes a [security monitoring](Security-Monitoring) layer that Docker Sandboxes lack entirely. COI monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and uses kernel-level nftables rules to detect and block suspicious network connections (C2 ports, cloud metadata endpoints, private network access). Threats trigger automated responses — HIGH severity events pause the container, CRITICAL events kill it — with all events logged to JSONL audit files for forensic review.
 
 ## How is COI different from DevContainers?
 
@@ -39,6 +65,23 @@ Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on
 - **DevContainers** - Application containers (Docker) without init systems
 - **COI** - System containers (Incus) with full systemd, can run Docker inside
 
+COI also includes [security monitoring](Security-Monitoring) that doesn't exist in the DevContainers ecosystem. Real-time process, filesystem, and kernel-level network monitoring detect threats like reverse shells, data exfiltration, and C2 connections — with automated container pause/kill responses based on threat severity.
+
+## How is COI different from Distrobox?
+
+[Distrobox](https://github.com/89luca89/distrobox) is designed to feel like you're **not** in a container. It shares the host's home directory, network stack, display server, and often the entire filesystem. This is great for running desktop applications from different distros, but it's the **opposite** of what you want for an AI coding agent.
+
+| Aspect | Distrobox | COI |
+|--------|-----------|-----|
+| **Home directory** | Shared with host | Isolated per slot |
+| **Network** | Shared with host | Isolated (restricted/allowlist/open) |
+| **Host filesystem** | Broadly accessible | Only workspace mounted |
+| **Credentials** | Fully exposed | Never exposed by default |
+| **Security monitoring** | None | Real-time threat detection |
+| **Purpose** | Run apps from other distros | Secure AI agent isolation |
+
+Running an AI agent in Distrobox is essentially the same as running it directly on your host — it can access your SSH keys, read your `.env` files, reach your local network, and modify git hooks. COI isolates all of these by default and adds [security monitoring](Security-Monitoring) to detect malicious behavior in real time.
+
 ## Can I run COI on Windows?
 
 Not directly. Incus is Linux-only. However, you can:
@@ -47,6 +90,34 @@ Not directly. Incus is Linux-only. However, you can:
 2. **VM** - Run a Linux VM (Ubuntu, Debian, etc.) and install COI there
 
 Note: Windows support via WSL2 is experimental and not officially tested. Linux or macOS (via Colima/Lima) are the recommended platforms.
+
+## Why does COI use Colima on macOS? Can I use Incus directly?
+
+Incus requires a Linux kernel — LXC (Linux Containers) is a Linux kernel feature. On macOS, a Linux VM is needed to run Incus.
+
+- **On Linux**: COI uses Incus directly. No Colima, no VM layer.
+- **On macOS**: [Colima](https://github.com/abiosoft/colima) (or [Lima](https://github.com/lima-vm/lima)) provides a lightweight Linux VM where Incus runs. COI manages the VM transparently.
+
+If you're on Linux, there's no Colima involved. See the [macOS Setup Guide](macOS-Setup-Guide) for macOS-specific instructions.
+
+## Can I use Lima/limactl or a plain VM instead of COI?
+
+You can run AI tools inside any Linux VM, but a plain VM provides only **isolation** — no security monitoring, no credential protection, no session management.
+
+| Capability | Plain VM (Lima/etc.) | COI |
+|------------|---------------------|-----|
+| **Filesystem isolation** | Yes | Yes |
+| **Reverse shell detection** | No | Yes |
+| **Data exfiltration monitoring** | No | Yes |
+| **Network threat filtering** | Manual firewall setup | Automatic (firewalld + nftables) |
+| **Credential isolation** | Manual | Automatic |
+| **Supply-chain protection** | No | Yes (read-only `.git/hooks`, `.vscode`) |
+| **Session resume** | No | Yes |
+| **Audit logging** | No | Yes |
+| **Startup time** | 30-60 seconds | 1-2 seconds |
+| **Resource overhead** | Full VM (kernel + OS) | Container (shared kernel) |
+
+COI's value is not just isolation — it's the [security monitoring](Security-Monitoring) layer that detects and responds to threats in real time. A VM is a locked room; COI is a locked room with security cameras, motion sensors, and an automated response system.
 
 ## Does COI prevent prompt injection attacks?
 
@@ -211,14 +282,40 @@ Fair question! Here's what makes COI trustworthy:
 
 You control what gets mounted. By default, COI is locked down.
 
+## Why run an AI agent locally instead of in the cloud?
+
+AI coding agents are most effective when they can:
+
+- Access your actual project files and directory structure
+- Run your test suite and build tools
+- Interact with local services (databases, APIs)
+- Use your project's Docker Compose setup
+- Work with low latency and no network dependency
+
+Running in the cloud adds latency, requires syncing files, and complicates access to local development services. COI's approach is: **run locally but contained** — you get the convenience of local execution with the safety of isolation and [security monitoring](Security-Monitoring).
+
+## Can I use COI with local/self-hosted AI models?
+
+COI supports multiple AI coding tools through its extensible tool interface. Currently supported:
+
+- **Claude Code** (default) — Anthropic's CLI agent
+- **opencode** — open-source AI coding agent
+- **Aider** — AI pair programming tool
+
+See [Supported Tools](Supported-Tools) for the full list and configuration details.
+
+Adding support for other tools (including those backed by local models like Ollama) is possible by implementing the tool interface. If you'd like to see a specific tool supported, [open an issue](https://github.com/mensfeld/code-on-incus/issues).
+
 ## Quick Comparison: COI vs. Other Tools
 
-| Tool | Purpose | Credentials Isolated | AI Tool Support | Session Management | Best For |
-|------|---------|---------------------|-----------------|-------------------|----------|
-| **COI** | AI coding isolation | ✅ Yes (default) | Built-in | Auto save/resume | Running AI coding tools securely |
-| **Docker Sandboxes** | AI tool isolation | ✅ Yes | Limited | Manual | macOS/Windows users (requires Docker Desktop) |
-| **DevContainers** | Dev environment | ❌ No (typically mounted) | Manual | Manual | Reproducible development environments |
-| **Distrobox** | Desktop apps/dev | ❌ No (shares home) | Manual | Manual | Running apps from different distros |
-| **Bare metal** | Direct execution | ❌ No (full access) | Manual | None | Maximum performance, trusted environments |
+| Tool | Purpose | Credentials Isolated | Security Monitoring | AI Tool Support | Session Management | Best For |
+|------|---------|---------------------|---------------------|-----------------|-------------------|----------|
+| **COI** | AI coding isolation | ✅ Yes (default) | ✅ Yes (process, filesystem, network) | Built-in | Auto save/resume | Running AI coding tools securely |
+| **Docker + Volume** | Basic isolation | ⚠️ Manual | ❌ No | Manual | Manual | Simple filesystem isolation |
+| **Docker Sandboxes** | AI tool isolation | ✅ Yes | ❌ No | Limited | Manual | macOS/Windows users (requires Docker Desktop) |
+| **DevContainers** | Dev environment | ❌ No (typically mounted) | ❌ No | Manual | Manual | Reproducible development environments |
+| **Distrobox** | Desktop apps/dev | ❌ No (shares home) | ❌ No | Manual | Manual | Running apps from different distros |
+| **Plain VM** | General isolation | ⚠️ Manual | ❌ No | Manual | Manual | Full OS isolation without monitoring |
+| **Bare metal** | Direct execution | ❌ No (full access) | ❌ No | Manual | None | Maximum performance, trusted environments |
 
-**Choose COI if:** You want AI to modify code without credential exposure, automatic session management, and strong isolation.
+**Choose COI if:** You want AI to modify code without credential exposure, with real-time [security monitoring](Security-Monitoring), automatic session management, and strong isolation.
