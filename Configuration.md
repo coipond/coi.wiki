@@ -1,0 +1,214 @@
+## Configuration Files
+
+COI uses TOML configuration files. The primary user config lives at:
+
+```
+~/.config/coi/config.toml
+```
+
+To generate a starter config with all available options commented out:
+
+```bash
+coi config --init
+```
+
+## Configuration Hierarchy
+
+Settings are loaded in order, with later sources overriding earlier ones:
+
+| Priority | Source | Path |
+|----------|--------|------|
+| 1 (lowest) | Built-in defaults | — |
+| 2 | System config | `/etc/coi/config.toml` |
+| 3 | User config | `~/.config/coi/config.toml` |
+| 4 | Project config | `./.coi.toml` (repo root) |
+| 5 | `COI_CONFIG` env var | Path to a custom config file |
+| 6 | Environment variables | `CLAUDE_ON_INCUS_*`, `COI_*` |
+| 7 (highest) | CLI flags | e.g. `--persistent`, `--limit-cpu` |
+
+Each layer only overrides the fields it explicitly sets. Unset fields inherit from the previous layer.
+
+## Per-Repository Configuration
+
+Place a `.coi.toml` file in any repository root to auto-configure COI for that project. When you run `coi shell` from that directory, the project config is automatically loaded.
+
+**Key points:**
+- Only the fields you set are overridden — everything else inherits from your user and system defaults
+- The file uses the same TOML format and sections as the user config
+- Useful for teams: commit `.coi.toml` to the repo so every developer gets the same container image, environment, and resource limits without touching their personal config
+
+### Example `.coi.toml`
+
+```toml
+# my-project/.coi.toml — project-specific overrides
+
+[defaults]
+image = "coi-rust"
+persistent = true
+forward_env = ["CARGO_REGISTRY_TOKEN"]
+
+[defaults.environment]
+RUST_BACKTRACE = "1"
+
+[limits.cpu]
+count = "4"
+
+[limits.memory]
+limit = "4GiB"
+
+[limits.runtime]
+max_duration = "4h"
+```
+
+With this file in your repo root and a user config that sets `code_uid = 1000` and `group = "incus-admin"`, those user settings still apply — only `image`, `persistent`, `forward_env`, `environment`, and `limits` are overridden by the project config.
+
+### What you can set in `.coi.toml`
+
+Any section from the full config is valid in a project config:
+
+| Section | Example use case |
+|---------|-----------------|
+| `[defaults]` | Image, persistence, environment variables, model, `forward_env` |
+| `[limits.*]` | CPU, memory, disk, and runtime limits |
+| `[tool]` | Default AI tool and permission mode |
+| `[network]` | Network isolation mode and allowed domains |
+| `[mounts]` | Additional mount points |
+| `[git]` | Git hooks write access |
+| `[ssh]` | SSH agent forwarding |
+| `[security]` | Protected path overrides |
+| `[monitoring]` | Security monitoring settings |
+| `[profiles.*]` | Named configuration profiles |
+
+## Full Config Reference
+
+```toml
+[defaults]
+image = "coi"
+persistent = false
+model = "claude-sonnet-4-5"
+# Forward host environment variables into the container by name
+# Values are read from the host at session start — never stored in config
+# forward_env = ["ANTHROPIC_API_KEY", "GITHUB_TOKEN"]
+# Static environment variables set inside the container
+# [defaults.environment]
+# MY_VAR = "value"
+
+[tool]
+name = "claude"              # AI coding tool: "claude", "opencode", "aider"
+permission_mode = "bypass"   # "bypass" (default) or "interactive"
+# binary = "claude"          # Optional: override binary name
+
+[paths]
+sessions_dir = "~/.coi/sessions"
+storage_dir = "~/.coi/storage"
+logs_dir = "~/.coi/logs"
+# preserve_workspace_path = true  # Mount at same path as host instead of /workspace
+
+[incus]
+project = "default"
+group = "incus-admin"
+code_uid = 1000
+code_user = "code"
+# disable_shift = false      # Disable UID shifting (for Colima/Lima environments)
+
+[network]
+# mode = "restricted"        # "restricted" (default), "open", or "allowlist"
+# block_private_networks = true
+# block_metadata_endpoint = true
+# allowed_domains = ["github.com", "pypi.org"]       # Only used in "allowlist" mode
+# refresh_interval_minutes = 30                       # DNS refresh interval for allowlist
+# allow_local_network_access = false                  # Allow connections from entire local network
+
+[network.logging]
+# enabled = false
+# path = ""                  # Custom log path
+
+[mounts]
+# Default mounts applied to all sessions
+# [[mounts.default]]
+# host = "~/.aws"
+# container = "/home/code/.aws"
+
+[limits.cpu]
+count = ""           # "2", "0-3", "0,1,3" or "" for unlimited
+allowance = ""       # "50%", "25ms/100ms" or "" for unlimited
+priority = 0         # 0-10
+
+[limits.memory]
+limit = ""           # "512MiB", "2GiB", "50%" or "" for unlimited
+enforce = "soft"     # "hard" or "soft"
+swap = "true"        # "true", "false", or size like "1GiB"
+
+[limits.disk]
+read = ""            # "10MiB/s", "1000iops" or "" for unlimited
+write = ""           # "5MiB/s" or "" for unlimited
+max = ""             # Combined read+write limit
+priority = 0
+tmpfs_size = ""      # "" = disk-backed /tmp (default), "4GiB" = RAM-backed
+
+[limits.runtime]
+max_duration = ""    # "2h", "30m" or "" for unlimited
+max_processes = 0    # 0 for unlimited
+auto_stop = true
+stop_graceful = true
+
+[ssh]
+forward_agent = false  # Forward host SSH agent (keys stay on host)
+
+[git]
+writable_hooks = false  # Allow container to write .git/hooks
+
+[security]
+# protected_paths = [".git/hooks", ".git/config", ".husky", ".vscode"]
+# additional_protected_paths = [".idea", "Makefile"]
+# disable_protection = false
+
+[monitoring]
+# enabled = false                  # Enable background security monitoring
+# auto_pause_on_high = true        # Pause container on high-severity threats
+# auto_kill_on_critical = true     # Kill container on critical threats
+# poll_interval_sec = 2
+# file_read_threshold_mb = 50.0    # Alert if >N MB read in poll interval
+# file_read_rate_mb_per_sec = 10.0 # Alert on sustained read rate
+# audit_log_retention_days = 30
+
+[monitoring.nft]
+# enabled = false                  # Enable nftables network monitoring
+# rate_limit_per_second = 100
+# dns_query_threshold = 100        # Alert if >N DNS queries/min
+# log_dns_queries = true
+# lima_host = ""                   # Lima host for macOS (e.g., "lima-default")
+
+# Named profiles for different project types
+# [profiles.rust]
+# image = "coi-rust"
+# environment = { RUST_BACKTRACE = "1" }
+# persistent = true
+#
+# Profiles can also include limits:
+# [profiles.limited]
+# image = "coi"
+# [profiles.limited.limits.cpu]
+# count = "2"
+# [profiles.limited.limits.memory]
+# limit = "2GiB"
+```
+
+## Environment Variables
+
+These environment variables override config file values (but are overridden by CLI flags):
+
+| Variable | Effect |
+|----------|--------|
+| `COI_CONFIG` | Path to a custom config file (loaded after project config) |
+| `CLAUDE_ON_INCUS_IMAGE` | Override default image |
+| `CLAUDE_ON_INCUS_SESSIONS_DIR` | Override sessions directory |
+| `CLAUDE_ON_INCUS_STORAGE_DIR` | Override storage directory |
+| `CLAUDE_ON_INCUS_PERSISTENT` | Set `true` or `1` for persistent mode |
+| `COI_LIMIT_CPU` | CPU count limit |
+| `COI_LIMIT_CPU_ALLOWANCE` | CPU allowance limit |
+| `COI_LIMIT_MEMORY` | Memory limit |
+| `COI_LIMIT_MEMORY_SWAP` | Swap limit |
+| `COI_LIMIT_DISK_READ` | Disk read rate limit |
+| `COI_LIMIT_DISK_WRITE` | Disk write rate limit |
+| `COI_LIMIT_DURATION` | Maximum runtime duration |
