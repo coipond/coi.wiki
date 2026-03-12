@@ -20,6 +20,28 @@ tmpfs_size = "8GiB"
 
 See [Troubleshooting → Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task) for full diagnosis steps, immediate fixes without restarting, and the `TMPDIR` workaround for very large builds.
 
+## Why do I see many orphaned firewalld zone bindings?
+
+If `coi clean --orphans` reports dozens of orphaned firewalld zone bindings (stale veth entries), this is almost always caused by **Docker running on the host** — not by COI itself.
+
+**What happens:** Every time Docker creates or destroys a container on the host, it creates a veth pair. Firewalld auto-assigns each new veth to its default zone. When the Docker container stops, the veth interface is removed but firewalld keeps the stale zone entry in its nft rules. Over time, these accumulate.
+
+**Other sources:** Incus containers stopped or deleted outside of COI (e.g., via `incus delete` directly, or after a system reboot) can also leave behind stale entries, since COI's veth cleanup only runs through its own exit paths (`coi shutdown`, `coi kill`, or container stopped via `sudo poweroff` inside).
+
+**To clean up:**
+```bash
+coi clean --orphans          # Interactive cleanup
+coi clean --orphans --force  # Automatic cleanup (no prompt)
+```
+
+**To prevent accumulation**, add a cron job:
+```bash
+# Clean orphaned firewalld entries every 30 minutes
+*/30 * * * * coi clean --orphans --force 2>/dev/null
+```
+
+These orphaned entries are harmless (they reference interfaces that no longer exist) but cleaning them keeps your firewalld ruleset tidy.
+
 ## Why not just use Docker with a volume?
 
 A Docker container with a volume mount gives you filesystem isolation — but that's only one layer of defense, and not the most important one for AI agents.
