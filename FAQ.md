@@ -171,7 +171,7 @@ What COI **doesn't** protect against:
 
 **If the API key is for the AI tool itself** (e.g., Anthropic API key for Claude):
 - Store it in your host `~/.claude/settings.json` or similar config
-- COI can mount this file read-only if you enable `mount_claude_config = true` in config
+- COI automatically copies essential config files from the host into the container during session setup
 - The AI tool uses the key to authenticate, but it's not available to arbitrary commands in the container
 - **Financial blast radius:** For subscription models (e.g., Claude Pro/Max), worst case is exhausting your daily quota. For pay-per-token models, set spending caps on your API key to limit potential abuse
 
@@ -299,7 +299,7 @@ Fair question! Here's what makes COI trustworthy:
 - ✅ **Container filesystem** - Temporary files that get deleted (ephemeral mode)
 - ❌ **Your SSH keys** - Not accessible unless you explicitly mount `~/.ssh`
 - ❌ **Your home directory** - Not accessible
-- ❌ **Your environment variables** - Not passed to the container
+- ❌ **Your environment variables** - Not passed to the container unless explicitly forwarded via `forward_env` config or `--forward-env` flag
 - ❌ **Your local network** - Blocked by default (restricted mode)
 
 You control what gets mounted. By default, COI is locked down.

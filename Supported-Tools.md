@@ -187,6 +187,30 @@ type ToolWithPermissionMode interface {
 
 See `internal/tool/tool.go` and `internal/tool/opencode.go` for complete examples.
 
+## Sandbox Context File
+
+COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, describing the sandbox environment to AI tools. This includes:
+
+- Workspace path and home directory
+- OS and architecture
+- Container mode (ephemeral/persistent)
+- Network mode and restrictions
+- SSH agent availability
+- Docker availability
+- User privileges and sudo access
+- Protected paths and limitations
+
+The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume), so AI tools always have current information about their environment.
+
+**Override with a custom file:**
+
+```toml
+[tool]
+context_file = "~/my-sandbox-context.md"
+```
+
+When `context_file` is set, COI uses your custom file instead of the built-in template. Supports `~` expansion.
+
 ## Coming Soon
 
 - **Aider** - AI pair programming in your terminal

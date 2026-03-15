@@ -25,7 +25,7 @@ coi shell --network=allowlist
 ```
 
 - Requires configuration with `allowed_domains` list
-- DNS resolution with automatic IP refresh every 30 minutes
+- **TTL-aware DNS refresh** — Domain IPs are re-resolved based on actual DNS TTL values, not a fixed interval. Domains with short TTLs (e.g., CDNs, cloud services) refresh more frequently, preventing allowed domains from becoming unreachable when their IPs rotate. The `refresh_interval_minutes` config acts as a maximum cap; the actual interval is the minimum TTL across all resolved domains (with a 60-second floor to prevent excessive queries)
 - Always blocks RFC1918 private networks
 - IP caching for DNS failure resilience
 
@@ -53,7 +53,7 @@ allowed_domains = [
     "api.anthropic.com",   # Claude API
     "platform.claude.com", # Claude Platform
 ]
-refresh_interval_minutes = 30  # IP refresh interval (0 to disable)
+refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval uses DNS TTL if shorter (0 to disable)
 ```
 
 ### Important for Allowlist Mode

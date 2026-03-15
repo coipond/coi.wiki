@@ -154,6 +154,19 @@ permission_mode = "interactive"
 
 This affects both Claude Code and opencode — see the [Supported Tools](Supported-Tools#permission-mode) page for details on how each tool behaves in interactive mode.
 
+## SSH Agent and Environment Variable Forwarding
+
+COI provides opt-in mechanisms to selectively share host resources with containers:
+
+- **SSH agent forwarding** (`--ssh-agent` or `[ssh] forward_agent = true`) — Bridges the host's SSH agent socket into the container. The container can use your SSH keys for git operations without the keys themselves being copied. Disabled by default.
+- **Environment variable forwarding** (`--forward-env` or `forward_env` in config) — Forwards specific host env vars by name. Values are read at session start and never stored in config.
+
+**Security considerations:**
+- Only enable SSH agent forwarding when you need git-over-SSH inside the container
+- Only forward the minimum set of environment variables needed (e.g., API keys for the AI tool)
+- Forwarded env vars are accessible to all processes in the container, including the AI tool
+- For maximum isolation, prefer passing API keys via the tool's config file rather than env vars
+
 ## Network Isolation
 
 In addition to path protection, COI provides [network isolation](Network-Isolation) to prevent data exfiltration:
@@ -184,9 +197,11 @@ COI's defense-in-depth approach:
 
 1. **Container isolation**: AI runs in an isolated Incus container
 2. **Path protection**: Security-sensitive paths mounted read-only
-3. **Permission mode**: Optional human-in-the-loop approval for tool commands
-4. **Network isolation**: Prevents unauthorized network access
-5. **Security monitoring**: Real-time threat detection and automated response
-6. **Safe commit practices**: Extra protection when committing changes
+3. **Credential isolation**: SSH keys and env vars never exposed unless explicitly opted in
+4. **Permission mode**: Optional human-in-the-loop approval for tool commands
+5. **Network isolation**: Prevents unauthorized network access
+6. **Security monitoring**: Real-time threat detection and automated response
+7. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
+8. **Safe commit practices**: Extra protection when committing changes
 
 These layers work together to minimize the blast radius if an AI tool is compromised or generates malicious code.

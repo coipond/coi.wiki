@@ -50,6 +50,13 @@ forward_env = ["CARGO_REGISTRY_TOKEN"]
 [defaults.environment]
 RUST_BACKTRACE = "1"
 
+[tool]
+name = "claude"
+permission_mode = "bypass"
+
+[tool.claude]
+effort_level = "high"
+
 [limits.cpu]
 count = "4"
 
@@ -70,7 +77,7 @@ Any section from the full config is valid in a project config:
 |---------|-----------------|
 | `[defaults]` | Image, persistence, environment variables, model, `forward_env` |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
-| `[tool]` | Default AI tool and permission mode |
+| `[tool]` | Default AI tool, permission mode, context file |
 | `[network]` | Network isolation mode and allowed domains |
 | `[mounts]` | Additional mount points |
 | `[git]` | Git hooks write access |
@@ -97,6 +104,13 @@ model = "claude-sonnet-4-5"
 name = "claude"              # AI coding tool: "claude", "opencode", "aider"
 permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # binary = "claude"          # Optional: override binary name
+# Path to a custom context file injected as ~/SANDBOX_CONTEXT.md in every container.
+# Supports ~ expansion. If empty, the built-in template is used.
+# context_file = "~/my-sandbox-context.md"
+
+# Claude-specific settings
+[tool.claude]
+effort_level = "medium"      # "low", "medium", or "high"
 
 [paths]
 sessions_dir = "~/.coi/sessions"
@@ -111,12 +125,15 @@ code_uid = 1000
 code_user = "code"
 # disable_shift = false      # Disable UID shifting (for Colima/Lima environments)
 
+[ssh]
+forward_agent = false  # Forward host SSH agent (keys stay on host, can also use --ssh-agent flag)
+
 [network]
 # mode = "restricted"        # "restricted" (default), "open", or "allowlist"
 # block_private_networks = true
 # block_metadata_endpoint = true
 # allowed_domains = ["github.com", "pypi.org"]       # Only used in "allowlist" mode
-# refresh_interval_minutes = 30                       # DNS refresh interval for allowlist
+# refresh_interval_minutes = 30                       # Max DNS refresh interval (actual uses DNS TTL if shorter)
 # allow_local_network_access = false                  # Allow connections from entire local network
 
 [network.logging]
@@ -151,9 +168,6 @@ max_duration = ""    # "2h", "30m" or "" for unlimited
 max_processes = 0    # 0 for unlimited
 auto_stop = true
 stop_graceful = true
-
-[ssh]
-forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 [git]
 writable_hooks = false  # Allow container to write .git/hooks
@@ -212,3 +226,66 @@ These environment variables override config file values (but are overridden by C
 | `COI_LIMIT_DISK_READ` | Disk read rate limit |
 | `COI_LIMIT_DISK_WRITE` | Disk write rate limit |
 | `COI_LIMIT_DURATION` | Maximum runtime duration |
+
+## CLI Flags
+
+All CLI flags take the highest precedence:
+
+```bash
+coi shell \
+  --persistent \
+  --tool opencode \
+  --image coi-custom \
+  --slot 2 \
+  --network allowlist \
+  --ssh-agent \
+  --forward-env ANTHROPIC_API_KEY,GITHUB_TOKEN \
+  --env KEY=VALUE \
+  --mount /host/path:/container/path \
+  --monitor \
+  --limit-cpu="4" \
+  --limit-memory="8GiB" \
+  --limit-duration="4h" \
+  --profile rust \
+  --writable-git-hooks
+```
+
+## Sandbox Context File
+
+COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container. This file describes the sandbox environment to AI tools — workspace path, network mode, persistence, SSH agent availability, Docker support, user privileges, and limitations.
+
+The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume).
+
+**Override with a custom file:**
+
+```toml
+[tool]
+context_file = "~/my-sandbox-context.md"
+```
+
+When `context_file` is set, the custom file is used instead of the built-in template. Supports `~` expansion.
+
+## Profiles
+
+Profiles let you define named configurations for different workflows:
+
+```toml
+[profiles.limited]
+image = "coi"
+persistent = false
+
+[profiles.limited.limits.cpu]
+count = "2"
+allowance = "50%"
+
+[profiles.limited.limits.memory]
+limit = "2GiB"
+
+[profiles.limited.limits.runtime]
+max_duration = "2h"
+auto_stop = true
+```
+
+Use with: `coi shell --profile limited`
+
+Profile settings are merged between global config and CLI flags in the precedence chain.

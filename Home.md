@@ -6,7 +6,7 @@ Welcome to the code-on-incus wiki!
 - **[macOS Setup Guide](macOS-Setup-Guide)** - Running COI on macOS with Colima/Lima
 
 ### Configuration and Usage
-- **[Configuration](Configuration)** - Config files, hierarchy, per-repo `.coi.toml`, environment variables
+- **[Configuration](Configuration)** - Config files, hierarchy, per-repo `.coi.toml`, full reference, and environment variables
 - **[Supported Tools](Supported-Tools)** - Claude Code, opencode, and adding new AI tools
 - **[Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions)** - Understanding how containers and sessions work
 - **[Container Operations](Container-Operations)** - Container management and low-level operations
