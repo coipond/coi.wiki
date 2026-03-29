@@ -266,3 +266,59 @@ If your settings were already lost, restore from backup or recreate them. Going 
 **Symptom:** Session save fails with `EXDEV` (cross-device link) error, typically when `/tmp` and the session storage directory are on different filesystems or mount points.
 
 **Fix:** COI now uses a recursive copy with proper symlink handling as a fallback when `os.Rename` fails with `EXDEV`. Update to the latest version.
+
+---
+
+## COI Refuses to Start: "security.privileged=true"
+
+**Symptom:** `coi shell`, `coi run`, or `coi build` fails immediately with an error about `security.privileged=true` being detected.
+
+**Cause:** The default Incus profile (or the container config) has `security.privileged=true` set. Privileged containers disable all container isolation — seccomp, AppArmor, and UID mapping are all bypassed. COI refuses to run in this configuration because it defeats the entire security model.
+
+**Fix:**
+
+```bash
+# Remove the privileged setting from the default profile
+incus profile unset default security.privileged
+
+# Verify it's gone
+incus profile get default security.privileged
+# Should return empty or error (meaning it's unset — which is the safe default)
+```
+
+**Verification:**
+
+```bash
+coi health
+# Should show:
+#   [OK]   Privileged check  : Default profile uses unprivileged containers
+#   [OK]   Security posture  : Full isolation — unprivileged containers with seccomp and AppArmor
+```
+
+**Note:** Incus containers are unprivileged by default. This setting is only present if someone explicitly set it. If you need privileged containers for other (non-COI) workloads, use a separate Incus profile rather than changing the default.
+
+---
+
+## Kernel Version Warning on Startup
+
+**Symptom:** `coi shell`, `coi run`, or `coi build` prints a warning on stderr about the host kernel being below 5.15.
+
+**Cause:** Kernels older than 5.15 may lack security features (user namespaces, seccomp improvements, cgroup v2) that Incus relies on for safe container isolation. COI warns but does not block — containers will still start.
+
+**What to do:**
+- If your system is running a recent distribution (Ubuntu 22.04+, Fedora 36+, Debian 12+), you likely already have kernel >= 5.15
+- If you see this warning, consider upgrading your kernel or distribution
+- The warning is informational — COI will continue to work, but isolation may be weaker on very old kernels
+
+**Verification:**
+
+```bash
+uname -r
+# Should show 5.15 or higher
+
+coi health
+# Should show:
+#   [OK]   Kernel version    : Kernel 6.x.x (>= 5.15)
+```
+
+**Note:** This check is skipped on macOS/darwin and on any failure to read the kernel version.

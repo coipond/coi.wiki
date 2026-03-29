@@ -187,7 +187,7 @@ What COI **doesn't** protect against:
 
 ```toml
 # .coi.toml or ~/.config/coi/config.toml
-[container]
+[paths]
 preserve_workspace_path = true
 ```
 

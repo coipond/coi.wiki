@@ -196,12 +196,15 @@ See the [Security Monitoring](Security-Monitoring) page for full details.
 COI's defense-in-depth approach:
 
 1. **Container isolation**: AI runs in an isolated Incus container
-2. **Path protection**: Security-sensitive paths mounted read-only
-3. **Credential isolation**: SSH keys and env vars never exposed unless explicitly opted in
-4. **Permission mode**: Optional human-in-the-loop approval for tool commands
-5. **Network isolation**: Prevents unauthorized network access
-6. **Security monitoring**: Real-time threat detection and automated response
-7. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
-8. **Safe commit practices**: Extra protection when committing changes
+2. **Privileged container guard**: COI refuses to start when `security.privileged=true` is detected — this setting silently defeats all container isolation (seccomp, AppArmor, UID mapping)
+3. **Security posture verification**: `coi health` checks that seccomp and AppArmor are active and warns on custom overrides (`raw.seccomp`, `raw.apparmor`)
+4. **Kernel version enforcement**: Warns on host kernels below 5.15 that may lack security features for safe container isolation
+5. **Path protection**: Security-sensitive paths mounted read-only
+6. **Credential isolation**: SSH keys and env vars never exposed unless explicitly opted in
+7. **Permission mode**: Optional human-in-the-loop approval for tool commands
+8. **Network isolation**: Prevents unauthorized network access
+9. **Security monitoring**: Real-time threat detection and automated response
+10. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
+11. **Safe commit practices**: Extra protection when committing changes
 
 These layers work together to minimize the blast radius if an AI tool is compromised or generates malicious code.
