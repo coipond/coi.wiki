@@ -27,6 +27,9 @@ coi image publish my-container my-custom-image
 # With description
 coi image publish my-container my-custom-image --description "Custom build with Python 3.11"
 
+# Skip compression for faster publishing
+coi image publish my-container my-custom-image --compression none
+
 # Create image from container with installed tools
 coi image publish coi-workspace-1 coi-rust --description "COI with Rust toolchain"
 ```
@@ -140,6 +143,22 @@ coi image publish coi-workspace-1 myproject-v1.1
 # Clean up old versions, keep last 3
 coi image cleanup myproject- --keep 3
 ```
+
+## Image Compression
+
+By default, Incus compresses images with gzip when publishing. Use `--compression` to control the algorithm:
+
+```bash
+# Skip compression entirely (fastest, larger images — good for iteration)
+coi build --compression none
+coi build custom my-image --script setup.sh --compression none
+coi image publish my-container my-image --compression none
+
+# Use xz for high compression ratio (slowest, smallest images — good for distribution)
+coi build --compression xz
+```
+
+**Available values:** `none`, `gzip` (default), `xz`, or any algorithm supported by Incus. The value is passed directly to `incus publish --compression`.
 
 ## Notes
 

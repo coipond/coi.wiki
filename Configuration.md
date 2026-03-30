@@ -82,6 +82,7 @@ Any section from the full config is valid in a project config:
 | `[mounts]` | Additional mount points |
 | `[git]` | Git hooks write access |
 | `[ssh]` | SSH agent forwarding |
+| `[timezone]` | Container timezone (host, fixed, or UTC) |
 | `[security]` | Protected path overrides |
 | `[monitoring]` | Security monitoring settings |
 | `[profiles.*]` | Named configuration profiles |
@@ -177,6 +178,10 @@ writable_hooks = false  # Allow container to write .git/hooks
 # additional_protected_paths = [".idea", "Makefile"]
 # disable_protection = false
 
+[timezone]
+mode = "host"              # "host" (inherit from host, default), "fixed", or "utc"
+# name = "Europe/Warsaw"   # IANA timezone name, only used when mode = "fixed"
+
 [monitoring]
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
@@ -243,6 +248,7 @@ coi shell \
   --env KEY=VALUE \
   --mount /host/path:/container/path \
   --monitor \
+  --timezone Europe/Warsaw \
   --limit-cpu="4" \
   --limit-memory="8GiB" \
   --limit-duration="4h" \
