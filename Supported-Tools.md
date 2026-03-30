@@ -185,6 +185,24 @@ type ToolWithPermissionMode interface {
 }
 ```
 
+Tools that support auto-loading context from a file (like Claude's `~/.claude/CLAUDE.md`) can implement `ToolWithAutoContextFile`:
+
+```go
+type ToolWithAutoContextFile interface {
+    Tool
+    AutoContextFile() string  // Path relative to home dir (e.g. ".claude/CLAUDE.md")
+}
+```
+
+Tools that reference the context file path in their config (like OpenCode's `instructions` field) can implement `ToolWithAutoContextPath`:
+
+```go
+type ToolWithAutoContextPath interface {
+    Tool
+    SetAutoContextPath(path string)  // Absolute path to sandbox context file
+}
+```
+
 See `internal/tool/tool.go` and `internal/tool/opencode.go` for complete examples.
 
 ## Sandbox Context File
@@ -201,6 +219,22 @@ COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 - Protected paths and limitations
 
 The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume), so AI tools always have current information about their environment.
+
+### Auto-Context Injection
+
+By default, COI also injects the sandbox context into each tool's native context-loading mechanism (`auto_context = true`):
+
+- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved and sandbox context is appended with a `# COI Sandbox Context` separator.
+- **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`.
+
+This means AI tools automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.
+
+To disable (the `~/SANDBOX_CONTEXT.md` file is still created):
+
+```toml
+[tool]
+auto_context = false
+```
 
 **Override with a custom file:**
 

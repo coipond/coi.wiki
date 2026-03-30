@@ -108,6 +108,9 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # Path to a custom context file injected as ~/SANDBOX_CONTEXT.md in every container.
 # Supports ~ expansion. If empty, the built-in template is used.
 # context_file = "~/my-sandbox-context.md"
+# Auto-inject sandbox context into tool's native context system (default: true)
+# Claude: writes to ~/.claude/CLAUDE.md; OpenCode: sets instructions field in opencode.json
+# auto_context = true
 
 # Claude-specific settings
 [tool.claude]
@@ -261,6 +264,20 @@ coi shell \
 COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container. This file describes the sandbox environment to AI tools — workspace path, network mode, persistence, SSH agent availability, Docker support, user privileges, and limitations.
 
 The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume).
+
+### Auto-Context Injection
+
+By default (`auto_context = true`), COI also injects the sandbox context into each tool's native context-loading mechanism so tools automatically load it at session start without any manual configuration:
+
+- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If a host `CLAUDE.md` exists with user instructions, those are preserved and sandbox context is appended with a `# COI Sandbox Context` separator.
+- **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`, so OpenCode loads it automatically.
+
+To disable auto-context injection (the `~/SANDBOX_CONTEXT.md` file is still created):
+
+```toml
+[tool]
+auto_context = false
+```
 
 **Override with a custom file:**
 
