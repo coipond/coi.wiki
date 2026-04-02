@@ -34,7 +34,7 @@ If you need the AI to manage git hooks or other protected paths:
 # Via CLI flag (disables all protection)
 coi shell --writable-git-hooks
 
-# Via project config (.coi.toml in workspace)
+# Via project config (.coi/config.toml in workspace)
 [git]
 writable_hooks = true
 ```
@@ -48,7 +48,7 @@ You can customize which paths are protected via the `[security]` config section.
 Protect additional paths without replacing the defaults:
 
 ```toml
-# ~/.config/coi/config.toml or .coi.toml
+# ~/.config/coi/config.toml or .coi/config.toml
 [security]
 additional_protected_paths = [".idea", "Makefile", ".gradle"]
 ```
@@ -147,7 +147,7 @@ COI rejects symlinked protected paths to prevent attacks where a symlink could t
 By default, COI bypasses all tool permission prompts so sessions run autonomously. For higher-security workflows, you can enable **interactive mode** so the tool asks before running each command:
 
 ```toml
-# .coi.toml or ~/.config/coi/config.toml
+# .coi/config.toml or ~/.config/coi/config.toml
 [tool]
 permission_mode = "interactive"
 ```

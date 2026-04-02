@@ -15,6 +15,7 @@ coi shell  # Default behavior
 - Blocks: RFC1918 private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16)
 - Blocks: Cloud metadata endpoints (169.254.0.0/16)
 - Allows: All public internet (npm, pypi, GitHub, APIs, etc.)
+- IPv6 disabled inside container to prevent bypassing IPv4 firewall rules
 
 ### Allowlist Mode
 

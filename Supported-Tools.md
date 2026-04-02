@@ -23,7 +23,7 @@ coi shell --tool claude
 
 **Claude-Specific Settings:**
 
-You can configure Claude Code-specific settings in your `.coi.toml`:
+You can configure Claude Code-specific settings in your `.coi/config.toml`:
 
 ```toml
 [tool]
@@ -47,7 +47,7 @@ Open-source AI coding agent from [opencode.ai](https://opencode.ai).
 # Use opencode
 coi shell --tool opencode
 
-# Or configure as default in .coi.toml
+# Or configure as default in .coi/config.toml
 [tool]
 name = "opencode"
 ```
@@ -103,13 +103,15 @@ coi shell --tool opencode
 coi shell --tool claude
 ```
 
-### Per-Project (.coi.toml)
+### Per-Project (.coi/config.toml)
 
 ```toml
-# .coi.toml in project root
+# .coi/config.toml in project root
 [tool]
 name = "opencode"
 ```
+
+> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. See [Configuration](Configuration#per-repository-configuration) for details.
 
 ### Global Default (~/.config/coi/config.toml)
 
@@ -118,14 +120,14 @@ name = "opencode"
 name = "opencode"
 ```
 
-**Precedence:** CLI flag > .coi.toml > global config > "claude" (default)
+**Precedence:** CLI flag > `.coi/config.toml` > global config > `"claude"` (default)
 
 ## Permission Mode
 
 By default, COI bypasses all permission prompts inside containers so tools run autonomously. If you prefer a **human-in-the-loop** workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
 
 ```toml
-# .coi.toml or ~/.config/coi/config.toml
+# .coi/config.toml or ~/.config/coi/config.toml
 [tool]
 permission_mode = "interactive"  # "bypass" (default) or "interactive"
 ```

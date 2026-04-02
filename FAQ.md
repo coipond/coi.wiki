@@ -186,7 +186,7 @@ What COI **doesn't** protect against:
 **Yes.** By default, your project is mounted at `/workspace` inside the container. If you need the container workspace to use the same absolute path as on your host (useful for tools that store session data relative to the workspace directory), enable `preserve_workspace_path`:
 
 ```toml
-# .coi.toml or ~/.config/coi/config.toml
+# .coi/config.toml or ~/.config/coi/config.toml
 [paths]
 preserve_workspace_path = true
 ```

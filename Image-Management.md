@@ -160,6 +160,52 @@ coi build --compression xz
 
 **Available values:** `none`, `gzip` (default), `xz`, or any algorithm supported by Incus. The value is passed directly to `incus publish --compression`.
 
+## Build Configuration in Project Config
+
+You can define how to build custom images directly in `.coi/config.toml` using the `[build]` section:
+
+```toml
+# .coi/config.toml
+[defaults]
+image = "coi-myproject"
+
+[build]
+base = "coi"                    # Base image (default: "coi")
+script = "build.sh"             # Path to build script (relative to config file)
+# commands = ["apt-get update", "apt-get install -y rustup"]  # Or inline commands
+```
+
+When `defaults.image` is set to a custom name and `[build]` is configured:
+- `coi build` builds the custom image automatically
+- `coi shell` and `coi run` auto-detect missing images and trigger the build before launching
+
+**Script vs commands:** If both `script` and `commands` are set, `script` takes precedence. Script paths are resolved relative to the config file location.
+
+See also [Profiles — Build Scripts](Profiles#build-scripts) for per-profile build configuration.
+
+## Pre-installed Runtime Manager (mise)
+
+The base `coi` image includes **[mise](https://mise.jdx.dev)** — a polyglot runtime manager for installing and managing language runtimes. The following are pre-installed:
+
+| Tool | Notes |
+|------|-------|
+| **Python 3** | `python3`, `pip`, `venv` |
+| **pnpm** | Fast Node.js package manager |
+| **TypeScript** | `tsc` compiler |
+| **tsx** | TypeScript execution without compilation |
+
+Install additional runtimes inside your container or build script:
+
+```bash
+mise use --global go@latest      # Install Go
+mise use --global ruby@3         # Install Ruby
+mise use node@22                 # Install Node.js 22 (per-project)
+```
+
+Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically.
+
+**Note:** System Node.js (v20 LTS) is retained for Claude CLI and core tooling alongside mise-managed runtimes.
+
 ## Notes
 
 - Images are stored locally in Incus

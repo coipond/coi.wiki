@@ -21,7 +21,7 @@ Settings are loaded in order, with later sources overriding earlier ones:
 | 1 (lowest) | Built-in defaults | — |
 | 2 | System config | `/etc/coi/config.toml` |
 | 3 | User config | `~/.config/coi/config.toml` |
-| 4 | Project config | `./.coi.toml` (repo root) |
+| 4 | Project config | `./.coi/config.toml` (repo root) |
 | 5 | `COI_CONFIG` env var | Path to a custom config file |
 | 6 | Environment variables | `CLAUDE_ON_INCUS_*`, `COI_*` |
 | 7 (highest) | CLI flags | e.g. `--persistent`, `--limit-cpu` |
@@ -30,17 +30,20 @@ Each layer only overrides the fields it explicitly sets. Unset fields inherit fr
 
 ## Per-Repository Configuration
 
-Place a `.coi.toml` file in any repository root to auto-configure COI for that project. When you run `coi shell` from that directory, the project config is automatically loaded.
+Place a `.coi/config.toml` file in any repository root to auto-configure COI for that project. When you run `coi shell` from that directory, the project config is automatically loaded.
 
 **Key points:**
 - Only the fields you set are overridden — everything else inherits from your user and system defaults
 - The file uses the same TOML format and sections as the user config
-- Useful for teams: commit `.coi.toml` to the repo so every developer gets the same container image, environment, and resource limits without touching their personal config
+- The `.coi/` directory can also contain build scripts, profile directories, and other project assets
+- Useful for teams: commit `.coi/` to the repo so every developer gets the same container image, environment, and resource limits without touching their personal config
 
-### Example `.coi.toml`
+> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. COI will refuse to start if a `.coi.toml` file is detected, displaying the migration command: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
+
+### Example `.coi/config.toml`
 
 ```toml
-# my-project/.coi.toml — project-specific overrides
+# my-project/.coi/config.toml — project-specific overrides
 
 [defaults]
 image = "coi-rust"
@@ -69,7 +72,7 @@ max_duration = "4h"
 
 With this file in your repo root and a user config that sets `code_uid = 1000` and `group = "incus-admin"`, those user settings still apply — only `image`, `persistent`, `forward_env`, `environment`, and `limits` are overridden by the project config.
 
-### What you can set in `.coi.toml`
+### What you can set in `.coi/config.toml`
 
 Any section from the full config is valid in a project config:
 

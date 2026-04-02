@@ -35,7 +35,7 @@ The monitoring system detects multiple threat categories:
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
 | Reverse shells | Pattern matching on process commands (nc, bash -i, /dev/tcp) | CRITICAL | Kill |
-| Environment scanning | Detecting reads of /proc/*/environ, credential files | WARNING | Alert |
+| Environment scanning | Detecting reads of /proc/*/environ, credential files, language-specific env access patterns | WARNING | Alert |
 | Large file reads | File read rate exceeds threshold (default 50MB) | HIGH | Pause |
 | Large file writes | File write rate exceeds threshold (default 50MB) | HIGH | Pause |
 | Suspicious processes | Known attack tool patterns (socat, ncat, etc.) | HIGH | Alert/Pause |
@@ -136,8 +136,14 @@ Network events from nftables are logged separately to `~/.coi/audit/<container-n
 View audit logs:
 
 ```bash
-# Real-time monitoring dashboard
+# Real-time monitoring dashboard (auto-detects container from current workspace)
+coi monitor
+
+# Or specify a container explicitly
 coi monitor coi-abc123-1
+
+# Specify workspace path for auto-detection
+coi monitor --workspace /path/to/project
 
 # Review historical events
 cat ~/.coi/audit/coi-abc123-1.jsonl
@@ -180,6 +186,19 @@ Or use the provided setup script:
 3. Suspicious patterns trigger alerts based on destination IPs and ports
 4. All events are recorded to the audit log
 5. Rules are automatically cleaned up when containers are killed or stopped
+
+### Environment Scanning Detection
+
+The environment scanning detector catches a wide range of techniques used to harvest secrets:
+
+- **Shell commands:** `env`, `printenv`, `set`, `export`
+- **Direct `/proc` access:** `grep`, `cat`, `strings`, `xxd`, `hexdump`, or `xargs` reading `/proc/*/environ`
+- **Language-specific patterns:**
+  - Python: `os.environ`, `os.getenv`
+  - Node.js: `process.env`
+  - Ruby: `ENV[]`
+  - awk: `ENVIRON[]`
+- **Text search for secrets:** `grep`, `sed`, or `awk` with keywords like `api`, `key`, `password`, `secret`, `token`, `credential`, `auth`
 
 ### Dropped Event Tracking
 
