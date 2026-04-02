@@ -7,6 +7,7 @@ Welcome to the code-on-incus wiki!
 
 ### Configuration and Usage
 - **[Configuration](Configuration)** - Config files, hierarchy, per-repo `.coi.toml`, full reference, and environment variables
+- **[Profiles](Profiles)** - Self-contained profile directories with build scripts, context files, and full config bundling
 - **[Supported Tools](Supported-Tools)** - Claude Code, opencode, and adding new AI tools
 - **[Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions)** - Understanding how containers and sessions work
 - **[Container Operations](Container-Operations)** - Container management and low-level operations

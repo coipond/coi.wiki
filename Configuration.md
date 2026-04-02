@@ -85,7 +85,7 @@ Any section from the full config is valid in a project config:
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
 | `[security]` | Protected path overrides |
 | `[monitoring]` | Security monitoring settings |
-| `[profiles.*]` | Named configuration profiles |
+| `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
 
 ## Full Config Reference
 
@@ -201,19 +201,17 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # log_dns_queries = true
 # lima_host = ""                   # Lima host for macOS (e.g., "lima-default")
 
-# Named profiles for different project types
-# [profiles.rust]
-# image = "coi-rust"
-# environment = { RUST_BACKTRACE = "1" }
-# persistent = true
+# === Profiles ===
+# Profiles are self-contained directories under profiles/.
+# See the Profiles wiki page for full documentation.
 #
-# Profiles can also include limits:
-# [profiles.limited]
-# image = "coi"
-# [profiles.limited.limits.cpu]
-# count = "2"
-# [profiles.limited.limits.memory]
-# limit = "2GiB"
+# Directory structure:
+#   .coi/profiles/rust-dev/config.toml
+#   .coi/profiles/python-ml/config.toml
+#
+# Use: coi shell --profile rust-dev
+# List: coi profile list
+# Show: coi profile show rust-dev
 ```
 
 ## Environment Variables
@@ -290,25 +288,14 @@ When `context_file` is set, the custom file is used instead of the built-in temp
 
 ## Profiles
 
-Profiles let you define named configurations for different workflows:
+Profiles are self-contained directories that bundle image, tool, limits, mounts, build scripts, context files, and environment into named templates. Each profile lives in a `profiles/NAME/` directory with its own `config.toml`.
 
-```toml
-[profiles.limited]
-image = "coi"
-persistent = false
-
-[profiles.limited.limits.cpu]
-count = "2"
-allowance = "50%"
-
-[profiles.limited.limits.memory]
-limit = "2GiB"
-
-[profiles.limited.limits.runtime]
-max_duration = "2h"
-auto_stop = true
+```bash
+coi shell --profile rust-dev    # Use a profile
+coi profile list                # List all profiles
+coi profile show rust-dev       # Show profile details
 ```
 
-Use with: `coi shell --profile limited`
+Profile directories are scanned at all config levels (`/etc/coi/profiles/`, `~/.config/coi/profiles/`, `.coi/profiles/`). CLI flags always override profile settings.
 
-Profile settings are merged between global config and CLI flags in the precedence chain.
+See the **[Profiles](Profiles)** wiki page for complete documentation including config reference, context files, build scripts, and examples.
