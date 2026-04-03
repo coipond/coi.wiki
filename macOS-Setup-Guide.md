@@ -10,14 +10,7 @@ COI can run on macOS by using Incus inside a [Colima](https://github.com/abiosof
 
 ## Network Mode on macOS
 
-**Important:** Network isolation modes (`restricted`, `allowlist`) require firewalld, which is not available in Colima/Lima VMs by default. Use `--network=open` for unrestricted network access:
-
-```bash
-# Inside Colima/Lima VM
-coi shell --network=open
-```
-
-Or set it as default in your config:
+**Important:** Network isolation modes (`restricted`, `allowlist`) require firewalld, which is not available in Colima/Lima VMs by default. Set open network mode in your config:
 
 ```toml
 # ~/.config/coi/config.toml
@@ -95,7 +88,7 @@ container = "/home/code/.aws"
 4. Launch COI:
 ```bash
 colima ssh
-coi shell --network=open
+coi shell
 ```
 
 COI will validate your setup and provide clear error messages if anything is missing or misconfigured.
@@ -123,7 +116,7 @@ curl -fsSL https://raw.githubusercontent.com/mensfeld/code-on-incus/master/insta
 
 # Build image and start a session
 coi build
-coi shell --network=open
+coi shell
 ```
 
 ## Manual Override

@@ -1,4 +1,4 @@
-Control container resource consumption and runtime with configurable limits. All limits can be set via config file or CLI flags.
+Control container resource consumption and runtime with configurable limits. All limits are set via config files or profiles.
 
 ## Configuration
 
@@ -29,29 +29,7 @@ auto_stop = true         # Auto-stop when max_duration reached
 stop_graceful = true     # Graceful (true) vs force (false) stop
 ```
 
-## CLI Flags
-
-Override config file settings with flags:
-
-```bash
-# CPU limits
-coi shell --limit-cpu="2" --limit-cpu-allowance="50%"
-
-# Memory limits
-coi shell --limit-memory="2GiB" --limit-memory-swap="1GiB"
-
-# Disk limits
-coi shell --limit-disk-read="10MiB/s" --limit-disk-write="5MiB/s"
-
-# Runtime limits
-coi shell --limit-duration="2h" --limit-processes=100
-
-# Combine multiple limits
-coi shell \
-  --limit-cpu="2" \
-  --limit-memory="2GiB" \
-  --limit-duration="1h"
-```
+All limits are configured via config files or [profiles](Profiles). There are no CLI flags for resource limits.
 
 ## Profile-Specific Limits
 
@@ -85,37 +63,44 @@ When `max_duration` is set and `auto_stop = true`:
 - Useful for preventing runaway sessions or managing costs
 
 Example:
-```bash
+```toml
 # Auto-stop after 2 hours
-coi shell --limit-duration="2h"
-
-# The container will gracefully stop after 2 hours, saving session data
+[limits.runtime]
+max_duration = "2h"
+auto_stop = true
 ```
 
 ## Precedence
 
 Limits are applied with this precedence (highest to lowest):
-1. CLI flags (e.g., `--limit-cpu="2"`)
-2. Profile limits (if `--profile` specified)
-3. Config `[limits]` section
+1. Profile limits (if `--profile` specified)
+2. Project config (`[limits]` section)
+3. User/system config (`[limits]` section)
 4. Unlimited (Incus defaults)
 
 ## Examples
 
 **Limit resources for expensive operations:**
-```bash
-coi shell \
-  --limit-cpu="4" \
-  --limit-memory="4GiB" \
-  --limit-duration="30m"
+```toml
+# .coi/config.toml
+[limits.cpu]
+count = "4"
+
+[limits.memory]
+limit = "4GiB"
+
+[limits.runtime]
+max_duration = "30m"
 ```
 
 **Prevent runaway processes:**
-```bash
-coi shell \
-  --limit-processes=100 \
-  --limit-duration="1h" \
-  --limit-memory="2GiB"
+```toml
+[limits.runtime]
+max_processes = 100
+max_duration = "1h"
+
+[limits.memory]
+limit = "2GiB"
 ```
 
 **Development profile with limits:**

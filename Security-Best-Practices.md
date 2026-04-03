@@ -30,10 +30,7 @@ Protected paths (mounted read-only): .git/hooks, .git/config, .vscode
 
 If you need the AI to manage git hooks or other protected paths:
 
-```bash
-# Via CLI flag (disables all protection)
-coi shell --writable-git-hooks
-
+```toml
 # Via project config (.coi/config.toml in workspace)
 [git]
 writable_hooks = true
@@ -158,8 +155,8 @@ This affects both Claude Code and opencode — see the [Supported Tools](Support
 
 COI provides opt-in mechanisms to selectively share host resources with containers:
 
-- **SSH agent forwarding** (`--ssh-agent` or `[ssh] forward_agent = true`) — Bridges the host's SSH agent socket into the container. The container can use your SSH keys for git operations without the keys themselves being copied. Disabled by default.
-- **Environment variable forwarding** (`--forward-env` or `forward_env` in config) — Forwards specific host env vars by name. Values are read at session start and never stored in config.
+- **SSH agent forwarding** (`[ssh] forward_agent = true`) — Bridges the host's SSH agent socket into the container. The container can use your SSH keys for git operations without the keys themselves being copied. Disabled by default.
+- **Environment variable forwarding** (`forward_env` in config) — Forwards specific host env vars by name. Values are read at session start and never stored in config.
 
 **Security considerations:**
 - Only enable SSH agent forwarding when you need git-over-SSH inside the container
@@ -183,10 +180,11 @@ In addition to passive protections, COI includes active [Security Monitoring](Se
 - **Responds automatically**: Pause or kill containers based on threat severity
 - **Logs everything**: Audit trail in JSON Lines format for post-session review
 
-Enable monitoring with:
+Enable monitoring in config:
 
-```bash
-coi shell --monitor
+```toml
+[monitoring]
+enabled = true
 ```
 
 See the [Security Monitoring](Security-Monitoring) page for full details.

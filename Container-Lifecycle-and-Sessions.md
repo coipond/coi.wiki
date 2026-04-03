@@ -57,13 +57,8 @@ This is useful when you started an ephemeral session but later decide you want t
 
 Forward your host's SSH agent into the container so git-over-SSH works without copying private keys:
 
-```bash
-# Per-session via CLI flag
-coi shell --ssh-agent
-```
-
 ```toml
-# Or permanently via config
+# ~/.config/coi/config.toml
 [ssh]
 forward_agent = true
 ```
@@ -80,29 +75,22 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 
 Selectively forward host environment variables into the container by name:
 
-```bash
-# Per-session via CLI flag
-coi shell --forward-env ANTHROPIC_API_KEY,GITHUB_TOKEN
-
-# Combine with other env vars
-coi shell --forward-env ANTHROPIC_API_KEY --env CUSTOM_VAR=value
-```
-
 ```toml
-# Or via config
+# ~/.config/coi/config.toml
 [defaults]
 forward_env = ["ANTHROPIC_API_KEY", "GITHUB_TOKEN", "AWS_ACCESS_KEY_ID"]
 
 # Static environment variables (always set)
-environment = { RUST_BACKTRACE = "1", NODE_ENV = "development" }
+[defaults.environment]
+RUST_BACKTRACE = "1"
+NODE_ENV = "development"
 ```
 
 **Key points:**
 - Values are read from the host at session start — never stored in config files
 - Missing variables produce a warning but don't fail the session
-- Config and CLI flag values are merged (deduplicated)
+- Config values from different levels are merged (deduplicated)
 - Profile-level `environment` vars are also applied
-- `--env KEY=VALUE` flag takes precedence over config/profile vars
 
 ## Stopping Containers
 

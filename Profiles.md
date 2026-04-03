@@ -25,7 +25,7 @@ Profile directories are scanned at all config levels:
 | 2 | `~/.config/coi/profiles/NAME/config.toml` |
 | 3 (highest) | `.coi/profiles/NAME/config.toml` |
 
-If the same profile name exists at multiple levels, the highest-precedence source wins. CLI flags (`--persistent`, `--limit-cpu`, etc.) always override profile settings.
+If the same profile name exists at multiple levels, the highest-precedence source wins. Operational CLI flags (`--persistent`, `--slot`, etc.) always override profile settings.
 
 ## Profile Config Reference
 
@@ -83,7 +83,7 @@ max_duration = "4h"
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`) |
 | `[tool.claude]` | section | Claude-specific settings (`effort_level`) |
 | `[build]` | section | Custom image build (`base`, `script`, `commands`) |
-| `[[mounts]]` | array | Additional mount points (`host`, `container`) |
+| `[[mounts]]` | array | Additional mount points (`host`, `container`, `readonly`) |
 | `[network]` | section | Network isolation (`mode`, `allowed_domains`) |
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
@@ -219,8 +219,8 @@ coi shell --profile rust-dev
 Profile settings are merged into the running config. CLI flags override profile values:
 
 ```bash
-# Uses rust-dev profile but overrides the CPU limit
-coi shell --profile rust-dev --limit-cpu="8"
+# Uses rust-dev profile but overrides persistence
+coi shell --profile rust-dev --persistent
 ```
 
 ## Examples

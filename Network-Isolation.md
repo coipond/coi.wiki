@@ -1,6 +1,6 @@
 COI provides network isolation to protect your host and private networks from container access.
 
-**Requirements:** Network isolation (restricted/allowlist modes) requires **firewalld** to be installed and running. COI uses firewalld direct rules to filter container traffic in the FORWARD chain. If firewalld is not available, you'll need to use `--network=open` or install and configure firewalld.
+**Requirements:** Network isolation (restricted/allowlist modes) requires **firewalld** to be installed and running. COI uses firewalld direct rules to filter container traffic in the FORWARD chain. If firewalld is not available, you'll need to set `[network] mode = "open"` in config or install and configure firewalld.
 
 ## Network Modes
 
@@ -21,8 +21,9 @@ coi shell  # Default behavior
 
 Only specific domains allowed:
 
-```bash
-coi shell --network=allowlist
+```toml
+[network]
+mode = "allowlist"
 ```
 
 - Requires configuration with `allowed_domains` list
@@ -34,8 +35,9 @@ coi shell --network=allowlist
 
 No restrictions (trusted projects only):
 
-```bash
-coi shell --network=open
+```toml
+[network]
+mode = "open"
 ```
 
 ## Configuration
@@ -110,8 +112,10 @@ Network isolation (restricted/allowlist modes) requires firewalld. If you see th
 
 ### Option 1: Use Open Network Mode (Quick Fix)
 
-```bash
-coi shell --network=open
+```toml
+# ~/.config/coi/config.toml
+[network]
+mode = "open"
 ```
 
 This disables egress filtering but allows you to work immediately.

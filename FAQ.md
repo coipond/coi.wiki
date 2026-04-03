@@ -163,7 +163,7 @@ What COI **doesn't** protect against:
 - Review AI-generated code before committing
 - Don't mount sensitive credentials into containers
 - Use network isolation (restricted/allowlist modes) to limit data exfiltration
-- Enable security monitoring with `--monitor` flag for untrusted projects
+- Enable security monitoring (`[monitoring] enabled = true`) for untrusted projects
 - Review audit logs after sessions: `cat ~/.coi/audit/<container-name>.jsonl`
 - Commit AI changes with git hooks disabled (see [Security Best Practices](https://github.com/mensfeld/code-on-incus#security-best-practices))
 
@@ -218,17 +218,7 @@ If Docker commands fail, verify that:
 
 ## How do I add extra context files (agents, rules, configs) into my container?
 
-Use the `--mount` flag or config file mounts to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** — mounting the entire config directory (e.g., `~/.config/opencode`) will conflict with COI's own config setup and can wipe your config files.
-
-**Via CLI flag:**
-
-```bash
-# Mount opencode agents directory
-coi shell --tool opencode --mount ~/.config/opencode/agents:/home/code/.config/opencode/agents
-
-# Mount Claude CLAUDE.md or other context files
-coi shell --mount ~/my-global-rules:/home/code/.claude
-```
+Use config file mounts to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** — mounting the entire config directory (e.g., `~/.config/opencode` or `~/.claude`) will conflict with COI's own config setup and can wipe your config files.
 
 **Via config file (`~/.config/coi/config.toml`):**
 
@@ -237,7 +227,34 @@ coi shell --mount ~/my-global-rules:/home/code/.claude
 [[mounts.default]]
 host = "~/.config/opencode/agents"
 container = "/home/code/.config/opencode/agents"
+readonly = true
 ```
+
+**Mounting Claude Code skills, commands, and plugins:**
+
+COI copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `skills`, `commands`, and `plugins` are not included by default. Mount them individually as read-only for security:
+
+```toml
+# Mount Claude skills (read-only for security)
+[[mounts.default]]
+host = "~/.claude/skills"
+container = "/home/code/.claude/skills"
+readonly = true
+
+# Mount Claude commands
+[[mounts.default]]
+host = "~/.claude/commands"
+container = "/home/code/.claude/commands"
+readonly = true
+
+# Mount Claude plugins
+[[mounts.default]]
+host = "~/.claude/plugins"
+container = "/home/code/.claude/plugins"
+readonly = true
+```
+
+**Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/mensfeld/code-on-incus/issues/260) for background on this pattern.
 
 **Common use cases:**
 
@@ -292,14 +309,14 @@ Fair question! Here's what makes COI trustworthy:
 **COI requires:**
 - Incus permissions (you must be in `incus-admin` group)
 - Access to your workspace directory (the project you're working on)
-- Optional: firewalld sudo for network isolation (you can use `--network=open` to avoid this)
+- Optional: firewalld sudo for network isolation (you can set `[network] mode = "open"` in config to avoid this)
 
 **What AI tools can access:**
 - ✅ **Your workspace only** - The project directory you explicitly mount
 - ✅ **Container filesystem** - Temporary files that get deleted (ephemeral mode)
 - ❌ **Your SSH keys** - Not accessible unless you explicitly mount `~/.ssh`
 - ❌ **Your home directory** - Not accessible
-- ❌ **Your environment variables** - Not passed to the container unless explicitly forwarded via `forward_env` config or `--forward-env` flag
+- ❌ **Your environment variables** - Not passed to the container unless explicitly forwarded via `forward_env` config
 - ❌ **Your local network** - Blocked by default (restricted mode)
 
 You control what gets mounted. By default, COI is locked down.

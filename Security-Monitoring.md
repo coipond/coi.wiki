@@ -15,13 +15,10 @@ The security monitoring daemon provides:
 
 ## Enabling Security Monitoring
 
-Security monitoring is enabled via the `--monitor` flag or configuration:
+Security monitoring is enabled via configuration:
 
-```bash
-# Via CLI flag
-coi shell --monitor
-
-# Via config (~/.config/coi/config.toml)
+```toml
+# ~/.config/coi/config.toml
 [monitoring]
 enabled = true
 ```
@@ -237,7 +234,7 @@ MONITORING:
 
 ## Best Practices
 
-1. **Always enable monitoring for untrusted projects** — Use `--monitor` when working with unfamiliar codebases
+1. **Always enable monitoring for untrusted projects** — Set `[monitoring] enabled = true` in config when working with unfamiliar codebases
 
 2. **Review audit logs after sessions** — Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
@@ -302,7 +299,7 @@ Add to `~/.config/coi/config.toml`:
 enabled = true
 ```
 
-Or use the `--monitor` flag when starting sessions.
+See the configuration section above for how to enable monitoring.
 
 ### Container paused unexpectedly
 

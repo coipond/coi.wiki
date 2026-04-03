@@ -86,10 +86,13 @@ name = "opencode"
 
 For opencode and other tools that require API keys:
 
-```bash
-# Via environment variable
-coi shell --tool opencode -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
+```toml
+# Via forward_env in config (~/.config/coi/config.toml)
+[defaults]
+forward_env = ["ANTHROPIC_API_KEY"]
+```
 
+```bash
 # Via host config file (copied into container automatically)
 # ~/.opencode.json on host is copied and merged with permission bypass
 ```

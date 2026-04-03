@@ -179,9 +179,20 @@ coi container running my-container
 ```bash
 # Mount directory into container
 coi container mount my-container workspace /home/user/project /workspace --shift
+```
 
-# Mount extra directories (via --mount flag)
-coi shell --mount /path/to/data:/data --mount /path/to/config:/config
+Extra mounts are configured via config file:
+
+```toml
+# ~/.config/coi/config.toml
+[[mounts.default]]
+host = "/path/to/data"
+container = "/data"
+
+[[mounts.default]]
+host = "/path/to/config"
+container = "/config"
+readonly = true
 ```
 
 **UID/GID Remapping:** When the `code_uid` config differs from the image default (1000), COI automatically remaps the container user's UID/GID and re-owns home directory files. This prevents "Permission denied" errors and `I have no name!` shell prompts.

@@ -24,7 +24,7 @@ Settings are loaded in order, with later sources overriding earlier ones:
 | 4 | Project config | `./.coi/config.toml` (repo root) |
 | 5 | `COI_CONFIG` env var | Path to a custom config file |
 | 6 | Environment variables | `CLAUDE_ON_INCUS_*`, `COI_*` |
-| 7 (highest) | CLI flags | e.g. `--persistent`, `--limit-cpu` |
+| 7 (highest) | Operational CLI flags | e.g. `--workspace`, `--slot`, `--persistent`, `--resume`, `--profile`, `--image` |
 
 Each layer only overrides the fields it explicitly sets. Unset fields inherit from the previous layer.
 
@@ -133,7 +133,7 @@ code_user = "code"
 # disable_shift = false      # Disable UID shifting (for Colima/Lima environments)
 
 [ssh]
-forward_agent = false  # Forward host SSH agent (keys stay on host, can also use --ssh-agent flag)
+forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 [network]
 # mode = "restricted"        # "restricted" (default), "open", or "allowlist"
@@ -152,6 +152,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host, can also use
 # [[mounts.default]]
 # host = "~/.aws"
 # container = "/home/code/.aws"
+# readonly = false              # Set to true for read-only mount
 
 [limits.cpu]
 count = ""           # "2", "0-3", "0,1,3" or "" for unlimited
@@ -219,7 +220,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 ## Environment Variables
 
-These environment variables override config file values (but are overridden by CLI flags):
+These environment variables override config file values (but are overridden by operational CLI flags):
 
 | Variable | Effect |
 |----------|--------|
@@ -238,26 +239,29 @@ These environment variables override config file values (but are overridden by C
 
 ## CLI Flags
 
-All CLI flags take the highest precedence:
+Only operational flags remain on the CLI. All container customization (network, mounts, environment, SSH, monitoring, timezone, resource limits, etc.) is now configured exclusively via config files or [profiles](Profiles).
+
+**Kept operational flags:**
 
 ```bash
 coi shell \
-  --persistent \
-  --tool opencode \
-  --image coi-custom \
+  --workspace /path/to/project \
   --slot 2 \
-  --network allowlist \
-  --ssh-agent \
-  --forward-env ANTHROPIC_API_KEY,GITHUB_TOKEN \
-  --env KEY=VALUE \
-  --mount /host/path:/container/path \
-  --monitor \
-  --timezone Europe/Warsaw \
-  --limit-cpu="4" \
-  --limit-memory="8GiB" \
-  --limit-duration="4h" \
-  --profile rust \
-  --writable-git-hooks
+  --persistent \
+  --resume \
+  --profile rust-dev \
+  --image coi-custom \
+  --tool opencode
+```
+
+**Shell-only flags:**
+
+```bash
+coi shell --debug          # Enable debug output
+coi shell --background     # Run in background
+coi shell --tmux           # Attach to tmux session
+coi shell --container NAME # Target specific container
+coi shell --tool opencode  # Select AI tool
 ```
 
 ## Sandbox Context File
@@ -299,6 +303,6 @@ coi profile list                # List all profiles
 coi profile show rust-dev       # Show profile details
 ```
 
-Profile directories are scanned at all config levels (`/etc/coi/profiles/`, `~/.config/coi/profiles/`, `.coi/profiles/`). CLI flags always override profile settings.
+Profile directories are scanned at all config levels (`/etc/coi/profiles/`, `~/.config/coi/profiles/`, `.coi/profiles/`). Operational CLI flags always override profile settings.
 
 See the **[Profiles](Profiles)** wiki page for complete documentation including config reference, context files, build scripts, and examples.
