@@ -186,7 +186,7 @@ What COI **doesn't** protect against:
 **Yes.** By default, your project is mounted at `/workspace` inside the container. If you need the container workspace to use the same absolute path as on your host (useful for tools that store session data relative to the workspace directory), enable `preserve_workspace_path`:
 
 ```toml
-# .coi/config.toml or ~/.config/coi/config.toml
+# .coi/config.toml or ~/.coi/config.toml
 [paths]
 preserve_workspace_path = true
 ```
@@ -220,7 +220,7 @@ If Docker commands fail, verify that:
 
 Use config file mounts to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** — mounting the entire config directory (e.g., `~/.config/opencode` or `~/.claude`) will conflict with COI's own config setup and can wipe your config files.
 
-**Via config file (`~/.config/coi/config.toml`):**
+**Via config file (`~/.coi/config.toml`):**
 
 ```toml
 # Mount specific subdirectories — NOT the parent config dir

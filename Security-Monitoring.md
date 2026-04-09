@@ -18,7 +18,7 @@ The security monitoring daemon provides:
 Security monitoring is enabled via configuration:
 
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [monitoring]
 enabled = true
 ```
@@ -93,7 +93,7 @@ coi resume
 
 ## Configuration
 
-Full configuration options for `~/.config/coi/config.toml`:
+Full configuration options for `~/.coi/config.toml`:
 
 ```toml
 [monitoring]
@@ -292,7 +292,7 @@ sudo usermod -aG systemd-journal $USER
 
 ### "Monitoring config disabled"
 
-Add to `~/.config/coi/config.toml`:
+Add to `~/.coi/config.toml`:
 
 ```toml
 [monitoring]

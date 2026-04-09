@@ -87,7 +87,7 @@ name = "opencode"
 For opencode and other tools that require API keys:
 
 ```toml
-# Via forward_env in config (~/.config/coi/config.toml)
+# Via forward_env in config (~/.coi/config.toml)
 [defaults]
 forward_env = ["ANTHROPIC_API_KEY"]
 ```
@@ -116,7 +116,7 @@ name = "opencode"
 
 > **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. See [Configuration](Configuration#per-repository-configuration) for details.
 
-### Global Default (~/.config/coi/config.toml)
+### Global Default (~/.coi/config.toml)
 
 ```toml
 [tool]
@@ -130,7 +130,7 @@ name = "opencode"
 By default, COI bypasses all permission prompts inside containers so tools run autonomously. If you prefer a **human-in-the-loop** workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
 
 ```toml
-# .coi/config.toml or ~/.config/coi/config.toml
+# .coi/config.toml or ~/.coi/config.toml
 [tool]
 permission_mode = "interactive"  # "bypass" (default) or "interactive"
 ```

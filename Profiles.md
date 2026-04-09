@@ -17,15 +17,14 @@ Each profile is a directory under `profiles/` containing a `config.toml` and opt
         └── setup.sh
 ```
 
-Profile directories are scanned at all config levels:
+Profile directories are scanned at two config levels:
 
 | Priority | Location |
 |----------|----------|
-| 1 (lowest) | `/etc/coi/profiles/NAME/config.toml` |
-| 2 | `~/.config/coi/profiles/NAME/config.toml` |
-| 3 (highest) | `.coi/profiles/NAME/config.toml` |
+| 1 (lowest) | `~/.coi/profiles/NAME/config.toml` (user) |
+| 2 (highest) | `./.coi/profiles/NAME/config.toml` (project) |
 
-If the same profile name exists at multiple levels, the highest-precedence source wins. Operational CLI flags (`--persistent`, `--slot`, etc.) always override profile settings.
+Profiles from all discovered locations are merged into a single namespace. If the same profile name is defined in more than one location, COI **refuses to start** and asks you to rename one so it's always unambiguous which profile is being applied. Operational CLI flags (`--persistent`, `--slot`, etc.) always override profile settings.
 
 ## Profile Config Reference
 
@@ -50,7 +49,7 @@ permission_mode = "bypass"
 effort_level = "high"
 
 [build]
-base = "coi"
+base = "coi-default"
 script = "build.sh"           # resolved relative to this config.toml
 
 [[mounts]]
@@ -89,6 +88,31 @@ max_duration = "4h"
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
 | `[limits.disk]` | section | Disk I/O limits (`read`, `write`, `max`) |
 | `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`) |
+
+## Profile Inheritance
+
+Profiles can inherit from a parent using `inherits = "parent-name"`,
+so you only override what differs:
+
+```toml
+# .coi/profiles/rust-dev-nightly/config.toml
+inherits = "rust-dev"
+image = "coi-rust-nightly"
+
+[environment]
+RUST_CHANNEL = "nightly"
+```
+
+**Merge strategy:**
+
+- Environment maps deep-merge (child keys win; set to `""` to clear a parent key)
+- Arrays (`mounts`, `forward_env`) fully replace if the child defines them
+- Scalars override if set by the child
+- Struct sections (`limits`, `tool`, `build`, `network`) deep-merge field by field
+
+Inheritance works across config levels (a project profile can inherit from a
+user-level profile), supports chains up to 10 levels, and has cycle detection.
+The built-in `default` profile can be used as a parent via `inherits = "default"`.
 
 ## Context Files
 
@@ -137,7 +161,7 @@ Profiles can specify a build script that runs on top of a base image to create a
 
 ```toml
 [build]
-base = "coi"              # base image to build on
+base = "coi-default"              # base image to build on
 script = "build.sh"       # script path (relative to profile dir)
 ```
 
@@ -154,7 +178,7 @@ You can also use inline commands instead of a script:
 
 ```toml
 [build]
-base = "coi"
+base = "coi-default"
 commands = ["apt-get update", "apt-get install -y rustup"]
 ```
 
@@ -169,16 +193,16 @@ coi profile list
 Shows all loaded profiles in a table:
 
 ```
-NAME        IMAGE      PERSISTENT  SOURCE
-python-ml   coi        -           .coi/profiles/python-ml/config.toml
-rust-dev    coi-rust   true        .coi/profiles/rust-dev/config.toml
-limited     coi        false       ~/.config/coi/profiles/limited/config.toml
+NAME        IMAGE         PERSISTENT  SOURCE
+python-ml   coi-default   -           .coi/profiles/python-ml/config.toml
+rust-dev    coi-rust      true        .coi/profiles/rust-dev/config.toml
+limited     coi-default   false       ~/.coi/profiles/limited/config.toml
 ```
 
 ### Show Profile Details
 
 ```bash
-coi profile show rust-dev
+coi profile info rust-dev
 ```
 
 Displays the full configuration of a named profile:
@@ -203,7 +227,7 @@ permission_mode = "bypass"
 effort_level = "high"
 
 [build]
-base = "coi"
+base = "coi-default"
 script = "/path/to/.coi/profiles/rust-dev/build.sh"
 
 [limits.cpu]
@@ -223,6 +247,41 @@ Profile settings are merged into the running config. CLI flags override profile 
 coi shell --profile rust-dev --persistent
 ```
 
+### Create a Profile
+
+```bash
+coi profile create rust-dev --image coi-rust --inherits default
+coi profile create limited --persistent --project
+```
+
+Flags:
+
+- `--image <alias>` — set the profile's image
+- `--inherits <parent>` — set a parent profile to inherit from
+- `--persistent` — set `persistent = true`
+- `--user` — force creation in `~/.coi/profiles/`
+- `--project` — force creation in `./.coi/profiles/`
+
+Without `--user`/`--project`, the location auto-detects: project `.coi/` if it exists, otherwise `~/.coi/`.
+
+### Edit a Profile
+
+```bash
+coi profile edit rust-dev
+EDITOR=nano coi profile edit rust-dev
+```
+
+Opens the profile's `config.toml` in `$VISUAL`, `$EDITOR`, or `vi`. After the editor exits, the file is re-parsed and validated — warnings are printed on invalid TOML but the file is not deleted.
+
+### Delete a Profile
+
+```bash
+coi profile delete rust-dev           # Interactive confirmation
+coi profile delete old-profile --force  # Skip confirmation
+```
+
+The built-in `default` profile cannot be edited or deleted.
+
 ## Examples
 
 ### Minimal Profile
@@ -239,7 +298,7 @@ max_duration = "30m"
 
 ```toml
 # .coi/profiles/fullstack/config.toml
-image = "coi"
+image = "coi-default"
 persistent = true
 forward_env = ["GITHUB_TOKEN", "DATABASE_URL"]
 
@@ -288,4 +347,4 @@ limit = "2GiB"
 - Invalid TOML in a profile `config.toml` causes a fatal error at config load time
 - Missing context files are validated at `--profile` usage time (not at config load) — this allows profiles to be loaded from all sources without requiring every referenced file to exist
 - Missing build scripts are validated at `--profile` usage time
-- `coi profile show` displays all resolved paths (build scripts, context files) so you can verify they're correct
+- `coi profile info` displays all resolved paths (build scripts, context files) so you can verify they're correct

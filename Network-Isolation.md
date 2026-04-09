@@ -43,7 +43,7 @@ mode = "open"
 ## Configuration
 
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [network]
 mode = "restricted"  # restricted | open | allowlist
 
@@ -113,7 +113,7 @@ Network isolation (restricted/allowlist modes) requires firewalld. If you see th
 ### Option 1: Use Open Network Mode (Quick Fix)
 
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [network]
 mode = "open"
 ```

@@ -184,7 +184,7 @@ coi container mount my-container workspace /home/user/project /workspace --shift
 Extra mounts are configured via config file:
 
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [[mounts.default]]
 host = "/path/to/data"
 container = "/data"

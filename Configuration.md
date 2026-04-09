@@ -3,14 +3,10 @@
 COI uses TOML configuration files. The primary user config lives at:
 
 ```
-~/.config/coi/config.toml
+~/.coi/config.toml
 ```
 
-To generate a starter config with all available options commented out:
-
-```bash
-coi config --init
-```
+Create this file manually — no generator command is needed. See the [Full Config Reference](#full-config-reference) below for a complete example you can copy and trim down.
 
 ## Configuration Hierarchy
 
@@ -18,13 +14,12 @@ Settings are loaded in order, with later sources overriding earlier ones:
 
 | Priority | Source | Path |
 |----------|--------|------|
-| 1 (lowest) | Built-in defaults | — |
-| 2 | System config | `/etc/coi/config.toml` |
-| 3 | User config | `~/.config/coi/config.toml` |
-| 4 | Project config | `./.coi/config.toml` (repo root) |
-| 5 | `COI_CONFIG` env var | Path to a custom config file |
-| 6 | Environment variables | `CLAUDE_ON_INCUS_*`, `COI_*` |
-| 7 (highest) | Operational CLI flags | e.g. `--workspace`, `--slot`, `--persistent`, `--resume`, `--profile`, `--image` |
+| 1 (lowest) | Built-in defaults | embedded `profiles/default/config.toml` |
+| 2 | User config | `~/.coi/config.toml` |
+| 3 | Project config | `./.coi/config.toml` (repo root) |
+| 4 | `COI_CONFIG` env var | Path to a custom config file |
+| 5 | Environment variables | `CLAUDE_ON_INCUS_*`, `COI_*` |
+| 6 (highest) | Operational CLI flags | `--workspace`, `--slot`, `--persistent`, `--resume`, `--profile`, `--image` |
 
 Each layer only overrides the fields it explicitly sets. Unset fields inherit from the previous layer.
 
@@ -94,7 +89,7 @@ Any section from the full config is valid in a project config:
 
 ```toml
 [defaults]
-image = "coi"
+image = "coi-default"
 persistent = false
 model = "claude-sonnet-4-5"
 # Forward host environment variables into the container by name
@@ -215,7 +210,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 #
 # Use: coi shell --profile rust-dev
 # List: coi profile list
-# Show: coi profile show rust-dev
+# Show: coi profile info rust-dev
 ```
 
 ## Environment Variables
@@ -300,9 +295,12 @@ Profiles are self-contained directories that bundle image, tool, limits, mounts,
 ```bash
 coi shell --profile rust-dev    # Use a profile
 coi profile list                # List all profiles
-coi profile show rust-dev       # Show profile details
+coi profile info rust-dev       # Show profile details
+coi profile create rust-dev --image coi-rust --inherits default
+coi profile edit rust-dev       # Open profile config.toml in $EDITOR
+coi profile delete rust-dev     # Delete profile directory
 ```
 
-Profile directories are scanned at all config levels (`/etc/coi/profiles/`, `~/.config/coi/profiles/`, `.coi/profiles/`). Operational CLI flags always override profile settings.
+Profile directories are scanned from `~/.coi/profiles/` (user) and `./.coi/profiles/` (project). Operational CLI flags always override profile settings.
 
-See the **[Profiles](Profiles)** wiki page for complete documentation including config reference, context files, build scripts, and examples.
+See the **[Profiles](Profiles)** wiki page for complete documentation including config reference, inheritance, context files, build scripts, and the `create`/`edit`/`delete` commands.

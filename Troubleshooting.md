@@ -34,7 +34,7 @@ incus exec <container-name> -- find /tmp -maxdepth 1 -size +100M -delete
 **Permanent fix:** Increase the `/tmp` size cap in your config (takes effect on next session start):
 
 ```toml
-# ~/.config/coi/config.toml  or  .coi/config.toml in your project
+# ~/.coi/config.toml  or  .coi/config.toml in your project
 [limits.disk]
 tmpfs_size = "8GiB"   # default is 4GiB
 ```
@@ -136,7 +136,7 @@ If you're unsure, review the audit log first. Look at the `title`, `category`, a
 For projects that legitimately need large file operations, increase the thresholds:
 
 ```toml
-# ~/.config/coi/config.toml or .coi/config.toml
+# ~/.coi/config.toml or .coi/config.toml
 [monitoring]
 file_read_threshold_mb = 200    # Increase from default 50MB
 file_write_threshold_mb = 200

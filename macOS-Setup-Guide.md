@@ -13,7 +13,7 @@ COI can run on macOS by using Incus inside a [Colima](https://github.com/abiosof
 **Important:** Network isolation modes (`restricted`, `allowlist`) require firewalld, which is not available in Colima/Lima VMs by default. Set open network mode in your config:
 
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [network]
 mode = "open"
 ```
@@ -50,7 +50,7 @@ The container needs access to your AWS credentials.
 
 **Solution:** Add to your config:
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [[mounts.default]]
 host = "~/.aws"
 container = "/home/code/.aws"
@@ -78,7 +78,7 @@ aws sso login
 chmod 644 ~/.aws/sso/cache/*.json
 ```
 
-3. Configure mount in `~/.config/coi/config.toml`:
+3. Configure mount in `~/.coi/config.toml`:
 ```toml
 [[mounts.default]]
 host = "/Users/<yourname>/.aws"
@@ -124,7 +124,7 @@ coi shell
 In rare cases where auto-detection doesn't work, you can manually configure:
 
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [incus]
 disable_shift = true
 ```

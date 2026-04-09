@@ -2,7 +2,7 @@ Control container resource consumption and runtime with configurable limits. All
 
 ## Configuration
 
-Add to your `~/.config/coi/config.toml`:
+Add to your `~/.coi/config.toml`:
 
 ```toml
 [limits.cpu]
@@ -37,7 +37,7 @@ Define limits per profile:
 
 ```toml
 [profiles.limited]
-image = "coi"
+image = "coi-default"
 persistent = false
 
 [profiles.limited.limits.cpu]
@@ -106,7 +106,7 @@ limit = "2GiB"
 **Development profile with limits:**
 ```toml
 [profiles.dev]
-image = "coi"
+image = "coi-default"
 persistent = true
 
 [profiles.dev.limits.cpu]

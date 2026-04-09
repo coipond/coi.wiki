@@ -26,7 +26,7 @@ SYSTEM:
 CRITICAL:
   [OK]   Incus             : Running (version 6.21)
   [OK]   Permissions       : User in incus-admin group
-  [OK]   Default image     : coi (fingerprint: 3c946d37f573)
+  [OK]   Default image     : coi-default (fingerprint: 3c946d37f573)
   [OK]   Image age         : 2 days old
   [OK]   Privileged check  : Default profile uses unprivileged containers
   [OK]   Security posture  : Full isolation — unprivileged containers with seccomp and AppArmor
@@ -50,7 +50,7 @@ STORAGE:
   [OK]   Incus storage pool: Pool 'default': 26.1 GiB free of 50.0 GiB (48% used)
 
 CONFIGURATION:
-  [OK]   Config loaded     : ~/.config/coi/config.toml
+  [OK]   Config loaded     : ~/.coi/config.toml
   [OK]   Network mode      : restricted
   [OK]   Tool              : claude
 

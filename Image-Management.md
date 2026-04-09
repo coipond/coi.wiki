@@ -48,7 +48,7 @@ coi image delete my-old-image
 
 ```bash
 # Check if image exists
-coi image exists coi
+coi image exists coi-default
 
 # Use in scripts
 if coi image exists my-custom-image; then
@@ -87,26 +87,38 @@ coi image publish coi-workspace-1 coi-dev-full
 coi shell --image coi-dev-full
 ```
 
-### Workflow 2: Build Script
+### Workflow 2: Profile with Build Script
 
-Create a build script (`build-custom.sh`):
+Create a profile directory with a `[build]` section:
+
+```bash
+coi profile create my-custom --image my-custom-image
+```
+
+Edit `~/.coi/profiles/my-custom/config.toml`:
+
+```toml
+image = "my-custom-image"
+
+[build]
+base = "coi-default"
+script = "build.sh"    # resolved relative to this config.toml
+```
+
+Create `~/.coi/profiles/my-custom/build.sh`:
 
 ```bash
 #!/bin/bash
 apt update
 apt install -y your-tools
 pip install your-packages
-# ... more setup
 ```
 
-Then:
+Build and use:
 
 ```bash
-# Build custom image using the script
-coi build custom my-custom-image --script build-custom.sh
-
-# Use it
-coi shell --image my-custom-image
+coi build --profile my-custom
+coi shell --profile my-custom
 ```
 
 ## Use Cases
@@ -151,7 +163,6 @@ By default, Incus compresses images with gzip when publishing. Use `--compressio
 ```bash
 # Skip compression entirely (fastest, larger images — good for iteration)
 coi build --compression none
-coi build custom my-image --script setup.sh --compression none
 coi image publish my-container my-image --compression none
 
 # Use xz for high compression ratio (slowest, smallest images — good for distribution)
@@ -170,7 +181,7 @@ You can define how to build custom images directly in `.coi/config.toml` using t
 image = "coi-myproject"
 
 [build]
-base = "coi"                    # Base image (default: "coi")
+base = "coi-default"            # Base image (default: "coi-default")
 script = "build.sh"             # Path to build script (relative to config file)
 # commands = ["apt-get update", "apt-get install -y rustup"]  # Or inline commands
 ```
@@ -185,7 +196,7 @@ See also [Profiles — Build Scripts](Profiles#build-scripts) for per-profile bu
 
 ## Pre-installed Runtime Manager (mise)
 
-The base `coi` image includes **[mise](https://mise.jdx.dev)** — a polyglot runtime manager for installing and managing language runtimes. The following are pre-installed:
+The base `coi-default` image includes **[mise](https://mise.jdx.dev)** — a polyglot runtime manager for installing and managing language runtimes. The following are pre-installed:
 
 | Tool | Notes |
 |------|-------|

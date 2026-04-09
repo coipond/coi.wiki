@@ -58,7 +58,7 @@ This is useful when you started an ephemeral session but later decide you want t
 Forward your host's SSH agent into the container so git-over-SSH works without copying private keys:
 
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [ssh]
 forward_agent = true
 ```
@@ -76,7 +76,7 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 Selectively forward host environment variables into the container by name:
 
 ```toml
-# ~/.config/coi/config.toml
+# ~/.coi/config.toml
 [defaults]
 forward_env = ["ANTHROPIC_API_KEY", "GITHUB_TOKEN", "AWS_ACCESS_KEY_ID"]
 

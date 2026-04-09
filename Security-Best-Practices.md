@@ -45,7 +45,7 @@ You can customize which paths are protected via the `[security]` config section.
 Protect additional paths without replacing the defaults:
 
 ```toml
-# ~/.config/coi/config.toml or .coi/config.toml
+# ~/.coi/config.toml or .coi/config.toml
 [security]
 additional_protected_paths = [".idea", "Makefile", ".gradle"]
 ```
@@ -144,7 +144,7 @@ COI rejects symlinked protected paths to prevent attacks where a symlink could t
 By default, COI bypasses all tool permission prompts so sessions run autonomously. For higher-security workflows, you can enable **interactive mode** so the tool asks before running each command:
 
 ```toml
-# .coi/config.toml or ~/.config/coi/config.toml
+# .coi/config.toml or ~/.coi/config.toml
 [tool]
 permission_mode = "interactive"
 ```
