@@ -322,3 +322,7 @@ coi health
 ```
 
 **Note:** This check is skipped on macOS/darwin and on any failure to read the kernel version.
+
+## Still Stuck?
+
+If none of the above solved your problem, [join us on Slack](https://slack.karafka.io) — the community is happy to help.

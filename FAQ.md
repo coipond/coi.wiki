@@ -358,3 +358,7 @@ Adding support for other tools (including those backed by local models like Olla
 | **Bare metal** | Direct execution | ❌ No (full access) | ❌ No | Manual | None | Maximum performance, trusted environments |
 
 **Choose COI if:** You want AI to modify code without credential exposure, with real-time [security monitoring](Security-Monitoring), automatic session management, and strong isolation.
+
+## More Questions?
+
+[Join the COI community on Slack](https://slack.karafka.io) for live discussion and support.
