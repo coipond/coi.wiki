@@ -113,7 +113,7 @@ model = "claude-sonnet-4-5"
 # MY_VAR = "value"
 
 [tool]
-name = "claude"              # AI coding tool: "claude", "opencode", "aider"
+name = "claude"              # AI coding tool: "claude", "opencode"
 permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # binary = "claude"          # Optional: override binary name
 # Path to a custom context file injected as ~/SANDBOX_CONTEXT.md in every container.
@@ -259,8 +259,7 @@ coi shell \
   --persistent \
   --resume \
   --profile rust-dev \
-  --image coi-custom \
-  --tool opencode
+  --image coi-custom
 ```
 
 **Shell-only flags:**

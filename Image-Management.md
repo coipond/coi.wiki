@@ -89,7 +89,7 @@ coi shell --image coi-dev-full
 
 ### Workflow 2: Profile with Build Script
 
-Create a profile directory with a `[build]` section:
+Create a profile directory with a `[container.build]` section:
 
 ```bash
 coi profile create my-custom --image my-custom-image
@@ -98,9 +98,10 @@ coi profile create my-custom --image my-custom-image
 Edit `~/.coi/profiles/my-custom/config.toml`:
 
 ```toml
+[container]
 image = "my-custom-image"
 
-[build]
+[container.build]
 base = "coi-default"
 script = "build.sh"    # resolved relative to this config.toml
 ```

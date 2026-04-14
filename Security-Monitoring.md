@@ -34,7 +34,7 @@ The monitoring system detects multiple threat categories:
 | Reverse shells | Pattern matching on process commands (nc, bash -i, /dev/tcp) | CRITICAL | Kill |
 | Environment scanning | Detecting reads of /proc/*/environ, credential files, language-specific env access patterns | WARNING | Alert |
 | Large file reads | File read rate exceeds threshold (default 50MB) | HIGH | Pause |
-| Large file writes | File write rate exceeds threshold (default 50MB) | HIGH | Pause |
+| Large file writes | File write rate exceeds threshold (mirrors read threshold) | HIGH | Pause |
 | Suspicious processes | Known attack tool patterns (socat, ncat, etc.) | HIGH | Alert/Pause |
 
 ### Filesystem Threats

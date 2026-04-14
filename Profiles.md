@@ -89,6 +89,15 @@ max_duration = "4h"
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
 | `[limits.disk]` | section | Disk I/O limits (`read`, `write`, `max`) |
 | `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`) |
+| `inherits` | string | Parent profile name for inheritance (see [Inheritance](#profile-inheritance)) |
+| `model` | string | Override default AI model |
+| `[paths]` | section | Path overrides (`sessions_dir`, `storage_dir`, `logs_dir`, `preserve_workspace_path`) |
+| `[incus]` | section | Incus settings (`project`, `group`, `code_uid`, `code_user`) |
+| `[git]` | section | Git settings (`writable_hooks`) |
+| `[ssh]` | section | SSH settings (`forward_agent`) |
+| `[security]` | section | Security settings (`host_immutable`, `protected_paths`) |
+| `[monitoring]` | section | Security monitoring settings |
+| `[timezone]` | section | Timezone settings (`mode`, `name`) |
 
 ## Profile Inheritance
 
