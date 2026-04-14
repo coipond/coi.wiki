@@ -74,22 +74,22 @@ The system responds based on threat severity:
 3. **Pause**: Suspend the container (user can resume or kill)
 4. **Kill**: Terminate the container immediately
 
-### Resuming Paused Containers
+### Unfreezing Paused Containers
 
-When a container is paused due to a HIGH threat, you can investigate and resume:
+When a container is paused due to a HIGH threat, you can investigate and unfreeze:
 
 ```bash
 # List frozen containers
 coi list
 
-# Resume a specific container
-coi resume <container-name>
+# Unfreeze a specific container
+coi unfreeze <container-name>
 
-# Resume all frozen COI containers
-coi resume
+# Unfreeze all frozen COI containers
+coi unfreeze
 ```
 
-**Note:** Only containers in the Frozen state can be resumed. Review the audit log before resuming to understand what triggered the pause.
+**Note:** Only containers in the Frozen state can be unfrozen. Review the audit log before unfreezing to understand what triggered the pause.
 
 ## Configuration
 
@@ -244,7 +244,7 @@ MONITORING:
 
 5. **Don't disable auto_pause without good reason** — It's your last line of defense against active threats
 
-6. **Investigate before resuming** — When a container is paused, check `~/.coi/audit/<container-name>.jsonl` before using `coi resume`
+6. **Investigate before unfreezing** — When a container is paused, check `~/.coi/audit/<container-name>.jsonl` before using `coi unfreeze`
 
 ## Example: Detecting Data Exfiltration
 
@@ -312,7 +312,7 @@ See the configuration section above for how to enable monitoring.
 
 3. If it's a false positive (e.g., legitimate large file operation), you can:
    - Increase the threshold in config
-   - Resume the container: `coi resume <name>`
+   - Unfreeze the container: `coi unfreeze <name>`
 
 ### NFT rules not cleaned up
 

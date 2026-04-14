@@ -109,7 +109,7 @@ NODE_ENV = "development"
 - `coi kill <name>` → force stop and delete immediately
 - `coi kill --all` → force stop and delete all containers (with confirmation)
 - `coi kill --all --force` → force stop all without confirmation
-- `coi resume` → resume a paused container (e.g., after security monitor auto-pause)
+- `coi unfreeze` → unfreeze a paused container (e.g., after security monitor auto-pause)
 
 ## Example Workflows
 
@@ -161,3 +161,22 @@ coi list
 # When done, shutdown all sessions
 coi shutdown --all
 ```
+
+### Container Aliases
+
+Assign human-friendly names to your containers for easy management from any directory:
+
+```toml
+# .coi/config.toml
+[container]
+alias = "myproject"
+```
+
+```bash
+coi shell myproject              # Launch session using alias (from any directory)
+coi attach myproject             # Attach to running aliased container
+coi kill myproject --force       # Kill by alias
+coi attach myproject-2           # Attach to slot 2 by alias
+```
+
+Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user.coi.alias` metadata on each container. `coi list` shows aliases next to container names.

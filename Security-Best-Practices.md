@@ -26,6 +26,21 @@ When you start a session, COI:
 Protected paths (mounted read-only): .git/hooks, .git/config, .vscode
 ```
 
+### Host-Side Immutable Protection
+
+In addition to read-only mounts, COI applies the Linux immutable attribute (`chattr +i`) on protected paths on the host during sessions. This prevents the `unshare -m` + `umount` bypass where a container process could remount a read-only path as writable.
+
+**Key points:**
+- Immutable bits are automatically cleared on session stop/cleanup
+- Requires `CAP_LINUX_IMMUTABLE` on the `coi` binary (granted by `install.sh`)
+- Manual install: `sudo setcap cap_linux_immutable=ep "$(readlink -f "$(which coi)")"`
+- macOS/Colima/Lima: Graceful degradation (shared filesystems don't support immutable)
+- Opt out: `[security] host_immutable = false`
+
+### Guest API Disabled
+
+The Incus guest API (`/dev/incus`) is disabled on all COI containers via `security.guestapi=false`. This prevents container processes from querying host source paths via the device topology API, which would leak the host username and workspace layout.
+
 ### Opting Out
 
 If you need the AI to manage git hooks or other protected paths:
@@ -198,11 +213,13 @@ COI's defense-in-depth approach:
 3. **Security posture verification**: `coi health` checks that seccomp and AppArmor are active and warns on custom overrides (`raw.seccomp`, `raw.apparmor`)
 4. **Kernel version enforcement**: Warns on host kernels below 5.15 that may lack security features for safe container isolation
 5. **Path protection**: Security-sensitive paths mounted read-only
-6. **Credential isolation**: SSH keys and env vars never exposed unless explicitly opted in
-7. **Permission mode**: Optional human-in-the-loop approval for tool commands
-8. **Network isolation**: Prevents unauthorized network access
-9. **Security monitoring**: Real-time threat detection and automated response
-10. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
-11. **Safe commit practices**: Extra protection when committing changes
+6. **Host-side immutable protection**: Protected paths locked with `chattr +i` to prevent `unshare -m` + `umount` bypass
+7. **Guest API disabled**: Incus guest API (`/dev/incus`) disabled to prevent host topology leaks
+8. **Credential isolation**: SSH keys and env vars never exposed unless explicitly opted in
+9. **Permission mode**: Optional human-in-the-loop approval for tool commands
+10. **Network isolation**: Prevents unauthorized network access
+11. **Security monitoring**: Real-time threat detection and automated response
+12. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
+13. **Safe commit practices**: Extra protection when committing changes
 
 These layers work together to minimize the blast radius if an AI tool is compromised or generates malicious code.

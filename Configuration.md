@@ -40,9 +40,13 @@ Place a `.coi/config.toml` file in any repository root to auto-configure COI for
 ```toml
 # my-project/.coi/config.toml — project-specific overrides
 
-[defaults]
+[container]
 image = "coi-rust"
 persistent = true
+# alias = "my-rust-project"
+# storage_pool = ""
+
+[defaults]
 forward_env = ["CARGO_REGISTRY_TOKEN"]
 
 [defaults.environment]
@@ -73,7 +77,8 @@ Any section from the full config is valid in a project config:
 
 | Section | Example use case |
 |---------|-----------------|
-| `[defaults]` | Image, persistence, environment variables, model, `forward_env` |
+| `[container]` | Image, persistence, alias, storage pool |
+| `[defaults]` | Model, environment variables, `forward_env` |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
 | `[tool]` | Default AI tool, permission mode, context file |
 | `[network]` | Network isolation mode and allowed domains |
@@ -88,9 +93,17 @@ Any section from the full config is valid in a project config:
 ## Full Config Reference
 
 ```toml
-[defaults]
+[container]
 image = "coi-default"
 persistent = false
+storage_pool = ""              # empty = Incus default pool
+# alias = "myproject"          # Human-friendly name for this workspace's containers
+
+[container.build]
+# base = "coi-default"
+# script = "build.sh"
+
+[defaults]
 model = "claude-sonnet-4-5"
 # Forward host environment variables into the container by name
 # Values are read from the host at session start — never stored in config
@@ -176,6 +189,7 @@ stop_graceful = true
 writable_hooks = false  # Allow container to write .git/hooks
 
 [security]
+# host_immutable = true        # Apply chattr +i to protected paths (default: true)
 # protected_paths = [".git/hooks", ".git/config", ".husky", ".vscode"]
 # additional_protected_paths = [".idea", "Makefile"]
 # disable_protection = false

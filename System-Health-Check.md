@@ -47,7 +47,7 @@ STORAGE:
   [OK]   COI directory     : ~/.coi (writable)
   [OK]   Sessions dir      : ~/.coi/sessions-claude (writable)
   [OK]   Disk space        : 455.0 GB available
-  [OK]   Incus storage pool: Pool 'default': 26.1 GiB free of 50.0 GiB (48% used)
+  [OK]   Incus storage pools: Pool 'default': 26.1 GiB free of 50.0 GiB (48% used)
 
 CONFIGURATION:
   [OK]   Config loaded     : ~/.coi/config.toml
@@ -85,7 +85,7 @@ All 27 checks passed
 | **System** | OS info and Colima/Lima detection, kernel version (warns if < 5.15) |
 | **Critical** | Incus availability and version (>= 6.1 required), group permissions, default image, image age, privileged profile detection (`security.privileged=true`), security posture (seccomp + AppArmor verification) |
 | **Networking** | Network bridge, IP forwarding, firewalld (mode-aware with masquerade check), bridge firewalld zone (warns if Incus bridge not in trusted zone), Docker FORWARD policy (warns if Docker sets FORWARD to DROP) |
-| **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pool (warns if <5GB free or >80% used, fails if <2GB free or >90% used) |
+| **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pools (per-pool stats; warns if <5GB free or >80% used, fails if <2GB free or >90% used) |
 | **Configuration** | Config files, network mode, tool |
 | **Status** | Running containers, saved sessions, orphaned resources (veth interfaces, firewall rules, zone bindings) |
 | **Monitoring** | nftables availability (when NFT monitoring enabled), systemd-journal access, libsystemd, monitoring config, audit log directory, cgroup availability |

@@ -122,11 +122,11 @@ cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"high"'
 If the activity was legitimate (e.g., you asked the AI to analyze a large codebase):
 
 ```bash
-# Resume the specific container
-coi resume <container-name>
+# Unfreeze the specific container
+coi unfreeze <container-name>
 
-# Or resume all frozen COI containers
-coi resume
+# Or unfreeze all frozen COI containers
+coi unfreeze
 ```
 
 If you're unsure, review the audit log first. Look at the `title`, `category`, and `evidence` fields to understand what was detected.

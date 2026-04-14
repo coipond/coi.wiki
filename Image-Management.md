@@ -177,16 +177,16 @@ You can define how to build custom images directly in `.coi/config.toml` using t
 
 ```toml
 # .coi/config.toml
-[defaults]
+[container]
 image = "coi-myproject"
 
-[build]
+[container.build]
 base = "coi-default"            # Base image (default: "coi-default")
 script = "build.sh"             # Path to build script (relative to config file)
 # commands = ["apt-get update", "apt-get install -y rustup"]  # Or inline commands
 ```
 
-When `defaults.image` is set to a custom name and `[build]` is configured:
+When `container.image` is set to a custom name and `[container.build]` is configured:
 - `coi build` builds the custom image automatically
 - `coi shell` and `coi run` auto-detect missing images and trigger the build before launching
 
