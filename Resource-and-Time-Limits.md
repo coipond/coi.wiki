@@ -33,21 +33,22 @@ All limits are configured via config files or [profiles](Profiles). There are no
 
 ## Profile-Specific Limits
 
-Define limits per profile:
+Define limits per profile (each profile is a directory under `profiles/` with its own `config.toml`):
 
 ```toml
-[profiles.limited]
+# .coi/profiles/limited/config.toml
+[container]
 image = "coi-default"
 persistent = false
 
-[profiles.limited.limits.cpu]
+[limits.cpu]
 count = "2"
 allowance = "50%"
 
-[profiles.limited.limits.memory]
+[limits.memory]
 limit = "2GiB"
 
-[profiles.limited.limits.runtime]
+[limits.runtime]
 max_duration = "2h"
 auto_stop = true
 ```
@@ -105,16 +106,17 @@ limit = "2GiB"
 
 **Development profile with limits:**
 ```toml
-[profiles.dev]
+# .coi/profiles/dev/config.toml
+[container]
 image = "coi-default"
 persistent = true
 
-[profiles.dev.limits.cpu]
+[limits.cpu]
 count = "2"
 
-[profiles.dev.limits.memory]
+[limits.memory]
 limit = "4GiB"
 
-[profiles.dev.limits.runtime]
+[limits.runtime]
 max_duration = "4h"
 ```

@@ -10,7 +10,7 @@ The security monitoring daemon provides:
 - **Automated response** based on threat severity (log → alert → pause → kill)
 - **Persistent audit logging** in JSON Lines format
 - **nftables-based network monitoring** for kernel-level packet visibility
-- **Large write detection** to catch data packaging/exfiltration attempts
+- **Large file I/O detection** to catch data packaging/exfiltration attempts
 - **Disk space monitoring** to prevent /tmp exhaustion
 
 ## Enabling Security Monitoring
@@ -105,13 +105,12 @@ auto_kill_on_critical = true      # Kill container on CRITICAL threats
 # File I/O thresholds
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
 file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained
-file_write_threshold_mb = 50      # Alert if >50MB written in one cycle
-file_write_rate_mb_per_sec = 10   # Alert if writing >10MB/sec sustained
 
 [monitoring.nft]
 enabled = true                    # Enable nftables network monitoring
-rate_limit = 100                  # Normal traffic: 100 packets/second logged
-suspicious_unlimited = true       # No rate limit for suspicious traffic
+rate_limit_per_second = 100       # Normal traffic: 100 packets/second logged
+dns_query_threshold = 100         # Alert if >N DNS queries/min
+log_dns_queries = true            # Separate DNS logging
 ```
 
 ### Threat Deduplication
@@ -214,8 +213,9 @@ If containers are killed without proper cleanup (e.g., force-kill, crash), nftab
 ```toml
 [monitoring.nft]
 enabled = true                    # Enable nftables monitoring
-rate_limit = 100                  # Normal traffic: 100 packets/second logged
-suspicious_unlimited = true       # No rate limit for suspicious traffic
+rate_limit_per_second = 100       # Normal traffic: 100 packets/second logged
+dns_query_threshold = 100         # Alert if >N DNS queries/min
+log_dns_queries = true            # Separate DNS logging
 ```
 
 ## Health Checks
@@ -238,7 +238,7 @@ MONITORING:
 
 2. **Review audit logs after sessions** — Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
-3. **Configure appropriate thresholds** — Adjust `file_read_threshold_mb` and `file_write_threshold_mb` based on your project's normal behavior (large codebases may need higher thresholds)
+3. **Configure appropriate thresholds** — Adjust `file_read_threshold_mb` based on your project's normal behavior (large codebases may need higher thresholds)
 
 4. **Use network isolation together** — Combine monitoring with [Network Isolation](Network-Isolation) for defense-in-depth
 

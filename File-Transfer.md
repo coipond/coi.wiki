@@ -24,7 +24,7 @@ Copy files from a container to your host:
 coi file pull my-container:/workspace/build.log ./build.log
 
 # Pull directory (recursive)
-coi file pull -r my-container:/root/.claude ./saved-sessions/session-123/
+coi file pull -r my-container:/home/code/.claude ./saved-sessions/session-123/
 
 # Pull build artifacts
 coi file pull -r my-container:/workspace/dist ./output/
@@ -36,7 +36,7 @@ coi file pull -r my-container:/workspace/dist ./output/
 
 ```bash
 # Save AI tool session to host
-coi file pull -r my-container:/root/.claude ./backups/session-$(date +%Y%m%d)/
+coi file pull -r my-container:/home/code/.claude ./backups/session-$(date +%Y%m%d)/
 ```
 
 ### Inject Configuration

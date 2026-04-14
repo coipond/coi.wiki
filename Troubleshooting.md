@@ -36,7 +36,7 @@ incus exec <container-name> -- find /tmp -maxdepth 1 -size +100M -delete
 ```toml
 # ~/.coi/config.toml  or  .coi/config.toml in your project
 [limits.disk]
-tmpfs_size = "8GiB"   # default is 4GiB
+tmpfs_size = "8GiB"   # default is "" (disk-backed, no size cap)
 ```
 
 **Alternative:** Move `TMPDIR` onto disk instead of the RAM-backed tmpfs, avoiding the size limit entirely at the cost of slightly slower temp I/O:
@@ -139,7 +139,6 @@ For projects that legitimately need large file operations, increase the threshol
 # ~/.coi/config.toml or .coi/config.toml
 [monitoring]
 file_read_threshold_mb = 200    # Increase from default 50MB
-file_write_threshold_mb = 200
 ```
 
 **Note:** Only increase thresholds if you understand the security implications. The defaults are set to catch most exfiltration attempts while allowing normal development work.

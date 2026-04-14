@@ -339,7 +339,10 @@ COI supports multiple AI coding tools through its extensible tool interface. Cur
 
 - **Claude Code** (default) — Anthropic's CLI agent
 - **opencode** — open-source AI coding agent
+
+Coming soon:
 - **Aider** — AI pair programming tool
+- **Cursor** (CLI mode)
 
 See [Supported Tools](Supported-Tools) for the full list and configuration details.
 

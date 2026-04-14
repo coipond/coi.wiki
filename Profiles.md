@@ -33,10 +33,16 @@ A profile `config.toml` uses the same sections as the main config. All fields ar
 ```toml
 # .coi/profiles/rust-dev/config.toml
 
-image = "coi-rust"
-persistent = true
 context = "CONTEXT.md"                    # context file (see below)
 forward_env = ["CARGO_REGISTRY_TOKEN"]
+
+[container]
+image = "coi-rust"
+persistent = true
+
+[container.build]
+base = "coi-default"
+script = "build.sh"           # resolved relative to this config.toml
 
 [environment]
 RUST_BACKTRACE = "1"
@@ -47,10 +53,6 @@ permission_mode = "bypass"
 
 [tool.claude]
 effort_level = "high"
-
-[build]
-base = "coi-default"
-script = "build.sh"           # resolved relative to this config.toml
 
 [[mounts]]
 host = "~/.cargo"
@@ -74,15 +76,14 @@ max_duration = "4h"
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `image` | string | Container image to use |
-| `persistent` | bool | Keep container between sessions |
 | `context` | string | Path to context file (see [Context Files](#context-files)) |
 | `forward_env` | string[] | Host env vars to forward into the container |
+| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`) |
+| `[container.build]` | section | Custom image build (`base`, `script`, `commands`) |
 | `[environment]` | map | Static environment variables |
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`) |
 | `[tool.claude]` | section | Claude-specific settings (`effort_level`) |
-| `[build]` | section | Custom image build (`base`, `script`, `commands`) |
-| `[[mounts]]` | array | Additional mount points (`host`, `container`, `readonly`) |
+| `[[mounts]]` | array | Additional mount points (`host`, `container`, `readonly`). **Note:** In profiles, use `[[mounts]]`; in the main config, use `[[mounts.default]]` |
 | `[network]` | section | Network isolation (`mode`, `allowed_domains`) |
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
@@ -97,6 +98,8 @@ so you only override what differs:
 ```toml
 # .coi/profiles/rust-dev-nightly/config.toml
 inherits = "rust-dev"
+
+[container]
 image = "coi-rust-nightly"
 
 [environment]
@@ -160,7 +163,7 @@ context = "~/global-context.md"            # tilde expansion works
 Profiles can specify a build script that runs on top of a base image to create a custom container image:
 
 ```toml
-[build]
+[container.build]
 base = "coi-default"              # base image to build on
 script = "build.sh"       # script path (relative to profile dir)
 ```
@@ -177,7 +180,7 @@ rustup default stable
 You can also use inline commands instead of a script:
 
 ```toml
-[build]
+[container.build]
 base = "coi-default"
 commands = ["apt-get update", "apt-get install -y rustup"]
 ```
@@ -211,10 +214,16 @@ Displays the full configuration of a named profile:
 Profile: rust-dev
 Source:  .coi/profiles/rust-dev/config.toml
 
-image = "coi-rust"
 context = "/path/to/.coi/profiles/rust-dev/CONTEXT.md"
-persistent = true
 forward_env = ["CARGO_REGISTRY_TOKEN"]
+
+[container]
+image = "coi-rust"
+persistent = true
+
+[container.build]
+base = "coi-default"
+script = "/path/to/.coi/profiles/rust-dev/build.sh"
 
 [environment]
 RUST_BACKTRACE = "1"
@@ -225,10 +234,6 @@ permission_mode = "bypass"
 
 [tool.claude]
 effort_level = "high"
-
-[build]
-base = "coi-default"
-script = "/path/to/.coi/profiles/rust-dev/build.sh"
 
 [limits.cpu]
 count = "4"
@@ -288,6 +293,7 @@ The built-in `default` profile cannot be edited or deleted.
 
 ```toml
 # .coi/profiles/quick/config.toml
+[container]
 persistent = false
 
 [limits.runtime]
@@ -298,9 +304,11 @@ max_duration = "30m"
 
 ```toml
 # .coi/profiles/fullstack/config.toml
+forward_env = ["GITHUB_TOKEN", "DATABASE_URL"]
+
+[container]
 image = "coi-default"
 persistent = true
-forward_env = ["GITHUB_TOKEN", "DATABASE_URL"]
 
 [environment]
 NODE_ENV = "development"

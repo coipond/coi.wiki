@@ -39,6 +39,32 @@ coi clean
 
 # Skip confirmation
 coi clean --force
+
+# Detect containers in unused storage pools
+coi clean --pools
+
+# Clean orphaned firewall rules, zone bindings, nft rules
+coi clean --orphans
+
+# Dry run to see what would be cleaned
+coi clean --orphans --dry-run
+```
+
+### Container Info
+
+```bash
+# Show info about the current workspace's container(s)
+coi info
+
+# Show info about a specific container
+coi info <container-name>
+```
+
+### Version
+
+```bash
+# Show COI version
+coi version
 ```
 
 ## Advanced Container Operations
