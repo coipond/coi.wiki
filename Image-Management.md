@@ -174,7 +174,7 @@ coi build --compression xz
 
 ## Build Configuration in Project Config
 
-You can define how to build custom images directly in `.coi/config.toml` using the `[build]` section:
+You can define how to build custom images directly in `.coi/config.toml` using the `[container.build]` section:
 
 ```toml
 # .coi/config.toml

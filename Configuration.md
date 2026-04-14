@@ -152,8 +152,8 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # allow_local_network_access = false                  # Allow connections from entire local network
 
 [network.logging]
-# enabled = false
-# path = ""                  # Custom log path
+# enabled = true                   # Network logging enabled by default
+# path = "~/.coi/logs/network.log" # Default log path
 
 [mounts]
 # Default mounts applied to all sessions
