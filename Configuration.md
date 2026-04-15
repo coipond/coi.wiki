@@ -265,7 +265,7 @@ coi shell \
 **Shell-only flags:**
 
 ```bash
-coi shell --debug          # Enable debug output
+coi shell --debug          # Launch bash instead of AI tool (for debugging)
 coi shell --background     # Run in background
 coi shell --tmux           # Attach to tmux session
 coi shell --container NAME # Target specific container
