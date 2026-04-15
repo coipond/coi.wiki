@@ -5,6 +5,7 @@ Welcome to the code-on-incus wiki!
 ## Documentation
 
 ### Setup and Installation
+- **[Linux Setup Guide](Linux-Setup-Guide)** - Distro-specific setup (Arch, Fedora, openSUSE, Ubuntu)
 - **[macOS Setup Guide](macOS-Setup-Guide)** - Running COI on macOS with Colima/Lima
 
 ### Configuration and Usage
