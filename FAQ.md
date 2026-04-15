@@ -218,53 +218,9 @@ If Docker commands fail, verify that:
 
 ## How do I add extra context files (agents, rules, configs) into my container?
 
-Use config file mounts to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** — mounting the entire config directory (e.g., `~/.config/opencode` or `~/.claude`) will conflict with COI's own config setup and can wipe your config files.
+Use `[[mounts.default]]` in your config to mount host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** (e.g., mount `~/.claude/skills`, not `~/.claude`).
 
-**Via config file (`~/.coi/config.toml`):**
-
-```toml
-# Mount specific subdirectories — NOT the parent config dir
-[[mounts.default]]
-host = "~/.config/opencode/agents"
-container = "/home/code/.config/opencode/agents"
-readonly = true
-```
-
-**Mounting Claude Code skills, commands, and plugins:**
-
-COI copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `skills`, `commands`, and `plugins` are not included by default. Mount them individually as read-only for security:
-
-```toml
-# Mount Claude skills (read-only for security)
-[[mounts.default]]
-host = "~/.claude/skills"
-container = "/home/code/.claude/skills"
-readonly = true
-
-# Mount Claude commands
-[[mounts.default]]
-host = "~/.claude/commands"
-container = "/home/code/.claude/commands"
-readonly = true
-
-# Mount Claude plugins
-[[mounts.default]]
-host = "~/.claude/plugins"
-container = "/home/code/.claude/plugins"
-readonly = true
-```
-
-**Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/mensfeld/code-on-incus/issues/260) for background on this pattern.
-
-**Common use cases:**
-
-| What to mount | Host path | Container path |
-|---------------|-----------|----------------|
-| opencode custom agents | `~/.config/opencode/agents` | `/home/code/.config/opencode/agents` |
-| opencode global AGENTS.md | `~/.config/opencode/AGENTS.md` | `/home/code/.config/opencode/AGENTS.md` |
-| Shared coding standards | `~/my-standards` | `/home/code/standards` |
-
-**Do not mount** the entire `~/.config/opencode` or `~/.claude` directory — COI manages those automatically and mounting over them will cause config files to be wiped on both host and container.
+See the **[Configuration — Mounting Additional Files](Configuration#mounting-additional-files)** section for full examples, common patterns (Claude skills/commands/plugins, opencode agents), and security guidance.
 
 ## What is Incus? (Is it the same as tmux?)
 

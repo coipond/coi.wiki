@@ -162,6 +162,8 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # container = "/home/code/.aws"
 # readonly = false              # Set to true for read-only mount
 
+# See "Mounting Additional Files" section below for common mount patterns
+
 [limits.cpu]
 count = ""           # "2", "0-3", "0,1,3" or "" for unlimited
 allowance = ""       # "50%", "25ms/100ms" or "" for unlimited
@@ -274,46 +276,57 @@ coi shell --tool opencode  # Select AI tool
 
 ## Sandbox Context File
 
-COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container. This file describes the sandbox environment to AI tools — workspace path, network mode, persistence, SSH agent availability, Docker support, user privileges, and limitations.
+COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
 
-The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume).
+See the **[Supported Tools — Sandbox Context File](Supported-Tools#sandbox-context-file)** wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom context file.
 
-### Auto-Context Injection
+## Mounting Additional Files
 
-By default (`auto_context = true`), COI also injects the sandbox context into each tool's native context-loading mechanism so tools automatically load it at session start without any manual configuration:
-
-- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If a host `CLAUDE.md` exists with user instructions, those are preserved and sandbox context is appended with a `# COI Sandbox Context` separator.
-- **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`, so OpenCode loads it automatically.
-
-To disable auto-context injection (the `~/SANDBOX_CONTEXT.md` file is still created):
+Use `[[mounts.default]]` to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** — mounting the entire config directory (e.g., `~/.config/opencode` or `~/.claude`) will conflict with COI's own config setup and can wipe your config files.
 
 ```toml
-[tool]
-auto_context = false
+# Mount specific subdirectories — NOT the parent config dir
+[[mounts.default]]
+host = "~/.config/opencode/agents"
+container = "/home/code/.config/opencode/agents"
+readonly = true
 ```
 
-**Override with a custom file:**
+**Mounting Claude Code skills, commands, and plugins:**
+
+COI copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `skills`, `commands`, and `plugins` are not included by default. Mount them individually as read-only for security:
 
 ```toml
-[tool]
-context_file = "~/my-sandbox-context.md"
+[[mounts.default]]
+host = "~/.claude/skills"
+container = "/home/code/.claude/skills"
+readonly = true
+
+[[mounts.default]]
+host = "~/.claude/commands"
+container = "/home/code/.claude/commands"
+readonly = true
+
+[[mounts.default]]
+host = "~/.claude/plugins"
+container = "/home/code/.claude/plugins"
+readonly = true
 ```
 
-When `context_file` is set, the custom file is used instead of the built-in template. Supports `~` expansion.
+**Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/mensfeld/code-on-incus/issues/260) for background on this pattern.
+
+**Common use cases:**
+
+| What to mount | Host path | Container path |
+|---------------|-----------|----------------|
+| opencode custom agents | `~/.config/opencode/agents` | `/home/code/.config/opencode/agents` |
+| opencode global AGENTS.md | `~/.config/opencode/AGENTS.md` | `/home/code/.config/opencode/AGENTS.md` |
+| Shared coding standards | `~/my-standards` | `/home/code/standards` |
+
+**Do not mount** the entire `~/.config/opencode` or `~/.claude` directory — COI manages those automatically and mounting over them will cause config files to be wiped on both host and container.
 
 ## Profiles
 
-Profiles are self-contained directories that bundle image, tool, limits, mounts, build scripts, context files, and environment into named templates. Each profile lives in a `profiles/NAME/` directory with its own `config.toml`.
-
-```bash
-coi shell --profile rust-dev    # Use a profile
-coi profile list                # List all profiles
-coi profile info rust-dev       # Show profile details
-coi profile create rust-dev --image coi-rust --inherits default
-coi profile edit rust-dev       # Open profile config.toml in $EDITOR
-coi profile delete rust-dev     # Delete profile directory
-```
-
-Profile directories are scanned from `~/.coi/profiles/` (user) and `./.coi/profiles/` (project). Operational CLI flags always override profile settings.
+Profiles are self-contained directories that bundle image, tool, limits, mounts, build scripts, context files, and environment into named templates. Use `coi shell --profile NAME` to activate one.
 
 See the **[Profiles](Profiles)** wiki page for complete documentation including config reference, inheritance, context files, build scripts, and the `create`/`edit`/`delete` commands.

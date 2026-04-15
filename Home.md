@@ -1,5 +1,7 @@
 Welcome to the code-on-incus wiki!
 
+> **New to COI?** Start with the [README](https://github.com/mensfeld/code-on-incus#quick-start) for installation and Quick Start, then read [Configuration](Configuration) and [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) to understand how things work.
+
 ## Documentation
 
 ### Setup and Installation
