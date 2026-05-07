@@ -146,6 +146,19 @@ safe_commit() {
 
 **Protection**: `.vscode` directory is mounted read-only by default.
 
+## Git Identity Guard
+
+Containers set `git config --global user.useConfigOnly true` during setup, which forces git to **refuse commits** until `user.name` and `user.email` are explicitly configured. This prevents AI tools from accidentally committing as the container's default "code" user.
+
+The sandbox context file (`~/SANDBOX_CONTEXT.md`) guides AI tools through a priority-ordered identity discovery sequence:
+
+1. **SSH agent** — parse the username from the SSH greeting, look up via platform API
+2. **GitHub CLI** — `gh api user` for name/email
+3. **Git log** — reuse the most recent commit's author
+4. **Ask the user** — if none of the above works
+
+This ensures commits always carry the real developer's identity, not a fabricated one.
+
 ## Symlink Security
 
 COI rejects symlinked protected paths to prevent attacks where a symlink could trick COI into mounting arbitrary host paths as read-only (or failing to protect the real path).
@@ -215,11 +228,12 @@ COI's defense-in-depth approach:
 5. **Path protection**: Security-sensitive paths mounted read-only
 6. **Host-side immutable protection**: Protected paths locked with `chattr +i` to prevent `unshare -m` + `umount` bypass
 7. **Guest API disabled**: Incus guest API (`/dev/incus`) disabled to prevent host topology leaks
-8. **Credential isolation**: SSH keys and env vars never exposed unless explicitly opted in
-9. **Permission mode**: Optional human-in-the-loop approval for tool commands
-10. **Network isolation**: Prevents unauthorized network access
-11. **Security monitoring**: Real-time threat detection and automated response
-12. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
-13. **Safe commit practices**: Extra protection when committing changes
+8. **Git identity guard**: `user.useConfigOnly=true` prevents commits without a real identity
+9. **Credential isolation**: SSH keys and env vars never exposed unless explicitly opted in
+10. **Permission mode**: Optional human-in-the-loop approval for tool commands
+11. **Network isolation**: Prevents unauthorized network access
+12. **Security monitoring**: Real-time threat detection and automated response
+13. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
+14. **Safe commit practices**: Extra protection when committing changes
 
 These layers work together to minimize the blast radius if an AI tool is compromised or generates malicious code.

@@ -33,6 +33,7 @@ Restores the **AI tool conversation** in a fresh container:
 
 - Use when you want to continue a conversation but don't need installed packages
 - Container is recreated, only tool session data is restored
+- **Profile auto-restore**: The profile used when the session was originally created is automatically restored — no need to pass `--profile` again. Explicitly passing `--profile` on resume overrides the saved profile.
 - **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature)
 
 ### `--persistent` Flag
@@ -88,6 +89,7 @@ NODE_ENV = "development"
 
 **Key points:**
 - Values are read from the host at session start — never stored in config files
+- Forwarded variables are passed securely via `tmux new-session -e` and `tmux set-environment` instead of being inlined as `export KEY=VAL` in the command string — secrets do not appear in `ps` output and propagate to new tmux windows/panes
 - Missing variables produce a warning but don't fail the session
 - Config values from different levels are merged (deduplicated)
 - Profile-level `environment` vars are also applied
@@ -98,7 +100,7 @@ NODE_ENV = "development"
 
 - `exit` in bash → exits bash but keeps container running (use for temporary shell exit)
 - `Ctrl+b d` → detaches from tmux, container stays running
-- `sudo shutdown 0` or `sudo poweroff` → stops container, session is saved, then container is deleted (or kept if `--persistent`)
+- `close` or `sudo poweroff` → stops container, session is saved, then container is deleted (or kept if `--persistent`). The `close` command is a safe alias for `poweroff` that only exists inside COI containers, preventing accidental host shutdowns if typed outside the container.
 
 ### From Outside (Host)
 

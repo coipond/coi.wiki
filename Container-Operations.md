@@ -104,10 +104,10 @@ coi container list --format=json
 
 ```bash
 # Launch a new container
-coi container launch coi my-container
+coi container launch coi-default my-container
 
 # Launch ephemeral container (auto-delete on stop)
-coi container launch coi my-container --ephemeral
+coi container launch coi-default my-container --ephemeral
 ```
 
 **Note:** COI uses a three-step launch sequence (`incus init` → configure → `incus start`) to ensure Docker support flags and other configuration are applied before the container starts. This guarantees Docker and Docker Compose work correctly inside session containers.

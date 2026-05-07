@@ -206,10 +206,13 @@ Shows all loaded profiles in a table:
 
 ```
 NAME        IMAGE         PERSISTENT  SOURCE
+default     coi-default   -           (built-in)
 python-ml   coi-default   -           .coi/profiles/python-ml/config.toml
 rust-dev    coi-rust      true        .coi/profiles/rust-dev/config.toml
 limited     coi-default   false       ~/.coi/profiles/limited/config.toml
 ```
+
+The built-in `default` profile is always present and reflects the embedded default configuration. It can be used as a parent via `inherits = "default"` but cannot be edited or deleted.
 
 ### Show Profile Details
 

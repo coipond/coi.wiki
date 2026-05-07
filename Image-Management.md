@@ -215,7 +215,7 @@ mise use --global ruby@3         # Install Ruby
 mise use node@22                 # Install Node.js 22 (per-project)
 ```
 
-Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically.
+Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically. Workspaces containing `mise.toml` or `.tool-versions` are **automatically trusted** inside the container (via `MISE_TRUSTED_CONFIG_PATHS`), so you don't need to run `mise trust` manually.
 
 **Note:** System Node.js (v20 LTS) is retained for Claude CLI and core tooling alongside mise-managed runtimes.
 
