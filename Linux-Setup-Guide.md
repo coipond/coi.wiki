@@ -37,8 +37,9 @@ sudo systemctl enable --now incus.service
 
 ```bash
 sudo usermod -aG incus-admin $USER
-# Log out and back in for group changes to take effect
 ```
+
+> **Important:** You **must** log out and back in for the group change to take effect. COI runs `incus` directly and requires the `incus-admin` group to be active in your session. Alternatively, run `newgrp incus-admin` to activate the group in your current shell without logging out. You can verify with: `groups | grep incus-admin`.
 
 **Note:** Some Arch-based distributions may also require the `incus` group (in addition to `incus-admin`). If you get permission errors, try: `sudo usermod -aG incus incus-admin $USER`.
 
@@ -109,6 +110,11 @@ Incus is available via the [Zabbly repository](https://github.com/zabbly/incus) 
 sudo dnf install incus
 sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
+```
+
+> **Important:** You **must** log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
+
+```bash
 sudo incus admin init --auto
 ```
 
@@ -138,6 +144,11 @@ If empty, add the ranges as shown in the Arch section above.
 sudo zypper install incus
 sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
+```
+
+> **Important:** You **must** log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
+
+```bash
 sudo incus admin init --auto
 ```
 
@@ -159,6 +170,11 @@ Ubuntu and Debian are the primary target for COI. The install script handles eve
 sudo apt install -y incus
 sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
+```
+
+> **Important:** You **must** log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
+
+```bash
 sudo incus admin init --auto
 ```
 

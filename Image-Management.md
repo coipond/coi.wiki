@@ -189,7 +189,8 @@ script = "build.sh"             # Path to build script (relative to config file)
 
 When `container.image` is set to a custom name and `[container.build]` is configured:
 - `coi build` builds the custom image automatically
-- `coi shell` and `coi run` auto-detect missing images and trigger the build before launching
+
+**Note:** `coi shell` and `coi run` do **not** auto-build missing images. If the image does not exist, they return an error instructing you to run `coi build` (or `coi build --profile <name>`) first.
 
 **Script vs commands:** If both `script` and `commands` are set, `script` takes precedence. Script paths are resolved relative to the config file location.
 
