@@ -317,7 +317,7 @@ Release notes indicate when `coi build --force` is needed after an update.
 
 3. **Clean up old images regularly** - Use `coi image cleanup myproject- --keep 3` to retain only the last 3 versions and prevent storage pool bloat
 
-4. **Publish from stopped containers** - Publishing a running container captures live process state. For reproducible images, stop the container first: `coi container stop <name>`, then `coi image publish`
+4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory. A running container's in-memory state is only present on disk if the process has flushed it. For reproducible images, stop the container first (`coi container stop <name>`) so the filesystem is in a clean, consistent state, then publish
 
 5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
 

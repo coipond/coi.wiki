@@ -70,6 +70,15 @@ coi file push ./temp.json my-container-2:/workspace/data.json
 - Paths in containers must be absolute
 - Works with both running and stopped containers
 
+### File Ownership and UID Shifting
+
+COI containers use Incus UID shifting (idmap) so that files owned by your host user appear as the `code` user (UID 1000) inside the container. When pushing files, the ownership is shifted automatically — you do not need to `chown` files after pushing.
+
+When pulling files, the reverse shift applies: files owned by `code` inside the container appear owned by your host user on the filesystem.
+
+> **Note: Pushing to System Paths**
+> Pushing files to paths outside `/home/code` and `/workspace` (e.g., `/usr/local/bin`) may require the file to be owned by root inside the container. Use `coi container exec <name> -- chown root:root /path/to/file` after pushing if the tool requires root ownership.
+
 ---
 
 ## See Also

@@ -43,7 +43,7 @@ sudo usermod -aG incus-admin $USER
 
 > **Important:** You **must** log out and back in for the group change to take effect. COI runs `incus` directly and requires the `incus-admin` group to be active in your session. Alternatively, run `newgrp incus-admin` to activate the group in your current shell without logging out. You can verify with: `groups | grep incus-admin`.
 
-**Note:** Some Arch-based distributions may also require the `incus` group (in addition to `incus-admin`). If you get permission errors, try: `sudo usermod -aG incus incus-admin $USER`.
+**Note:** Some Arch-based distributions may also require the `incus` group (in addition to `incus-admin`). If you get permission errors, try: `sudo usermod -aG incus,incus-admin $USER`.
 
 ### Initialize Incus
 

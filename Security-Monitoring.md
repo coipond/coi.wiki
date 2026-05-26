@@ -15,13 +15,25 @@ The security monitoring daemon provides:
 
 ## Enabling Security Monitoring
 
-Security monitoring is enabled via configuration:
+Security monitoring has two independent subsystems. Enable each separately:
 
 ```toml
 # ~/.coi/config.toml
+
+# Process and filesystem monitoring (CPU-only, no kernel hooks required)
 [monitoring]
 enabled = true
+
+# Network monitoring via nftables (requires nftables + systemd-journal access)
+[monitoring.nft]
+enabled = true
 ```
+
+`[monitoring] enabled = true` activates process-level and filesystem-level threat detection — it watches spawned processes and file I/O rates. It requires no additional system privileges beyond what COI already has.
+
+`[monitoring.nft] enabled = true` activates kernel-level network monitoring via nftables, which logs packet metadata to systemd-journal. This subsystem requires `nftables`, `libsystemd`, and the current user to be in the `systemd-journal` group (see Setup below). Run `coi health --verbose` to verify all prerequisites are met before enabling it.
+
+You can enable either subsystem independently — process/filesystem monitoring without network monitoring, or vice versa.
 
 ## Threat Detection
 

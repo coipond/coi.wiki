@@ -12,9 +12,19 @@ Browse by category or use the troubleshooting quick links below.
 
 ## Troubleshooting Quick Links
 
-**Agent freezes or hangs mid-task** - Almost always a full `/tmp`. See [Troubleshooting - Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task) for diagnosis steps and fixes.
+**Agent freezes or hangs mid-task** - Almost always a full `/tmp`. See [Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task) for diagnosis and fixes.
 
-**Many orphaned firewalld zone bindings** - Usually caused by Docker running on the host, not COI. Run `coi clean --orphans` to clean up. See [Troubleshooting - Orphaned Firewalld Zone Bindings](Troubleshooting#orphaned-firewalld-zone-bindings) for details.
+**Container paused unexpectedly** - The security monitor detected a HIGH-severity event. Check the audit log, then `coi unfreeze <name>`. See [Container Paused by Security Monitoring](Troubleshooting#container-paused-by-security-monitoring).
+
+**Container killed unexpectedly** - The security monitor detected a CRITICAL event (reverse shell, metadata endpoint access). See [Container Killed by Security Monitoring](Troubleshooting#container-killed-by-security-monitoring).
+
+**coi shell fails with "security.privileged=true"** - Remove privileged mode from the Incus default profile. See [COI Refuses to Start](Troubleshooting#coi-refuses-to-start-securityprivilegedtrue).
+
+**Docker Compose fails inside the container** - Update COI to get the three-step launch fix. See [Docker Compose Fails Inside Session Containers](Troubleshooting#docker-compose-fails-inside-session-containers).
+
+**DNS fails during `coi build`** - systemd-resolved issue on Ubuntu. COI auto-fixes this; see [DNS Issues During Build](Troubleshooting#dns-issues-during-build) for permanent fix.
+
+**Many orphaned firewalld zone bindings** - Usually caused by Docker running on the host. Run `coi clean --orphans`. See [Firewall Rules Accumulating](Troubleshooting#firewall-rules-accumulating-thousands-of-rules).
 
 ## More Questions?
 

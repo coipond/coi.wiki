@@ -38,26 +38,57 @@ coi tmux capture coi-abc12345-1
 
 ### Batch Processing
 
+Send prompts in sequence and poll for completion before moving on:
+
 ```bash
 #!/bin/bash
-# Process multiple prompts in sequence
+
+# Helper: wait until the session output stops changing
+wait_for_idle() {
+  local session="$1"
+  local prev=""
+  while true; do
+    current=$(coi tmux capture "$session")
+    [ "$current" = "$prev" ] && break
+    prev="$current"
+    sleep 3
+  done
+}
+
 for prompt in "create tests" "document code" "optimize performance"; do
   coi tmux send my-session "$prompt"
-  sleep 60  # Wait for AI to complete
+  wait_for_idle my-session
   coi tmux capture my-session > "output-${prompt// /-}.txt"
 done
 ```
 
+> **Note: Polling, Not Sleep**
+> Fixed `sleep` durations are unreliable — tasks complete at different speeds. The `wait_for_idle` helper above polls until output stabilises. For AI tools that print a prompt marker when ready (e.g., `>`), grep for that marker instead of comparing full output.
+
 ### CI/CD Integration
 
 ```bash
-# Start session, run AI task, capture results
-coi shell --persistent &
-sleep 5
-coi tmux send coi-workspace-1 "analyze code for security issues"
-sleep 120
-coi tmux capture coi-workspace-1 > security-report.txt
-coi shutdown coi-workspace-1
+#!/bin/bash
+# Start a persistent session, run an AI task, capture results
+
+# Launch and wait for the session to be ready
+coi shell --persistent
+SESSION=$(coi list --format=json | jq -r '.[0].name')
+
+# Send task and wait for completion
+coi tmux send "$SESSION" "analyze code for security issues"
+
+# Poll until output stabilises (AI tool returned to prompt)
+prev=""
+while true; do
+  current=$(coi tmux capture "$SESSION")
+  [ "$current" = "$prev" ] && break
+  prev="$current"
+  sleep 5
+done
+
+coi tmux capture "$SESSION" > security-report.txt
+coi shutdown "$SESSION"
 ```
 
 ### Monitoring

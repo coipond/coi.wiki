@@ -33,6 +33,44 @@ stop_graceful = true     # Graceful (true) vs force (false) stop
 
 All limits are configured via config files or [profiles](Profiles). There are no CLI flags for resource limits.
 
+
+## What Limits Actually Do
+
+### CPU Limits
+
+`count` sets how many CPU cores the container can use. `"2"` means two cores total; `"0-3"` pins to specific cores; `"0,1,3"` uses three non-contiguous cores.
+
+`allowance` sets how much of the allocated cores the container can consume. `"50%"` means the container gets half of each assigned core's time. `"25ms/100ms"` is the equivalent expressed as a CFS quota: 25ms of CPU time per 100ms period. An allowance of `""` means no throttling.
+
+`priority` is a relative weight (0-10) used when multiple containers compete for CPU. Higher values win more CPU time under contention. At 0, the container gets a fair share; raising it makes this container's tasks favoured over lower-priority containers.
+
+### Memory Limits
+
+`limit` is a hard ceiling on memory use (e.g., `"2GiB"`). When the container exceeds this limit:
+
+- With `enforce = "hard"` (default): the kernel OOM-kills the process that pushed it over the limit. The container keeps running but the killed process is gone.
+- With `enforce = "soft"`: the kernel attempts to reclaim memory by swapping and evicting caches before killing anything. The container may slow down significantly under memory pressure but is less likely to have processes killed.
+
+`swap` controls whether the container's processes can use swap space:
+
+- `"true"`: the container inherits the host's swap configuration (processes can swap to disk)
+- `"false"`: swap is disabled for the container; when memory runs out, the OOM killer fires immediately with no swap buffer
+- A size like `"1GiB"`: sets an explicit swap limit, additive to `limit` (total virtual memory = limit + swap size)
+
+Disabling swap (`"false"`) is useful for latency-sensitive workloads where you'd rather a process be killed than allow it to degrade performance by swapping.
+
+### Disk I/O Limits
+
+`read` and `write` throttle I/O throughput. Values like `"10MiB/s"` set a bytes-per-second ceiling; `"1000iops"` sets an operations-per-second ceiling. These are enforced by Linux cgroup blkio and apply to block device I/O (not tmpfs, which is memory-backed).
+
+`tmpfs_size` controls whether `/tmp` inside the container is RAM-backed. An empty value (default) uses the container's root filesystem — effectively unlimited, backed by the Incus storage pool. A size like `"4GiB"` creates a RAM-backed tmpfs of that size. Large build operations can fill a RAM-backed `/tmp` and cause tool freezes; see [Troubleshooting - Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task).
+
+### Runtime Limits
+
+`max_duration` stops the container after the specified time has elapsed since session start. Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately.
+
+`max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. `0` means unlimited.
+
 ## Profile-Specific Limits
 
 Define limits per profile (each profile is a directory under `profiles/` with its own `config.toml`):

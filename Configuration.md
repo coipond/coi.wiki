@@ -80,7 +80,7 @@ Any section from the full config is valid in a project config:
 | Section | Example use case |
 |---------|-----------------|
 | `[container]` | Image, persistence, alias, storage pool |
-| `[defaults]` | Model, environment variables, `forward_env` |
+| `[defaults]` | Model, environment variables, `forward_env` (main config only — in profiles, `forward_env` is a top-level key, not under `[defaults]`) |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
 | `[tool]` | Default AI tool, permission mode, context file |
 | `[network]` | Network isolation mode and allowed domains |
