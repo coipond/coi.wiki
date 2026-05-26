@@ -212,7 +212,7 @@ See `internal/tool/tool.go` and `internal/tool/opencode.go` for complete example
 
 ## Sandbox Context File
 
-COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, describing the sandbox environment to AI tools. This includes:
+COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, describing the sandbox environment to AI tools. This is part of COI's isolation model — tools receive accurate information about what they can and cannot do without needing host configuration. See [Architecture and Security Model](Architecture-and-Security-Model) for how this fits into the broader security design. This includes:
 
 - Workspace path and home directory
 - OS and architecture
@@ -264,3 +264,4 @@ The tool abstraction layer makes it easy to add support for new AI coding assist
 - [Configuration](Configuration) - Tool-specific configuration options
 - [Profiles](Profiles) - Per-profile tool selection
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How tools run inside containers
+- [Architecture and Security Model](Architecture-and-Security-Model) - How sandbox context injection fits into the security model

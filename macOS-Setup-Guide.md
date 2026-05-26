@@ -97,11 +97,14 @@ COI will validate your setup and provide clear error messages if anything is mis
 
 ## Setup Instructions
 
+> **Note: Ubuntu Template Assumed**
+> The commands below use `apt` and assume the default Colima/Lima Ubuntu template. If you started Colima with a different distro (e.g., `colima start --image debian`), substitute your distro's package manager. The Ubuntu template is recommended for COI — it is the most tested and matches the base image COI builds on.
+
 ```bash
 # Install Colima (example)
 brew install colima
 
-# Start Colima VM with sufficient resources
+# Start Colima with the Ubuntu template (default) and sufficient resources
 colima start --cpu 4 --memory 8 --disk 50
 
 # SSH into the VM
