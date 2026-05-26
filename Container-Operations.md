@@ -69,6 +69,39 @@ coi info <container-name>
 coi version
 ```
 
+
+## Running Sessions Non-Interactively (`coi run`)
+
+`coi run` starts a COI session container like `coi shell`, but is designed for non-interactive use — CI pipelines, scripts, and automated workflows where there is no TTY.
+
+```bash
+# Run a command non-interactively inside a COI container
+coi run -- <command> [args...]
+
+# Examples
+coi run -- npm test
+coi run -- pytest tests/
+coi run -- bash -c "pip install -r requirements.txt && python validate.py"
+```
+
+Key differences from `coi shell`:
+
+- **No interactive prompt** - If the required image does not exist, the error is returned immediately rather than prompting to build
+- **No tmux** - The command runs directly without a tmux session wrapper
+- **Suitable for piped input** - Works correctly when stdin is not a terminal
+- **Same isolation** - Uses the same container isolation, credential protection, and network modes as `coi shell`
+
+All session flags are supported:
+
+```bash
+coi run --profile rust-dev -- cargo test
+coi run --persistent -- npm install         # keep container for reuse
+coi run --image coi-custom -- ./build.sh
+```
+
+> **Note: Build the Image First**
+> `coi run` does not prompt to build a missing image. Run `coi build` before using `coi run` in CI environments.
+
 ## Advanced Container Operations
 
 Low-level container commands for advanced use cases and automation.

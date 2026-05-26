@@ -1,6 +1,13 @@
 # Snapshot Management
 
-Create container snapshots for checkpointing, rollback, and branching workflows.
+Snapshots capture the complete state of a container at a point in time. Use them to checkpoint before a risky operation, roll back to a known-good state, or branch into experimental work from the same starting point.
+
+**Stateless snapshots** (default) capture the filesystem — installed packages, configuration changes, and any state written to the container's disk. They are fast and sufficient for most use cases.
+
+**Stateful snapshots** (`--stateful`) additionally capture process memory, allowing you to restore a running session exactly mid-execution. Stateful snapshots are slower to create and require the container to be running at snapshot time; stateless snapshots can be taken from a stopped or running container.
+
+> **Note: Restore Requires a Stopped Container**
+> Before restoring any snapshot, stop the container with `coi container stop <name>`. Restoring into a running container is not supported.
 
 ## Commands
 
@@ -96,6 +103,19 @@ When you don't specify a container, COI resolves it in this order:
 - **Rollback** - Restore to previous working state
 - **Branching experiments** - Try different approaches from same starting point
 - **Backup** - Preserve container state before major changes
+
+
+## Best Practices
+
+1. **Snapshot before risky operations** - Create a checkpoint before applying large refactors, running migrations, or letting the AI make sweeping changes across many files
+
+2. **Prefer stateless unless you need exact process state** - Stateless snapshots are significantly faster and smaller; use `--stateful` only when you need to resume a specific mid-execution process state
+
+3. **Use descriptive names** - Auto-named snapshots (`snap-20260526-143022`) are hard to distinguish; prefer names like `before-db-migration` or `clean-deps`
+
+4. **Clean up regularly** - Snapshots consume Incus storage pool space. Use `coi snapshot delete --all` or `coi image cleanup` to prevent accumulation
+
+5. **Snapshots are not a substitute for git** - Snapshots capture container state, not just workspace files. For code changes, commit to git; use snapshots for environment state (installed tools, build caches)
 
 ---
 

@@ -115,6 +115,67 @@ NODE_ENV = "development"
 - `coi kill --all --force` → force stop all without confirmation
 - `coi unfreeze` → unfreeze a paused container (e.g., after security monitor auto-pause)
 
+
+## Slot System
+
+A **slot** is a numbered container instance tied to the same workspace. Slots let you run multiple independent AI sessions against the same project directory in parallel, each with its own isolated home directory, installed packages, and conversation history.
+
+### Container Naming
+
+COI derives a short hash from your workspace path and uses it in the container name:
+
+```
+coi-abc12345-1    # first slot
+coi-abc12345-2    # second slot
+coi-abc12345-3    # third slot
+```
+
+The hash is stable — the same workspace always gets the same prefix.
+
+### Slot Allocation
+
+Slots are allocated automatically when you run `coi shell`:
+
+- If no container exists for this workspace, slot 1 is created
+- If slot 1 is already running, slot 2 is created
+- If slots 1 and 2 are running, slot 3 is created
+
+You never specify a slot number manually. Each `coi shell` in a new terminal picks the next available number.
+
+### What's Isolated Per Slot
+
+Each slot gets its own:
+
+- Home directory (`/home/code`)
+- Installed packages and system state
+- Running processes
+- AI tool conversation history
+
+All slots share the same `/workspace` mount — they read and write the same project files.
+
+### Aliases and Slots
+
+When a container alias is configured, additional slots are named with a numeric suffix:
+
+```bash
+# Config: alias = "myproject"
+coi shell    # → myproject (slot 1)
+coi shell    # → myproject-2 (slot 2)
+coi shell    # → myproject-3 (slot 3)
+
+# Attach by alias
+coi attach myproject      # slot 1
+coi attach myproject-2    # slot 2
+```
+
+### Managing Multiple Slots
+
+```bash
+coi list              # shows all running slots with their names and status
+coi shutdown --all    # gracefully shut down all running slots
+coi kill myproject-2  # force-stop a specific slot by alias
+```
+
 ## Example Workflows
 
 ### Quick Task (Default Mode)

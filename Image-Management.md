@@ -235,6 +235,92 @@ Create a `.mise.toml` in your project root to pin runtime versions per-project. 
 - Image cleanup helps manage disk space
 - Use descriptive names and versions for easy identification
 
+
+## Troubleshooting
+
+### Image Not Found
+
+**Symptom:** `coi shell` or `coi run` fails with "image not found" or prompts to build.
+
+**Cause:** The required image (`coi-default` or a custom image) does not exist in the local Incus image store.
+
+**Fix:**
+
+```bash
+# Build the default image
+coi build
+
+# Build a custom image for a project
+coi build --profile my-profile
+
+# Verify the image now exists
+coi image exists coi-default
+```
+
+If running in a terminal, COI prompts interactively and will build on confirmation. In non-interactive environments (CI, piped scripts), the error is returned immediately.
+
+### Build Fails Mid-Way
+
+**Symptom:** `coi build` starts but fails during package installation or script execution.
+
+**Common causes and fixes:**
+
+- **Network issue during build** - The build runs inside a container with internet access. Check your internet connection and DNS resolution. If using a restrictive firewall, try temporarily switching to open mode.
+- **Full disk or storage pool** - Check available space with `coi health` or `incus storage info default`. Free up space and retry.
+- **Custom build script error** - Run the script manually in a persistent container to debug:
+
+```bash
+coi shell --persistent
+# run your build.sh steps manually and check for errors
+```
+
+### Custom Image Not Applied
+
+**Symptom:** `coi shell` starts but the custom image's tools are not present.
+
+**Cause:** The session used the wrong image. Either the image name in config does not match, or the custom image was not built.
+
+**Fix:**
+
+```bash
+# Verify which image is configured
+coi health
+
+# Verify the custom image exists
+coi image list
+
+# Re-build if needed
+coi build --profile your-profile
+```
+
+### Old Image After COI Update
+
+**Symptom:** After running `coi update`, sessions start with a stale environment (missing new tools, old mise version, etc.).
+
+**Cause:** `coi update` updates the COI binary but does not rebuild the container image. Image changes included in a release require a manual rebuild.
+
+**Fix:**
+
+```bash
+coi update          # update the binary
+coi build --force   # force rebuild the image
+```
+
+Release notes indicate when `coi build --force` is needed after an update.
+
+
+## Best Practices
+
+1. **Rebuild after COI updates that include image changes** - Run `coi build --force` after updates that mention image changes in the release notes. The binary and the image are versioned independently.
+
+2. **Use descriptive image names with versions** - Prefer `myproject-v1.2` over `myproject-latest` so you can roll back if a new image breaks something
+
+3. **Clean up old images regularly** - Use `coi image cleanup myproject- --keep 3` to retain only the last 3 versions and prevent storage pool bloat
+
+4. **Publish from stopped containers** - Publishing a running container captures live process state. For reproducible images, stop the container first: `coi container stop <name>`, then `coi image publish`
+
+5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
+
 ---
 
 ## See Also

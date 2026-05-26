@@ -156,11 +156,54 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 
 **Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks will fail. Fix with: `incus profile unset default security.privileged`
 
+
+## Updating COI
+
+```bash
+# Update to the latest release
+coi update
+
+# Check for updates without installing
+coi update --check
+
+# Skip confirmation prompt
+coi update --force
+```
+
+### How It Works
+
+1. Queries the GitHub releases API for the latest release
+2. Compares the current version against the latest semantic version
+3. Downloads the platform-appropriate binary (e.g., `coi-linux-amd64`)
+4. Verifies the SHA256 checksum against the published `checksums.txt`
+5. Atomically replaces the current binary (temp file + rename)
+
+**Checksum verification** — Downloaded binary is verified against the SHA256 checksum before replacing the current binary.
+
+**Symlink-aware** — If `coi` is a symlink, the symlink is resolved before replacing so existing symlinks continue working.
+
+**Sudo auto-escalation** — When the binary directory is not writable by the current user (e.g., `/usr/local/bin`), COI automatically re-executes with `sudo`.
+
+**Dev build safety** — Development builds (no version tag) print a warning and require `--force` to update.
+
+### After Updating
+
+After a `coi update`, run a health check to verify the environment is still correctly configured:
+
+```bash
+coi health
+```
+
+If the release notes mention image changes, rebuild the container image:
+
+```bash
+coi build --force
+```
+
 ---
 
 ## See Also
 
 - [Troubleshooting](Troubleshooting) - Detailed diagnosis steps for specific issues
-- [Self-Update](Self-Update) - Updating COI when health check reveals an outdated version
 - [Image Management](Image-Management) - Rebuilding images to fix environment issues
 - [Security Monitoring](Security-Monitoring) - Verifying monitoring is active and healthy

@@ -129,6 +129,40 @@ All security events are logged to `~/.coi/audit/<container-name>.jsonl`:
 
 Network events from nftables are logged separately to `~/.coi/audit/<container-name>-nft.jsonl`.
 
+
+### Audit Log Field Reference
+
+Every JSONL event contains these common fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `timestamp` | string | ISO 8601 UTC timestamp of the event |
+| `container` | string | Container name (e.g., `coi-abc123-1`) |
+| `type` | string | Event category: `process`, `filesystem`, or `network` |
+| `threat` | string | Threat identifier (see tables above for values) |
+| `severity` | string | `info`, `warning`, `high`, or `critical` |
+| `action` | string | Response taken: `logged`, `alerted`, `paused`, or `killed` |
+
+Type-specific fields:
+
+| Field | Present when | Description |
+|-------|-------------|-------------|
+| `command` | `type = "process"` | Full command string of the suspicious process |
+| `pid` | `type = "process"` | Process ID |
+| `bytes` | `type = "filesystem"` | Bytes read or written that triggered the threshold |
+| `path` | `type = "filesystem"` | File path involved (when available) |
+| `dest` | `type = "network"` | Destination address and port (e.g., `192.168.1.100:22`) |
+| `proto` | `type = "network"` | Protocol: `tcp` or `udp` |
+
+NFT network events (written to `<container-name>-nft.jsonl`) additionally include:
+
+| Field | Description |
+|-------|-------------|
+| `src` | Source IP:port inside the container |
+| `rule` | The nftables rule that matched |
+| `iif` | Inbound interface |
+| `oif` | Outbound interface |
+
 View audit logs:
 
 ```bash

@@ -371,6 +371,21 @@ limit = "2GiB"
 - Missing build scripts are validated at `--profile` usage time
 - `coi profile info` displays all resolved paths (build scripts, context files) so you can verify they're correct
 
+
+## Best Practices
+
+1. **One profile per distinct workload type, not per project** - Profiles work best as reusable templates: `rust-dev`, `python-ml`, `restricted-research`. Avoid creating a profile for every individual project; use per-project `.coi/config.toml` for project-specific overrides instead.
+
+2. **Use inheritance to avoid duplication** - If you have a `rust-dev` profile and a `rust-dev-nightly` variant, use `inherits = "rust-dev"` and override only what differs. This keeps profiles maintainable when you need to change a shared setting.
+
+3. **Check profiles into the project repo** - Project-level profiles (`.coi/profiles/NAME/`) should be committed to the repo. This makes the development environment reproducible for all contributors without per-machine setup.
+
+4. **Name context files clearly** - `CONTEXT.md` is conventional but `AI_GUIDELINES.md` or `AGENT_CONTEXT.md` are more self-explanatory for contributors who don't know COI. The filename doesn't affect behavior.
+
+5. **Validate profile paths with `coi profile info`** - After creating or editing a profile, run `coi profile info <name>` to verify that build script and context file paths resolve correctly before using the profile in a session.
+
+6. **Pin image versions in team profiles** - If multiple contributors share a profile, use a specific versioned image (`myproject-v1.2`) rather than a mutable name. This prevents "works on my machine" issues when the image is rebuilt.
+
 ---
 
 ## See Also

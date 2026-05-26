@@ -13,6 +13,7 @@ Welcome to the code-on-incus wiki!
 - **[macOS Setup Guide](macOS-Setup-Guide)** - Running COI on macOS with Colima/Lima
 
 ### Configuration and Usage
+- **[Best Practices](Best-Practices)** - Session modes, network selection, team workflows, and storage management
 - **[Configuration](Configuration)** - Config files, hierarchy, per-repo `.coi/config.toml`, full reference, and environment variables
 - **[Profiles](Profiles)** - Self-contained profile directories with build scripts, context files, and full config bundling
 - **[Supported Tools](Supported-Tools)** - Claude Code, opencode, and adding new AI tools
@@ -30,10 +31,10 @@ Welcome to the code-on-incus wiki!
 - **[Network Isolation](Network-Isolation)** - Network security modes and firewalld setup
 
 ### Maintenance
-- **[Self-Update](Self-Update)** - Update COI to the latest release (`coi update`)
+- **[System Health Check](System-Health-Check)** - Diagnose setup issues, verify configuration, and update COI
+- **[Migration Guide](Migration-Guide)** - Breaking changes and upgrade steps between versions
 
 ### Help and Reference
-- **[System Health Check](System-Health-Check)** - Diagnose setup issues and verify configuration
 - **[FAQ](FAQ)** - Frequently Asked Questions about COI
 - **[FAQ: Platform Comparisons](FAQ-Platform-Comparisons)** - How COI differs from Docker, DevContainers, Distrobox, and VMs
 - **[FAQ: Security and Trust](FAQ-Security-and-Trust)** - Credential handling, threat model, and trustworthiness

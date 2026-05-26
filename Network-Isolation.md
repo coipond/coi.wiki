@@ -182,6 +182,21 @@ coi clean --orphans
 coi clean --orphans --dry-run
 ```
 
+
+## Best Practices
+
+1. **Use `restricted` mode by default** - It's the right balance for most work: full internet access for packages and APIs, no access to your internal network. Only switch away from it when you have a specific reason.
+
+2. **Use `allowlist` mode for untrusted codebases** - When working in a repo you didn't write or haven't fully audited, constrain egress to only the services the project legitimately needs (npm, PyPI, GitHub, the project's own API). This limits what a malicious or prompted AI tool can contact.
+
+3. **Keep DNS servers in the allowlist** - `8.8.8.8` and `1.1.1.1` are required for DNS resolution in allowlist mode. Without them, package managers and the AI tool itself will fail to resolve hostnames.
+
+4. **Do not use `allow_local_network_access = true` without understanding the risk** - This disables all RFC1918 blocking. It's appropriate when running services on other machines in your network that the AI needs to reach, but it removes the lateral movement protection.
+
+5. **Combine with security monitoring** - Network isolation is a preventive control; [Security Monitoring](Security-Monitoring) is a detective control. Use both together. Monitoring logs network events even in open mode.
+
+6. **Clean up orphaned rules periodically** - If containers exit abnormally, firewalld rules can accumulate. Run `coi clean --orphans` or add a cron job to keep rules tidy.
+
 ---
 
 ## See Also
