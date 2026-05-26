@@ -258,6 +258,12 @@ Fair question! Here's what makes COI trustworthy:
 
 **Active development** - Regular updates, responsive to issues, community-driven improvements
 
+## Is COI built using AI coding agents?
+
+**Yes — partially.** COI's development process is partially agentic, not fully automated. Human developers remain in the loop for design decisions, code review, and merging, but AI coding agents assist with implementation, refactoring, and other tasks.
+
+One of the more fitting aspects of this workflow: **COI is often built inside COI itself.** Developers use COI containers to run AI coding agents while working on COI, which means the tool is continuously dogfooded during its own development. This helps catch real-world issues early and keeps the developer experience grounded in actual use.
+
 ## Do I need to give COI "full access"?
 
 **COI itself doesn't need "full access" to anything.** Here's what actually happens:
