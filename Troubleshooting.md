@@ -1,18 +1,18 @@
 ## Agent Freezes Completely Mid-Task
 
-**Symptom:** The agent stops producing output entirely — no error, no progress, just silence for minutes at a time. Often happens partway through `npm install`, a `cargo build`, running tests, or any operation that writes a lot of temporary data.
+**Symptom:** The agent stops producing output entirely - no error, no progress, just silence for minutes at a time. Often happens partway through `npm install`, a `cargo build`, running tests, or any operation that writes a lot of temporary data.
 
-**Cause:** `/tmp` inside the container is full. `/tmp` is a **tmpfs** — a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully — they freeze waiting for a write that will never succeed.
+**Cause:** `/tmp` inside the container is full. `/tmp` is a **tmpfs** - a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully - they freeze waiting for a write that will never succeed.
 
 Common sources of large `/tmp` usage:
-- `npm` / `yarn` / `pnpm` — package tarballs and unpack staging
-- `cargo` — incremental compilation artefacts and linker inputs
-- Test runners — coverage reports, snapshots, JUnit XML output
-- `tsc` / Babel — intermediate `.js` files and source maps
-- Docker builds — layer staging and build context tarballs
-- `sort`, `grep`, `awk` on large datasets — write temp files to `/tmp` by default
+- `npm` / `yarn` / `pnpm` - package tarballs and unpack staging
+- `cargo` - incremental compilation artefacts and linker inputs
+- Test runners - coverage reports, snapshots, JUnit XML output
+- `tsc` / Babel - intermediate `.js` files and source maps
+- Docker builds - layer staging and build context tarballs
+- `sort`, `grep`, `awk` on large datasets - write temp files to `/tmp` by default
 
-**Why Linux doesn't auto-clean it:** Ubuntu's `systemd-tmpfiles-clean.timer` runs daily and only removes files older than 10 days. Nothing in a normal session ever ages out. There is no back-pressure mechanism — the kernel does not evict files when space runs low the way it pages out memory.
+**Why Linux doesn't auto-clean it:** Ubuntu's `systemd-tmpfiles-clean.timer` runs daily and only removes files older than 10 days. Nothing in a normal session ever ages out. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory.
 
 **Diagnosis:** From your host while the agent is running:
 
@@ -47,10 +47,10 @@ export TMPDIR=/workspace/.tmp
 mkdir -p "$TMPDIR"
 ```
 
-Note: `/workspace/.tmp` is on your host filesystem, so files persist after the session — add it to `.gitignore` and clean it up periodically.
+Note: `/workspace/.tmp` is on your host filesystem, so files persist after the session - add it to `.gitignore` and clean it up periodically.
 
 **COI's built-in protection (since v0.7.0):**
-- `/tmp` defaults to the container's root virtual disk — no RAM cap, shares the storage pool
+- `/tmp` defaults to the container's root virtual disk - no RAM cap, shares the storage pool
 - `/etc/tmpfiles.d/coi-tmp-cleanup.conf` in the base image removes files not accessed for 1 hour
 - `systemd-tmpfiles-clean.timer` overridden to run every 15 minutes so abandoned artefacts are reclaimed automatically
 - Optional RAM-backed tmpfs available by setting `tmpfs_size = "4GiB"` in `[limits.disk]`
@@ -103,8 +103,8 @@ The in-container approach is self-contained and only affects COI images, leaving
 **Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity.
 
 **Common triggers:**
-- Large file read operations (>50MB) — could be legitimate if analyzing big files
-- Large file write operations (>50MB) — could be legitimate if creating archives
+- Large file read operations (>50MB) - could be legitimate if analyzing big files
+- Large file write operations (>50MB) - could be legitimate if creating archives
 - Suspicious process patterns that match known attack tools
 
 **Diagnosis:**
@@ -153,7 +153,7 @@ file_read_threshold_mb = 200    # Increase from default 50MB
 
 **Common triggers:**
 - Reverse shell patterns detected (bash -i, /dev/tcp, nc with suspicious flags)
-- Metadata endpoint access (169.254.169.254) — cloud credential theft attempt
+- Metadata endpoint access (169.254.169.254) - cloud credential theft attempt
 - Connection to known attack ports (4444, 5555, 31337)
 
 **Diagnosis:**
@@ -178,7 +178,7 @@ Before starting a new session:
 2. Check if the project contains suspicious code
 3. If it was a false positive, report it as an issue
 
-**Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional — the container state may be compromised.
+**Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised.
 
 ---
 
@@ -237,7 +237,7 @@ Look for the Monitoring section to confirm `auto_pause=true` and other security 
 **Fix:** COI now cleans up firewall rules on all termination paths (normal exit, shutdown, kill, security responder auto-kill). To clean up existing stale rules:
 
 ```bash
-# Dry run — see what would be cleaned
+# Dry run - see what would be cleaned
 coi clean --orphans --dry-run
 
 # Clean orphaned rules, zone bindings, and veth interfaces
@@ -272,7 +272,7 @@ If your settings were already lost, restore from backup or recreate them. Going 
 
 **Symptom:** `coi shell`, `coi run`, or `coi build` fails immediately with an error about `security.privileged=true` being detected.
 
-**Cause:** The default Incus profile (or the container config) has `security.privileged=true` set. Privileged containers disable all container isolation — seccomp, AppArmor, and UID mapping are all bypassed. COI refuses to run in this configuration because it defeats the entire security model.
+**Cause:** The default Incus profile (or the container config) has `security.privileged=true` set. Privileged containers disable all container isolation - seccomp, AppArmor, and UID mapping are all bypassed. COI refuses to run in this configuration because it defeats the entire security model.
 
 **Fix:**
 
@@ -282,7 +282,7 @@ incus profile unset default security.privileged
 
 # Verify it's gone
 incus profile get default security.privileged
-# Should return empty or error (meaning it's unset — which is the safe default)
+# Should return empty or error (meaning it's unset - which is the safe default)
 ```
 
 **Verification:**
@@ -291,7 +291,7 @@ incus profile get default security.privileged
 coi health
 # Should show:
 #   [OK]   Privileged check  : Default profile uses unprivileged containers
-#   [OK]   Security posture  : Full isolation — unprivileged containers with seccomp and AppArmor
+#   [OK]   Security posture  : Full isolation - unprivileged containers with seccomp and AppArmor
 ```
 
 **Note:** Incus containers are unprivileged by default. This setting is only present if someone explicitly set it. If you need privileged containers for other (non-COI) workloads, use a separate Incus profile rather than changing the default.
@@ -302,12 +302,12 @@ coi health
 
 **Symptom:** `coi shell`, `coi run`, or `coi build` prints a warning on stderr about the host kernel being below 5.15.
 
-**Cause:** Kernels older than 5.15 may lack security features (user namespaces, seccomp improvements, cgroup v2) that Incus relies on for safe container isolation. COI warns but does not block — containers will still start.
+**Cause:** Kernels older than 5.15 may lack security features (user namespaces, seccomp improvements, cgroup v2) that Incus relies on for safe container isolation. COI warns but does not block - containers will still start.
 
 **What to do:**
 - If your system is running a recent distribution (Ubuntu 22.04+, Fedora 36+, Debian 12+), you likely already have kernel >= 5.15
 - If you see this warning, consider upgrading your kernel or distribution
-- The warning is informational — COI will continue to work, but isolation may be weaker on very old kernels
+- The warning is informational - COI will continue to work, but isolation may be weaker on very old kernels
 
 **Verification:**
 
@@ -324,4 +324,4 @@ coi health
 
 ## Still Stuck?
 
-If none of the above solved your problem, [join us on Slack](https://slack.karafka.io) — the community is happy to help.
+If none of the above solved your problem, [join us on Slack](https://slack.karafka.io) - the community is happy to help.

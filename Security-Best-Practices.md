@@ -152,10 +152,10 @@ Containers set `git config --global user.useConfigOnly true` during setup, which
 
 The sandbox context file (`~/SANDBOX_CONTEXT.md`) guides AI tools through a priority-ordered identity discovery sequence:
 
-1. **SSH agent** — parse the username from the SSH greeting, look up via platform API
-2. **GitHub CLI** — `gh api user` for name/email
-3. **Git log** — reuse the most recent commit's author
-4. **Ask the user** — if none of the above works
+1. **SSH agent** - parse the username from the SSH greeting, look up via platform API
+2. **GitHub CLI** - `gh api user` for name/email
+3. **Git log** - reuse the most recent commit's author
+4. **Ask the user** - if none of the above works
 
 This ensures commits always carry the real developer's identity, not a fabricated one.
 
@@ -177,14 +177,14 @@ By default, COI bypasses all tool permission prompts so sessions run autonomousl
 permission_mode = "interactive"
 ```
 
-This affects both Claude Code and opencode — see the [Supported Tools](Supported-Tools#permission-mode) page for details on how each tool behaves in interactive mode.
+This affects both Claude Code and opencode - see the [Supported Tools](Supported-Tools#permission-mode) page for details on how each tool behaves in interactive mode.
 
 ## SSH Agent and Environment Variable Forwarding
 
 COI provides opt-in mechanisms to selectively share host resources with containers:
 
-- **SSH agent forwarding** (`[ssh] forward_agent = true`) — Bridges the host's SSH agent socket into the container. The container can use your SSH keys for git operations without the keys themselves being copied. Disabled by default.
-- **Environment variable forwarding** (`forward_env` in config) — Forwards specific host env vars by name. Values are read at session start and never stored in config.
+- **SSH agent forwarding** (`[ssh] forward_agent = true`) - Bridges the host's SSH agent socket into the container. The container can use your SSH keys for git operations without the keys themselves being copied. Disabled by default.
+- **Environment variable forwarding** (`forward_env` in config) - Forwards specific host env vars by name. Values are read at session start and never stored in config.
 
 **Security considerations:**
 - Only enable SSH agent forwarding when you need git-over-SSH inside the container
@@ -222,7 +222,7 @@ See the [Security Monitoring](Security-Monitoring) page for full details.
 COI's defense-in-depth approach:
 
 1. **Container isolation**: AI runs in an isolated Incus container
-2. **Privileged container guard**: COI refuses to start when `security.privileged=true` is detected — this setting silently defeats all container isolation (seccomp, AppArmor, UID mapping)
+2. **Privileged container guard**: COI refuses to start when `security.privileged=true` is detected - this setting silently defeats all container isolation (seccomp, AppArmor, UID mapping)
 3. **Security posture verification**: `coi health` checks that seccomp and AppArmor are active and warns on custom overrides (`raw.seccomp`, `raw.apparmor`)
 4. **Kernel version enforcement**: Warns on host kernels below 5.15 that may lack security features for safe container isolation
 5. **Path protection**: Security-sensitive paths mounted read-only

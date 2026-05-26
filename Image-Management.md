@@ -162,11 +162,11 @@ coi image cleanup myproject- --keep 3
 By default, Incus compresses images with gzip when publishing. Use `--compression` to control the algorithm:
 
 ```bash
-# Skip compression entirely (fastest, larger images — good for iteration)
+# Skip compression entirely (fastest, larger images - good for iteration)
 coi build --compression none
 coi image publish my-container my-image --compression none
 
-# Use xz for high compression ratio (slowest, smallest images — good for distribution)
+# Use xz for high compression ratio (slowest, smallest images - good for distribution)
 coi build --compression xz
 ```
 
@@ -200,11 +200,11 @@ Answering `y` triggers the build inline and continues into the session. Answerin
 
 **Script vs commands:** If both `script` and `commands` are set, `script` takes precedence. Script paths are resolved relative to the config file location.
 
-See also [Profiles — Build Scripts](Profiles#build-scripts) for per-profile build configuration.
+See also [Profiles - Build Scripts](Profiles#build-scripts) for per-profile build configuration.
 
 ## Pre-installed Runtime Manager (mise)
 
-The base `coi-default` image includes **[mise](https://mise.jdx.dev)** — a polyglot runtime manager for installing and managing language runtimes. The following are pre-installed:
+The base `coi-default` image includes **[mise](https://mise.jdx.dev)** - a polyglot runtime manager for installing and managing language runtimes. The following are pre-installed:
 
 | Tool | Notes |
 |------|-------|

@@ -10,7 +10,7 @@ incus exec <container-name> -- df -h /tmp
 If it shows 100% used, either the storage pool itself is full (check `incus storage info default`) or you have opted into a RAM-backed tmpfs. To switch to the unlimited disk-backed default, remove or clear the setting:
 ```toml
 [limits.disk]
-tmpfs_size = ""   # default — use container root disk, no size cap
+tmpfs_size = ""   # default - use container root disk, no size cap
 ```
 Or opt into a RAM-backed cap if you prefer speed over capacity:
 ```toml
@@ -22,7 +22,7 @@ See [Troubleshooting → Agent Freezes Completely Mid-Task](Troubleshooting#agen
 
 ## Why do I see many orphaned firewalld zone bindings?
 
-If `coi clean --orphans` reports dozens of orphaned firewalld zone bindings (stale veth entries), this is almost always caused by **Docker running on the host** — not by COI itself.
+If `coi clean --orphans` reports dozens of orphaned firewalld zone bindings (stale veth entries), this is almost always caused by **Docker running on the host** - not by COI itself.
 
 **What happens:** Every time Docker creates or destroys a container on the host, it creates a veth pair. Firewalld auto-assigns each new veth to its default zone. When the Docker container stops, the veth interface is removed but firewalld keeps the stale zone entry in its nft rules. Over time, these accumulate.
 
@@ -44,7 +44,7 @@ These orphaned entries are harmless (they reference interfaces that no longer ex
 
 ## Why not just use Docker with a volume?
 
-A Docker container with a volume mount gives you filesystem isolation — but that's only one layer of defense, and not the most important one for AI agents.
+A Docker container with a volume mount gives you filesystem isolation - but that's only one layer of defense, and not the most important one for AI agents.
 
 | Capability | Docker + Volume | COI |
 |------------|----------------|-----|
@@ -62,7 +62,7 @@ A Docker container with a volume mount gives you filesystem isolation — but th
 | **File permission handling** | Manual UID mapping | Automatic UID shifting |
 | **Docker-in-Docker** | Requires `--privileged` | Works unprivileged (systemd + nesting) |
 
-Docker gives you a box. COI gives you a box with [security monitoring](Security-Monitoring) — real-time kernel-level threat detection, automated response, and forensic audit logging.
+Docker gives you a box. COI gives you a box with [security monitoring](Security-Monitoring) - real-time kernel-level threat detection, automated response, and forensic audit logging.
 
 Additionally, Docker application containers run a single process without an init system. COI uses Incus system containers with full systemd, which means Docker, systemd services, and other system-level tools work natively inside the container without privileged mode.
 
@@ -73,7 +73,7 @@ Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on
 - **System containers, not microVMs** - One clean isolation layer vs. containers-in-VMs complexity
 - **Linux-first design** - Built for Linux from day one, not as an afterthought
 
-Beyond architectural differences, COI includes a [security monitoring](Security-Monitoring) layer that Docker Sandboxes lack entirely. COI monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and uses kernel-level nftables rules to detect and block suspicious network connections (C2 ports, cloud metadata endpoints, private network access). Threats trigger automated responses — HIGH severity events pause the container, CRITICAL events kill it — with all events logged to JSONL audit files for forensic review.
+Beyond architectural differences, COI includes a [security monitoring](Security-Monitoring) layer that Docker Sandboxes lack entirely. COI monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and uses kernel-level nftables rules to detect and block suspicious network connections (C2 ports, cloud metadata endpoints, private network access). Threats trigger automated responses - HIGH severity events pause the container, CRITICAL events kill it - with all events logged to JSONL audit files for forensic review.
 
 ## How is COI different from DevContainers?
 
@@ -87,7 +87,7 @@ Beyond architectural differences, COI includes a [security monitoring](Security-
 - **DevContainers** - Application containers (Docker) without init systems
 - **COI** - System containers (Incus) with full systemd, can run Docker inside
 
-COI also includes [security monitoring](Security-Monitoring) that doesn't exist in the DevContainers ecosystem. Real-time process, filesystem, and kernel-level network monitoring detect threats like reverse shells, data exfiltration, and C2 connections — with automated container pause/kill responses based on threat severity.
+COI also includes [security monitoring](Security-Monitoring) that doesn't exist in the DevContainers ecosystem. Real-time process, filesystem, and kernel-level network monitoring detect threats like reverse shells, data exfiltration, and C2 connections - with automated container pause/kill responses based on threat severity.
 
 ## How is COI different from Distrobox?
 
@@ -102,7 +102,7 @@ COI also includes [security monitoring](Security-Monitoring) that doesn't exist 
 | **Security monitoring** | None | Real-time threat detection |
 | **Purpose** | Run apps from other distros | Secure AI agent isolation |
 
-Running an AI agent in Distrobox is essentially the same as running it directly on your host — it can access your SSH keys, read your `.env` files, reach your local network, and modify git hooks. COI isolates all of these by default and adds [security monitoring](Security-Monitoring) to detect malicious behavior in real time.
+Running an AI agent in Distrobox is essentially the same as running it directly on your host - it can access your SSH keys, read your `.env` files, reach your local network, and modify git hooks. COI isolates all of these by default and adds [security monitoring](Security-Monitoring) to detect malicious behavior in real time.
 
 ## Can I run COI on Windows?
 
@@ -115,7 +115,7 @@ Note: Windows support via WSL2 is experimental and not officially tested. Linux 
 
 ## Why does COI use Colima on macOS? Can I use Incus directly?
 
-Incus requires a Linux kernel — LXC (Linux Containers) is a Linux kernel feature. On macOS, a Linux VM is needed to run Incus.
+Incus requires a Linux kernel - LXC (Linux Containers) is a Linux kernel feature. On macOS, a Linux VM is needed to run Incus.
 
 - **On Linux**: COI uses Incus directly. No Colima, no VM layer.
 - **On macOS**: [Colima](https://github.com/abiosoft/colima) (or [Lima](https://github.com/lima-vm/lima)) provides a lightweight Linux VM where Incus runs. COI manages the VM transparently.
@@ -124,7 +124,7 @@ If you're on Linux, there's no Colima involved. See the [macOS Setup Guide](macO
 
 ## Can I use Lima/limactl or a plain VM instead of COI?
 
-You can run AI tools inside any Linux VM, but a plain VM provides only **isolation** — no security monitoring, no credential protection, no session management.
+You can run AI tools inside any Linux VM, but a plain VM provides only **isolation** - no security monitoring, no credential protection, no session management.
 
 | Capability | Plain VM (Lima/etc.) | COI |
 |------------|---------------------|-----|
@@ -139,7 +139,7 @@ You can run AI tools inside any Linux VM, but a plain VM provides only **isolati
 | **Startup time** | 30-60 seconds | 1-2 seconds |
 | **Resource overhead** | Full VM (kernel + OS) | Container (shared kernel) |
 
-COI's value is not just isolation — it's the [security monitoring](Security-Monitoring) layer that detects and responds to threats in real time. A VM is a locked room; COI is a locked room with security cameras, motion sensors, and an automated response system.
+COI's value is not just isolation - it's the [security monitoring](Security-Monitoring) layer that detects and responds to threats in real time. A VM is a locked room; COI is a locked room with security cameras, motion sensors, and an automated response system.
 
 ## Does COI prevent prompt injection attacks?
 
@@ -210,7 +210,7 @@ The complexity is hidden. You get security and isolation with the same simple wo
 
 **Yes.** COI automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. Docker and Docker Compose work out of the box without any additional configuration.
 
-Docker commands also work without `sudo` — the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership.
+Docker commands also work without `sudo` - the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership.
 
 If Docker commands fail, verify that:
 1. Your COI image was built with the latest `coi build`
@@ -220,7 +220,7 @@ If Docker commands fail, verify that:
 
 Use `[[mounts.default]]` in your config to mount host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** (e.g., mount `~/.claude/skills`, not `~/.claude`).
 
-See the **[Configuration — Mounting Additional Files](Configuration#mounting-additional-files)** section for full examples, common patterns (Claude skills/commands/plugins, opencode agents), and security guidance.
+See the **[Configuration - Mounting Additional Files](Configuration#mounting-additional-files)** section for full examples, common patterns (Claude skills/commands/plugins, opencode agents), and security guidance.
 
 ## What is Incus? (Is it the same as tmux?)
 
@@ -260,7 +260,7 @@ Fair question! Here's what makes COI trustworthy:
 
 ## Is COI built using AI coding agents?
 
-**Yes — partially.** COI's development process is partially agentic, not fully automated. Human developers remain in the loop for design decisions, code review, and merging, but AI coding agents assist with implementation, refactoring, and other tasks.
+**Yes - partially.** COI's development process is partially agentic, not fully automated. Human developers remain in the loop for design decisions, code review, and merging, but AI coding agents assist with implementation, refactoring, and other tasks.
 
 One of the more fitting aspects of this workflow: **COI is often built inside COI itself.** Developers use COI containers to run AI coding agents while working on COI, which means the tool is continuously dogfooded during its own development. This helps catch real-world issues early and keeps the developer experience grounded in actual use.
 
@@ -293,17 +293,17 @@ AI coding agents are most effective when they can:
 - Use your project's Docker Compose setup
 - Work with low latency and no network dependency
 
-Running in the cloud adds latency, requires syncing files, and complicates access to local development services. COI's approach is: **run locally but contained** — you get the convenience of local execution with the safety of isolation and [security monitoring](Security-Monitoring).
+Running in the cloud adds latency, requires syncing files, and complicates access to local development services. COI's approach is: **run locally but contained** - you get the convenience of local execution with the safety of isolation and [security monitoring](Security-Monitoring).
 
 ## Can I use COI with local/self-hosted AI models?
 
 COI supports multiple AI coding tools through its extensible tool interface. Currently supported:
 
-- **Claude Code** (default) — Anthropic's CLI agent
-- **opencode** — open-source AI coding agent
+- **Claude Code** (default) - Anthropic's CLI agent
+- **opencode** - open-source AI coding agent
 
 Coming soon:
-- **Aider** — AI pair programming tool
+- **Aider** - AI pair programming tool
 - **Cursor** (CLI mode)
 
 See [Supported Tools](Supported-Tools) for the full list and configuration details.

@@ -6,7 +6,7 @@ COI uses TOML configuration files. The primary user config lives at:
 ~/.coi/config.toml
 ```
 
-Create this file manually — no generator command is needed. See the [Full Config Reference](#full-config-reference) below for a complete example you can copy and trim down.
+Create this file manually - no generator command is needed. See the [Full Config Reference](#full-config-reference) below for a complete example you can copy and trim down.
 
 ## Configuration Hierarchy
 
@@ -28,7 +28,7 @@ Each layer only overrides the fields it explicitly sets. Unset fields inherit fr
 Place a `.coi/config.toml` file in any repository root to auto-configure COI for that project. When you run `coi shell` from that directory, the project config is automatically loaded.
 
 **Key points:**
-- Only the fields you set are overridden — everything else inherits from your user and system defaults
+- Only the fields you set are overridden - everything else inherits from your user and system defaults
 - The file uses the same TOML format and sections as the user config
 - The `.coi/` directory can also contain build scripts, profile directories, and other project assets
 - Useful for teams: commit `.coi/` to the repo so every developer gets the same container image, environment, and resource limits without touching their personal config
@@ -38,7 +38,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure COI for
 ### Example `.coi/config.toml`
 
 ```toml
-# my-project/.coi/config.toml — project-specific overrides
+# my-project/.coi/config.toml - project-specific overrides
 
 [container]
 image = "coi-rust"
@@ -69,7 +69,7 @@ limit = "4GiB"
 max_duration = "4h"
 ```
 
-With this file in your repo root and a user config that sets `code_uid = 1000` and `group = "incus-admin"`, those user settings still apply — only `image`, `persistent`, `forward_env`, `environment`, and `limits` are overridden by the project config.
+With this file in your repo root and a user config that sets `code_uid = 1000` and `group = "incus-admin"`, those user settings still apply - only `image`, `persistent`, `forward_env`, `environment`, and `limits` are overridden by the project config.
 
 ### What you can set in `.coi/config.toml`
 
@@ -106,7 +106,7 @@ storage_pool = ""              # empty = Incus default pool
 [defaults]
 model = "claude-sonnet-4-5"
 # Forward host environment variables into the container by name
-# Values are read from the host at session start — never stored in config
+# Values are read from the host at session start - never stored in config
 # forward_env = ["ANTHROPIC_API_KEY", "GITHUB_TOKEN"]
 # Static environment variables set inside the container
 # [defaults.environment]
@@ -278,14 +278,14 @@ coi shell --tool opencode  # Select AI tool
 
 COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
 
-See the **[Supported Tools — Sandbox Context File](Supported-Tools#sandbox-context-file)** wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom context file.
+See the **[Supported Tools - Sandbox Context File](Supported-Tools#sandbox-context-file)** wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom context file.
 
 ## Mounting Additional Files
 
-Use `[[mounts.default]]` to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** — mounting the entire config directory (e.g., `~/.config/opencode` or `~/.claude`) will conflict with COI's own config setup and can wipe your config files.
+Use `[[mounts.default]]` to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** - mounting the entire config directory (e.g., `~/.config/opencode` or `~/.claude`) will conflict with COI's own config setup and can wipe your config files.
 
 ```toml
-# Mount specific subdirectories — NOT the parent config dir
+# Mount specific subdirectories - NOT the parent config dir
 [[mounts.default]]
 host = "~/.config/opencode/agents"
 container = "/home/code/.config/opencode/agents"
@@ -323,7 +323,7 @@ readonly = true
 | opencode global AGENTS.md | `~/.config/opencode/AGENTS.md` | `/home/code/.config/opencode/AGENTS.md` |
 | Shared coding standards | `~/my-standards` | `/home/code/standards` |
 
-**Do not mount** the entire `~/.config/opencode` or `~/.claude` directory — COI manages those automatically and mounting over them will cause config files to be wiped on both host and container.
+**Do not mount** the entire `~/.config/opencode` or `~/.claude` directory - COI manages those automatically and mounting over them will cause config files to be wiped on both host and container.
 
 ## Profiles
 

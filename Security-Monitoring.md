@@ -234,17 +234,17 @@ MONITORING:
 
 ## Best Practices
 
-1. **Always enable monitoring for untrusted projects** — Set `[monitoring] enabled = true` in config when working with unfamiliar codebases
+1. **Always enable monitoring for untrusted projects** - Set `[monitoring] enabled = true` in config when working with unfamiliar codebases
 
-2. **Review audit logs after sessions** — Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
+2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
-3. **Configure appropriate thresholds** — Adjust `file_read_threshold_mb` based on your project's normal behavior (large codebases may need higher thresholds)
+3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` based on your project's normal behavior (large codebases may need higher thresholds)
 
-4. **Use network isolation together** — Combine monitoring with [Network Isolation](Network-Isolation) for defense-in-depth
+4. **Use network isolation together** - Combine monitoring with [Network Isolation](Network-Isolation) for defense-in-depth
 
-5. **Don't disable auto_pause without good reason** — It's your last line of defense against active threats
+5. **Don't disable auto_pause without good reason** - It's your last line of defense against active threats
 
-6. **Investigate before unfreezing** — When a container is paused, check `~/.coi/audit/<container-name>.jsonl` before using `coi unfreeze`
+6. **Investigate before unfreezing** - When a container is paused, check `~/.coi/audit/<container-name>.jsonl` before using `coi unfreeze`
 
 ## Example: Detecting Data Exfiltration
 
@@ -268,11 +268,11 @@ Both patterns are detected and can automatically pause the container before the 
 
 ## Limitations
 
-- **Process monitoring requires cgroups v2** — Most modern Linux distributions use cgroupsv2 by default
-- **nftables monitoring requires root (via sudo)** — Passwordless sudo is configured for specific nft commands only
-- **macOS/Colima** — nftables monitoring is not available; process monitoring works via limactl wrapper
-- **Disk space monitoring** — Requires /tmp to be a separate filesystem (tmpfs) to detect usage percentage
-- **NFT monitoring errors route through OnError callback** — Errors are not printed to stdout/stderr to avoid corrupting the TUI; check audit logs instead
+- **Process monitoring requires cgroups v2** - Most modern Linux distributions use cgroupsv2 by default
+- **nftables monitoring requires root (via sudo)** - Passwordless sudo is configured for specific nft commands only
+- **macOS/Colima** - nftables monitoring is not available; process monitoring works via limactl wrapper
+- **Disk space monitoring** - Requires /tmp to be a separate filesystem (tmpfs) to detect usage percentage
+- **NFT monitoring errors route through OnError callback** - Errors are not printed to stdout/stderr to avoid corrupting the TUI; check audit logs instead
 
 ## Troubleshooting
 

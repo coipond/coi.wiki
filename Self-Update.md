@@ -25,10 +25,10 @@ coi update --force
 
 ## Features
 
-- **Checksum verification** — Downloaded binary is verified against the SHA256 checksum from the release's `checksums.txt` before replacing the current binary
-- **Symlink-aware** — If `coi` is a symlink (e.g., `claude-on-incus` → `coi`), the symlink is resolved before replacing so existing symlinks continue working
-- **Sudo auto-escalation** — When the binary directory is not writable by the current user (e.g., `/usr/local/bin`), COI automatically re-executes with `sudo`
-- **Dev build safety** — Development builds (no version tag) print a warning and require `--force` to update
+- **Checksum verification** - Downloaded binary is verified against the SHA256 checksum from the release's `checksums.txt` before replacing the current binary
+- **Symlink-aware** - If `coi` is a symlink (e.g., `claude-on-incus` → `coi`), the symlink is resolved before replacing so existing symlinks continue working
+- **Sudo auto-escalation** - When the binary directory is not writable by the current user (e.g., `/usr/local/bin`), COI automatically re-executes with `sudo`
+- **Dev build safety** - Development builds (no version tag) print a warning and require `--force` to update
 
 ## Examples
 
@@ -60,4 +60,4 @@ Already up to date.
 
 - The update downloads from the [GitHub releases page](https://github.com/mensfeld/code-on-incus/releases)
 - Only stable releases are considered (pre-releases are skipped)
-- The update does not modify your configuration files or container images — run `coi build --force` after updating if the release includes image changes
+- The update does not modify your configuration files or container images - run `coi build --force` after updating if the release includes image changes

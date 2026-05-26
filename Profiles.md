@@ -28,7 +28,7 @@ Profiles from all discovered locations are merged into a single namespace. If th
 
 ## Profile Config Reference
 
-A profile `config.toml` uses the same sections as the main config. All fields are optional — only set what you want to override.
+A profile `config.toml` uses the same sections as the main config. All fields are optional - only set what you want to override.
 
 ```toml
 # .coi/profiles/rust-dev/config.toml
@@ -128,7 +128,7 @@ The built-in `default` profile can be used as a parent via `inherits = "default"
 
 ## Context Files
 
-Profiles can include a context file — a markdown file with AI-agent-specific instructions that gets automatically appended to the sandbox context when the profile is used.
+Profiles can include a context file - a markdown file with AI-agent-specific instructions that gets automatically appended to the sandbox context when the profile is used.
 
 ```toml
 # .coi/profiles/python-ml/config.toml
@@ -150,11 +150,11 @@ context = "CONTEXT.md"
 When `coi shell --profile python-ml` is used:
 
 1. The context file path is resolved relative to the profile directory (absolute and `~` paths also work)
-2. The file is validated — if it doesn't exist, the session fails with a clear error
+2. The file is validated - if it doesn't exist, the session fails with a clear error
 3. The content is appended to `~/SANDBOX_CONTEXT.md` under a `# User-Provided Profile Context` heading
 4. The content is also appended to tool-native auto-context files (e.g., `~/.claude/CLAUDE.md` for Claude Code)
 
-This means the AI agent automatically receives your profile-specific instructions on top of the standard sandbox environment info — no manual setup needed.
+This means the AI agent automatically receives your profile-specific instructions on top of the standard sandbox environment info - no manual setup needed.
 
 ### Naming
 
@@ -273,11 +273,11 @@ coi profile create limited --persistent --project
 
 Flags:
 
-- `--image <alias>` — set the profile's image
-- `--inherits <parent>` — set a parent profile to inherit from
-- `--persistent` — set `persistent = true`
-- `--user` — force creation in `~/.coi/profiles/`
-- `--project` — force creation in `./.coi/profiles/`
+- `--image <alias>` - set the profile's image
+- `--inherits <parent>` - set a parent profile to inherit from
+- `--persistent` - set `persistent = true`
+- `--user` - force creation in `~/.coi/profiles/`
+- `--project` - force creation in `./.coi/profiles/`
 
 Without `--user`/`--project`, the location auto-detects: project `.coi/` if it exists, otherwise `~/.coi/`.
 
@@ -288,7 +288,7 @@ coi profile edit rust-dev
 EDITOR=nano coi profile edit rust-dev
 ```
 
-Opens the profile's `config.toml` in `$VISUAL`, `$EDITOR`, or `vi`. After the editor exits, the file is re-parsed and validated — warnings are printed on invalid TOML but the file is not deleted.
+Opens the profile's `config.toml` in `$VISUAL`, `$EDITOR`, or `vi`. After the editor exits, the file is re-parsed and validated - warnings are printed on invalid TOML but the file is not deleted.
 
 ### Delete a Profile
 
@@ -365,6 +365,6 @@ limit = "2GiB"
 
 - Profile directories without a `config.toml` are silently skipped
 - Invalid TOML in a profile `config.toml` causes a fatal error at config load time
-- Missing context files are validated at `--profile` usage time (not at config load) — this allows profiles to be loaded from all sources without requiring every referenced file to exist
+- Missing context files are validated at `--profile` usage time (not at config load) - this allows profiles to be loaded from all sources without requiring every referenced file to exist
 - Missing build scripts are validated at `--profile` usage time
 - `coi profile info` displays all resolved paths (build scripts, context files) so you can verify they're correct

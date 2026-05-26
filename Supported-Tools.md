@@ -138,7 +138,7 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 | Mode | Claude Code | opencode |
 |------|-------------|----------|
 | `bypass` (default) | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | `"permission": {"*": "allow"}` injected into `opencode.json` |
-| `interactive` | No bypass flag or settings — Claude asks before running commands | No permission bypass injected — opencode asks before running commands |
+| `interactive` | No bypass flag or settings - Claude asks before running commands | No permission bypass injected - opencode asks before running commands |
 
 **Notes:**
 - This is a cross-cutting setting that applies to whichever tool is active

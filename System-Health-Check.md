@@ -29,7 +29,7 @@ CRITICAL:
   [OK]   Default image     : coi-default (fingerprint: 3c946d37f573)
   [OK]   Image age         : 2 days old
   [OK]   Privileged check  : Default profile uses unprivileged containers
-  [OK]   Security posture  : Full isolation — unprivileged containers with seccomp and AppArmor
+  [OK]   Security posture  : Full isolation - unprivileged containers with seccomp and AppArmor
 
 NETWORKING:
   [OK]   Network bridge    : incusbr0 (10.128.178.1/24)
@@ -100,8 +100,8 @@ The **Security posture** check inspects the default Incus profile to verify cont
 |--------|---------|
 | **OK** (full isolation) | Unprivileged + seccomp enabled + AppArmor available |
 | **OK** (seccomp-only) | Unprivileged + seccomp enabled + AppArmor not available (macOS/Lima) |
-| **Warning** | `raw.seccomp` or `raw.apparmor` overridden on default profile — custom settings should be verified |
-| **Failed** | `security.privileged=true` — all isolation disabled (seccomp and AppArmor inactive) |
+| **Warning** | `raw.seccomp` or `raw.apparmor` overridden on default profile - custom settings should be verified |
+| **Failed** | `security.privileged=true` - all isolation disabled (seccomp and AppArmor inactive) |
 
 JSON output (`--format json`) includes detailed fields: `seccomp`, `apparmor`, `privileged`, `raw_seccomp_override`, `raw_apparmor_override`.
 
@@ -109,9 +109,9 @@ JSON output (`--format json`) includes detailed fields: `seccomp`, `apparmor`, `
 
 COI enforces minimum versions for critical dependencies:
 
-- **Incus >= 6.1** — Required for UID mapping support. `coi health` warns; `coi shell`/`coi run`/`coi build` fail with an actionable error and a link to install from the Zabbly repository.
-- **nftables >= 0.9.0** — Required for network monitoring features. `coi health` warns if below minimum.
-- **Kernel >= 5.15** — Recommended for security features. `coi health` and CLI commands warn on stderr but do not block.
+- **Incus >= 6.1** - Required for UID mapping support. `coi health` warns; `coi shell`/`coi run`/`coi build` fail with an actionable error and a link to install from the Zabbly repository.
+- **nftables >= 0.9.0** - Required for network monitoring features. `coi health` warns if below minimum.
+- **Kernel >= 5.15** - Recommended for security features. `coi health` and CLI commands warn on stderr but do not block.
 
 ## JSON Output
 
@@ -129,7 +129,7 @@ Returns structured JSON with all check results, suitable for scripting and CI in
     "security_posture": {
       "name": "security_posture",
       "status": "ok",
-      "message": "Full isolation — unprivileged containers with seccomp and AppArmor",
+      "message": "Full isolation - unprivileged containers with seccomp and AppArmor",
       "details": {
         "seccomp": "enabled (default)",
         "apparmor": "enabled (default)",
