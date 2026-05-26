@@ -1,8 +1,12 @@
 Welcome to the code-on-incus wiki!
 
-> **New to COI?** Start with the [README](https://github.com/mensfeld/code-on-incus#quick-start) for installation and Quick Start, then read [Configuration](Configuration) and [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) to understand how things work.
+> **New to COI?** Start with [Getting Started](Getting-Started) for a step-by-step walkthrough, then read [Architecture and Security Model](Architecture-and-Security-Model) to understand what COI protects against and how.
 
 ## Documentation
+
+### Getting Started
+- **[Getting Started](Getting-Started)** - Step-by-step setup and first session walkthrough
+- **[Architecture and Security Model](Architecture-and-Security-Model)** - What COI protects against and how its defense layers work
 
 ### Setup and Installation
 - **[Linux Setup Guide](Linux-Setup-Guide)** - Distro-specific setup (Arch, Fedora, openSUSE, Ubuntu)
@@ -31,4 +35,7 @@ Welcome to the code-on-incus wiki!
 ### Help and Reference
 - **[System Health Check](System-Health-Check)** - Diagnose setup issues and verify configuration
 - **[FAQ](FAQ)** - Frequently Asked Questions about COI
+- **[FAQ: Platform Comparisons](FAQ-Platform-Comparisons)** - How COI differs from Docker, DevContainers, Distrobox, and VMs
+- **[FAQ: Security and Trust](FAQ-Security-and-Trust)** - Credential handling, threat model, and trustworthiness
+- **[FAQ: Setup and Operation](FAQ-Setup-and-Operation)** - Platform support, Docker-in-COI, local AI models
 - **[Troubleshooting](Troubleshooting)** - Common issues and solutions
