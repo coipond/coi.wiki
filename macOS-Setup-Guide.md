@@ -1,3 +1,5 @@
+# macOS Setup Guide
+
 COI can run on macOS by using Incus inside a [Colima](https://github.com/abiosoft/colima) or [Lima](https://github.com/lima-vm/lima) VM. These tools provide Linux VMs on macOS that can run Incus.
 
 **Automatic Environment Detection**: COI automatically detects when running inside a Colima or Lima VM and adjusts its configuration accordingly. No manual configuration needed!
@@ -128,3 +130,11 @@ In rare cases where auto-detection doesn't work, you can manually configure:
 [incus]
 disable_shift = true
 ```
+
+---
+
+## See Also
+
+- [Linux Setup Guide](Linux-Setup-Guide) - Linux-specific installation
+- [Configuration](Configuration) - Post-install configuration reference
+- [Network Isolation](Network-Isolation) - Network mode limitations on macOS

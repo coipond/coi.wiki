@@ -1,3 +1,5 @@
+# Image Management
+
 Advanced image operations for creating and managing custom COI images.
 
 ## List Images
@@ -232,3 +234,12 @@ Create a `.mise.toml` in your project root to pin runtime versions per-project. 
 - Custom images can be used with `--image` flag
 - Image cleanup helps manage disk space
 - Use descriptive names and versions for easy identification
+
+---
+
+## See Also
+
+- [Configuration](Configuration) - Image selection and build configuration
+- [Profiles](Profiles) - Per-profile image settings
+- [System Health Check](System-Health-Check) - Verifying your environment after image changes
+- [Self-Update](Self-Update) - Keeping COI itself up to date

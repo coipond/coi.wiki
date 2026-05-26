@@ -1,3 +1,5 @@
+# Network Isolation
+
 COI provides network isolation to protect your host and private networks from container access.
 
 **Requirements:** Network isolation (restricted/allowlist modes) requires **firewalld** to be installed and running. COI uses firewalld direct rules to filter container traffic in the FORWARD chain. If firewalld is not available, you'll need to set `[network] mode = "open"` in config or install and configure firewalld.
@@ -92,7 +94,7 @@ For development environments where you want machines on your local network to ac
 allow_local_network_access = true  # Allow all RFC1918, not just gateway
 ```
 
-**⚠️ Security Note:** When `allow_local_network_access = true`, ALL RFC1918 private network traffic is allowed (no RFC1918 blocking). Use this only in trusted development environments where you need cross-machine access.
+> **Warning:** When `allow_local_network_access = true`, ALL RFC1918 private network traffic is allowed - there is no RFC1918 blocking at all. A compromised AI tool can reach any machine on your local network, including internal services, NAS devices, and other development machines. Only enable this in fully trusted environments where cross-machine access is genuinely required.
 
 **Default behavior:** Only the host (gateway IP) can access container services. Other machines on your local network cannot, even if they're on the same subnet.
 
@@ -179,3 +181,12 @@ coi clean --orphans
 # Dry run to see what would be cleaned
 coi clean --orphans --dry-run
 ```
+
+---
+
+## See Also
+
+- [Security Best Practices](Security-Best-Practices) - Recommended network settings for different risk levels
+- [Security Monitoring](Security-Monitoring) - How network threats are detected and responded to
+- [Configuration](Configuration) - Full network configuration reference
+- [Profiles](Profiles) - Per-profile network mode settings

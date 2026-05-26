@@ -76,6 +76,8 @@ protected_paths = [".git/hooks"]  # Only protect .git/hooks
 
 ### Disable Protection
 
+> **Warning:** Disabling protection removes all `.git/hooks`, `.vscode`, and `.husky` read-only enforcement. An AI tool operating in a compromised project can then modify your git hooks to execute arbitrary code on every commit. Only use this if you fully understand and accept the supply-chain risk.
+
 Not recommended, but available if needed:
 
 ```toml
@@ -237,3 +239,12 @@ COI's defense-in-depth approach:
 14. **Safe commit practices**: Extra protection when committing changes
 
 These layers work together to minimize the blast radius if an AI tool is compromised or generates malicious code.
+
+---
+
+## See Also
+
+- [Security Monitoring](Security-Monitoring) - Real-time threat detection and automated response
+- [Network Isolation](Network-Isolation) - Configuring container network restrictions
+- [FAQ](FAQ) - Common security questions and comparisons with other tools
+- [Configuration](Configuration) - Security-related configuration options

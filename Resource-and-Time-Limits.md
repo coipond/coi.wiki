@@ -1,3 +1,5 @@
+# Resource and Time Limits
+
 Control container resource consumption and runtime with configurable limits. All limits are set via config files or profiles.
 
 ## Configuration
@@ -120,3 +122,11 @@ limit = "4GiB"
 [limits.runtime]
 max_duration = "4h"
 ```
+
+---
+
+## See Also
+
+- [Configuration](Configuration) - Full configuration reference including all limit options
+- [Profiles](Profiles) - Per-profile resource limits
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How limits interact with session lifecycle

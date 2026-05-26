@@ -1,3 +1,5 @@
+# Troubleshooting
+
 ## Agent Freezes Completely Mid-Task
 
 **Symptom:** The agent stops producing output entirely - no error, no progress, just silence for minutes at a time. Often happens partway through `npm install`, a `cargo build`, running tests, or any operation that writes a lot of temporary data.
@@ -325,3 +327,12 @@ coi health
 ## Still Stuck?
 
 If none of the above solved your problem, [join us on Slack](https://slack.karafka.io) - the community is happy to help.
+
+---
+
+## See Also
+
+- [FAQ](FAQ) - Common questions with conceptual answers
+- [System Health Check](System-Health-Check) - Automated environment verification
+- [Security Monitoring](Security-Monitoring) - Threat events that may look like errors
+- [Network Isolation](Network-Isolation) - Network-related issues and diagnosis

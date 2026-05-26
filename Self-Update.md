@@ -61,3 +61,10 @@ Already up to date.
 - The update downloads from the [GitHub releases page](https://github.com/mensfeld/code-on-incus/releases)
 - Only stable releases are considered (pre-releases are skipped)
 - The update does not modify your configuration files or container images - run `coi build --force` after updating if the release includes image changes
+
+---
+
+## See Also
+
+- [System Health Check](System-Health-Check) - Verifying your environment after an update
+- [Image Management](Image-Management) - Rebuilding the container image after COI updates

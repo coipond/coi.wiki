@@ -1,3 +1,5 @@
+# Snapshot Management
+
 Create container snapshots for checkpointing, rollback, and branching workflows.
 
 ## Commands
@@ -94,3 +96,11 @@ When you don't specify a container, COI resolves it in this order:
 - **Rollback** - Restore to previous working state
 - **Branching experiments** - Try different approaches from same starting point
 - **Backup** - Preserve container state before major changes
+
+---
+
+## See Also
+
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How snapshots fit into session persistence
+- [Container Operations](Container-Operations) - Related container management commands
+- [Configuration](Configuration) - Persistence mode and snapshot settings

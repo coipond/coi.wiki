@@ -325,3 +325,12 @@ If rules persist after container deletion, run:
 ```bash
 coi clean --orphans
 ```
+
+---
+
+## See Also
+
+- [Security Best Practices](Security-Best-Practices) - Recommended configuration for different threat levels
+- [Network Isolation](Network-Isolation) - Network-layer threat filtering
+- [Troubleshooting](Troubleshooting) - Diagnosing false positives and monitoring issues
+- [Configuration](Configuration) - Enabling and tuning the monitoring system

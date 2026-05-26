@@ -1,3 +1,5 @@
+# Container Lifecycle and Sessions
+
 Understanding how containers and sessions work in COI.
 
 ## How It Works Internally
@@ -182,3 +184,13 @@ coi attach myproject-2           # Attach to slot 2 by alias
 ```
 
 Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user.coi.alias` metadata on each container. `coi list` shows aliases next to container names.
+
+---
+
+## See Also
+
+- [Container Operations](Container-Operations) - Commands for managing running containers
+- [Snapshot Management](Snapshot-Management) - Checkpointing and restoring container state
+- [Tmux Automation](Tmux-Automation) - Interacting with AI sessions programmatically
+- [File Transfer](File-Transfer) - Moving files between host and container
+- [Configuration](Configuration) - Persistence, ephemeral mode, and slot settings

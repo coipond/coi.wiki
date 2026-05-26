@@ -1,3 +1,5 @@
+# Configuration
+
 ## Configuration Files
 
 COI uses TOML configuration files. The primary user config lives at:
@@ -282,7 +284,9 @@ See the **[Supported Tools - Sandbox Context File](Supported-Tools#sandbox-conte
 
 ## Mounting Additional Files
 
-Use `[[mounts.default]]` to bring additional host directories into the container. The key rule is: **mount subdirectories, not the parent config directory** - mounting the entire config directory (e.g., `~/.config/opencode` or `~/.claude`) will conflict with COI's own config setup and can wipe your config files.
+Use `[[mounts.default]]` to bring additional host directories into the container.
+
+> **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with COI's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/skills` or `~/.config/opencode/agents` instead.
 
 ```toml
 # Mount specific subdirectories - NOT the parent config dir
@@ -330,3 +334,13 @@ readonly = true
 Profiles are self-contained directories that bundle image, tool, limits, mounts, build scripts, context files, and environment into named templates. Use `coi shell --profile NAME` to activate one.
 
 See the **[Profiles](Profiles)** wiki page for complete documentation including config reference, inheritance, context files, build scripts, and the `create`/`edit`/`delete` commands.
+
+---
+
+## See Also
+
+- [Profiles](Profiles) - Reusable config bundles that extend per-project settings
+- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, and open network modes
+- [Supported Tools](Supported-Tools) - Tool-specific configuration options
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How containers and sessions use your config
+- [Security Best Practices](Security-Best-Practices) - Recommended security settings

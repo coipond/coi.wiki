@@ -1,3 +1,5 @@
+# Linux Setup Guide
+
 COI's install script (`install.sh`) works across Linux distributions, but Incus itself requires some distro-specific setup. This guide covers what you need beyond the standard install.
 
 ## Universal Steps
@@ -218,3 +220,11 @@ coi health --verbose
 ```
 
 This checks Incus setup, permissions, security posture, network configuration, and monitoring prerequisites.
+
+---
+
+## See Also
+
+- [macOS Setup Guide](macOS-Setup-Guide) - macOS-specific installation via Colima/Lima
+- [Configuration](Configuration) - Post-install configuration reference
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - Starting your first session

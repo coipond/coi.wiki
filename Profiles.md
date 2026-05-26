@@ -1,3 +1,5 @@
+# Profiles
+
 Profiles are reusable, self-contained container configurations. Each profile bundles image, tool settings, limits, mounts, build scripts, environment variables, network config, and optional context files into a named directory.
 
 ## Directory Structure
@@ -368,3 +370,12 @@ limit = "2GiB"
 - Missing context files are validated at `--profile` usage time (not at config load) - this allows profiles to be loaded from all sources without requiring every referenced file to exist
 - Missing build scripts are validated at `--profile` usage time
 - `coi profile info` displays all resolved paths (build scripts, context files) so you can verify they're correct
+
+---
+
+## See Also
+
+- [Configuration](Configuration) - Base configuration reference
+- [Network Isolation](Network-Isolation) - Per-profile network mode settings
+- [Image Management](Image-Management) - Per-profile image configuration
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How profiles affect session behavior

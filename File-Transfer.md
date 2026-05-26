@@ -1,3 +1,5 @@
+# File Transfer
+
 Transfer files and directories between host and containers.
 
 ## Push Files to Container
@@ -67,3 +69,10 @@ coi file push ./temp.json my-container-2:/workspace/data.json
 - Use `-r` flag for recursive directory operations
 - Paths in containers must be absolute
 - Works with both running and stopped containers
+
+---
+
+## See Also
+
+- [Container Operations](Container-Operations) - Full list of container management commands
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - Session save, resume, and slot management

@@ -1,3 +1,5 @@
+# Tmux Automation
+
 Interact with running AI coding sessions for automation workflows.
 
 ## List Sessions
@@ -87,3 +89,10 @@ coi tmux send coi-workspace-1 "/exit"
 - Use container name (from `coi list`) to target specific sessions
 - Commands are sent as-is to the AI tool's input
 - Capture shows the current terminal buffer (visible output only)
+
+---
+
+## See Also
+
+- [Container Operations](Container-Operations) - Full container management command reference
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How sessions and tmux windows relate

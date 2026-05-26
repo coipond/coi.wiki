@@ -1,3 +1,5 @@
+# System Health Check
+
 Use `coi health` to diagnose setup issues and verify your environment is correctly configured.
 
 ## Usage
@@ -153,3 +155,12 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 **Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` in the OS info. If firewalld is not available, it provides Colima-specific guidance. AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
 
 **Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks will fail. Fix with: `incus profile unset default security.privileged`
+
+---
+
+## See Also
+
+- [Troubleshooting](Troubleshooting) - Detailed diagnosis steps for specific issues
+- [Self-Update](Self-Update) - Updating COI when health check reveals an outdated version
+- [Image Management](Image-Management) - Rebuilding images to fix environment issues
+- [Security Monitoring](Security-Monitoring) - Verifying monitoring is active and healthy

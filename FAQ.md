@@ -1,3 +1,41 @@
+# Frequently Asked Questions
+
+## Question Index
+
+**Troubleshooting**
+1. [Why does my agent freeze completely with no error?](#why-does-my-agent-freeze-completely-with-no-error)
+2. [Why do I see many orphaned firewalld zone bindings?](#why-do-i-see-many-orphaned-firewalld-zone-bindings)
+
+**Platform Comparisons**
+3. [Why not just use Docker with a volume?](#why-not-just-use-docker-with-a-volume)
+4. [How is COI different from Docker Sandboxes?](#how-is-coi-different-from-docker-sandboxes)
+5. [How is COI different from DevContainers?](#how-is-coi-different-from-devcontainers)
+6. [How is COI different from Distrobox?](#how-is-coi-different-from-distrobox)
+7. [Can I use Lima/limactl or a plain VM instead of COI?](#can-i-use-limalimactl-or-a-plain-vm-instead-of-coi)
+8. [Quick Comparison: COI vs. Other Tools](#quick-comparison-coi-vs-other-tools)
+
+**Setup and Platform Support**
+9. [Can I run COI on Windows?](#can-i-run-coi-on-windows)
+10. [Why does COI use Colima on macOS? Can I use Incus directly?](#why-does-coi-use-colima-on-macos-can-i-use-incus-directly)
+11. [Is this really simpler than just running Claude Code directly?](#is-this-really-simpler-than-just-running-claude-code-directly)
+12. [What is Incus? (Is it the same as tmux?)](#what-is-incus-is-it-the-same-as-tmux)
+
+**Security and Trust**
+13. [Does COI prevent prompt injection attacks?](#does-coi-prevent-prompt-injection-attacks)
+14. [What about API key security?](#what-about-api-key-security)
+15. [Why should I trust this?](#why-should-i-trust-this)
+16. [Is COI built using AI coding agents?](#is-coi-built-using-ai-coding-agents)
+17. [Do I need to give COI "full access"?](#do-i-need-to-give-coi-full-access)
+
+**Features and Operation**
+18. [Can I preserve the workspace path inside the container?](#can-i-preserve-the-workspace-path-inside-the-container)
+19. [Can I use Docker and Docker Compose inside COI?](#can-i-use-docker-and-docker-compose-inside-coi)
+20. [How do I add extra context files (agents, rules, configs) into my container?](#how-do-i-add-extra-context-files-agents-rules-configs-into-my-container)
+21. [Why run an AI agent locally instead of in the cloud?](#why-run-an-ai-agent-locally-instead-of-in-the-cloud)
+22. [Can I use COI with local/self-hosted AI models?](#can-i-use-coi-with-localself-hosted-ai-models)
+
+---
+
 ## Why does my agent freeze completely with no error?
 
 The most common cause is a full `/tmp`. The agent writes gigabytes of temp data (package tarballs, compiler artefacts, test output) and the RAM-backed tmpfs silently fills up. The kernel blocks every subsequent write with `ENOSPC` and tools freeze waiting for I/O that will never complete.
@@ -327,3 +365,12 @@ Adding support for other tools (including those backed by local models like Olla
 ## More Questions?
 
 [Join the COI community on Slack](https://slack.karafka.io) for live discussion and support.
+
+---
+
+## See Also
+
+- [Troubleshooting](Troubleshooting) - Diagnosis steps for common operational issues
+- [Security Monitoring](Security-Monitoring) - How COI detects and responds to threats
+- [Network Isolation](Network-Isolation) - Restricting container network access
+- [Security Best Practices](Security-Best-Practices) - Recommended settings for safe operation

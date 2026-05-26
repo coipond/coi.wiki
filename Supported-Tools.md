@@ -256,3 +256,11 @@ When `context_file` is set, COI uses your custom file instead of the built-in te
 - **Cursor** - AI-first code editor (CLI mode)
 
 The tool abstraction layer makes it easy to add support for new AI coding assistants as they become available.
+
+---
+
+## See Also
+
+- [Configuration](Configuration) - Tool-specific configuration options
+- [Profiles](Profiles) - Per-profile tool selection
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How tools run inside containers
