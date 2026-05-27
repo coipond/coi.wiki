@@ -437,7 +437,7 @@ Both patterns are detected and can automatically pause the container before the 
 - **nftables monitoring requires root (via sudo)** - Passwordless sudo is configured for specific nft commands only
 - **macOS/Colima** - nftables monitoring is not available; process monitoring works via limactl wrapper
 - **Disk space monitoring** - Requires /tmp to be a separate filesystem (tmpfs) to detect usage percentage
-- **NFT monitoring errors route through OnError callback** - Errors are not printed to stdout/stderr to avoid corrupting the TUI; check audit logs instead
+- **NFT monitoring errors route through OnError callback** - Errors are written to `~/.coi/logs/<container>.stderr.log` to avoid corrupting the TUI; review them with `coi logs <container>`
 
 ## Troubleshooting
 

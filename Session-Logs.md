@@ -53,15 +53,18 @@ coi shell
 coi logs --follow
 ```
 
-## Related Background Logs
+## What Goes Into Session Logs
 
-Some subsystems write their own log files that are not included in `coi logs`:
+All background subsystem output is routed to the session log files:
 
-| File | Written by |
-|------|-----------|
-| `~/.coi/logs/network-refresh-<container>.log` | Background allowlist IP-refresh goroutine (when `network.mode = "allowlist"`) |
+| Subsystem | Where it goes |
+|-----------|--------------|
+| Network manager (allowlist IP refresh, TTL resolution) | `<container>.stdout.log` |
+| Resource/time limit notifications | `<container>.stdout.log` |
+| Security monitoring errors (`OnError` callbacks) | `<container>.stderr.log` |
+| Security threat detections (`OnThreat` callbacks) | `<container>.stdout.log` |
 
-These files can be read directly with `cat` or `tail -f`.
+> **Note:** The old `~/.coi/logs/network-refresh-<container>.log` file is no longer created. All background goroutine output goes to `<container>.stdout.log` instead.
 
 ## See Also
 
