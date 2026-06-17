@@ -2,6 +2,74 @@
 
 This page documents breaking changes between COI versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
+---
+
+# Upgrading from 0.8 to 0.9
+
+0.9 is primarily a **security-hardening** release. Most changes are transparent after `coi update`, but a few **tighten what an untrusted project config can do** — if you rely on a project `.coi/config.toml` (especially one that mounts host paths or relaxes the network), read the "Action may be required" items below.
+
+```bash
+coi update          # get the 0.9 binary
+coi version         # confirm 0.9.x
+coi health --verbose
+```
+
+> **One-line summary:** a project's own `.coi/config.toml` (which a cloned repo can ship) is now treated as **untrusted**. It can no longer silently mount host paths outside the workspace, forward host sockets, run host commands, or weaken network isolation. Your own `~/.coi/config.toml` (and anything pointed to by `$COI_CONFIG`) is **trusted** and unaffected.
+
+## Action may be required
+
+### 1. Out-of-workspace mounts from a project config now need `coi trust`
+
+If a **project** `.coi/config.toml` (or a project-scoped profile under `./.coi/profiles/`) declares a mount whose host path resolves **outside the workspace**, it is now **ignored at launch** until you approve it:
+
+```bash
+coi trust            # approve this workspace's out-of-workspace mounts/sockets
+coi trust --list     # see what's approved
+coi untrust          # revoke
+```
+
+- Approval is pinned to a fingerprint of the approved mounts/sockets — if they change, you must re-approve.
+- In-workspace mounts, and **all** mounts from your trusted `~/.coi/config.toml` / `$COI_CONFIG`, are never gated.
+- **CI / automation:** set `COI_TRUST_ALL=1` to bypass the gate (safe — only the invoking shell can set it, not a cloned repo).
+- Building a config in a temp dir? Point at it with `$COI_CONFIG` (trusted); don't aim `$COI_CONFIG` at an untrusted repo's own config.
+
+### 2. Project config can no longer weaken network isolation
+
+Security-downgrading network settings in a **project** `.coi/config.toml` are now refused (with a warning): `network.mode = "open"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`. Move them to `~/.coi/config.toml` or `$COI_CONFIG` if you genuinely want them. Strengthening values from a project config are still honored.
+
+### 3. Workspace `.coi/` is read-only inside the container
+
+`<workspace>/.coi/` is now mounted read-only (and added to default `protected_paths`), so an in-container agent can't plant a config/profile that would apply on the next launch. Nothing legitimate writes there at runtime, but if you had tooling that did, move it out.
+
+### 4. More git paths protected read-only
+
+`.git/config.worktree` and `.git/info/attributes` are now in the default `protected_paths` (alongside `.git/hooks`, `.git/config`, `.husky`, `.vscode`, `.coi`) to close git filter/attribute code-execution sinks. Repos that don't write these at runtime are unaffected.
+
+### 5. Allowlist mode tightened to TCP/UDP + rate-limited ICMP
+
+In `network.mode = "allowlist"`, egress to an allowed host is now limited to TCP/UDP plus rate-limited ICMP echo; raw-IP / other protocols fall through to deny. HTTPS/git/npm/DNS/QUIC and `ping` still work — only unusual non-TCP/UDP egress to allowed hosts is affected. `restricted` and `open` modes are unchanged.
+
+### 6. Stricter IPv6 / boot-time network enforcement
+
+IPv6 egress is now blocked **host-side** (previously a container-reversible sysctl), the boot-time network block **fails closed** in restricted/allowlist mode, and bridge NIC anti-spoofing + port isolation block container-to-container and host-gateway traffic. These only surface if something relied on the previous gaps; legitimate egress is unaffected.
+
+## New in 0.9 (opt-in, no action needed)
+
+- **`[[sockets]]`** — forward arbitrary host Unix sockets into the container (credential-broker building block). See [Configuration](Configuration); gated by `coi trust`.
+- **`[defaults.env_commands]`** — mint short-lived secrets by running a host command at session start and injecting its stdout as an env var. **Trusted-scope config only.** See [Configuration](Configuration).
+- **`coi trust` / `coi untrust` / `coi trust --list`** — manage approvals for out-of-workspace mounts and forwarded sockets.
+- **`coi audit`** — stream the structured (JSON Lines) threat-event audit log for a session. See [Security Monitoring](Security-Monitoring) and [Session Logs](Session-Logs).
+- **pi tool support** — `coi shell --tool pi`. See [Supported Tools](Supported-Tools).
+- **Stronger monitoring** — host-side fanotify file monitoring, Sigma + runtime-loadable exec-pattern detection (`coi update patterns`), fork-bomb / spawn-rate detection, UID-namespace isolation per container.
+- **`coi profile create default`** scaffolds a documented starter config.
+
+## Notes
+
+- The trust store lives at `~/.coi/trust.toml` and is created on first `coi trust`. Inside a container `~/.coi` is read-only, so an agent cannot forge approvals.
+- No config-file *format* changes are required moving from 0.8 to 0.9.
+
+---
+
 ## Config File Location: `.coi.toml` → `.coi/config.toml`
 
 In earlier versions of COI, the project config file was `.coi.toml` at the project root. This has been replaced by `.coi/config.toml` in a directory.

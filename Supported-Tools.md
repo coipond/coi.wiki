@@ -82,9 +82,33 @@ name = "opencode"
 | Config location | `~/.claude/` directory | `~/.config/opencode/opencode.json` |
 | Permission bypass | Auto-injected into settings.json | Auto-injected `"permission": {"*": "allow"}` |
 
+### pi
+
+AI coding assistant from [pi.dev](https://pi.dev).
+
+```bash
+# Use pi
+coi shell --tool pi
+
+# Or configure as default in .coi/config.toml
+[tool]
+name = "pi"
+```
+
+**Configuration:**
+- Config directory: `~/.pi/agent/`
+- Essential config files copied from host: `settings.json`, `models.json`, `auth.json`, `AGENTS.md`
+- Session storage: redirected to `.pi-sessions/` in the workspace (via `PI_CODING_AGENT_SESSION_DIR`) so sessions survive ephemeral container recreation
+- Resume: `coi shell --tool pi --resume` (pi auto-continues via `--continue`; it manages its own session discovery)
+
+**Context injection:** pi has no permission-bypass system (it runs autonomously without a permission gate), so `permission_mode` is effectively a no-op. Sandbox context is injected by symlinking `~/.pi/agent/APPEND_SYSTEM.md` to `~/SANDBOX_CONTEXT.md` — pi appends `APPEND_SYSTEM.md` to its system prompt without replacing your `AGENTS.md`.
+
+**Requirements:**
+- pi authenticated (`auth.json`) or an API key forwarded via `forward_env`
+
 ## Passing API Keys
 
-For opencode and other tools that require API keys:
+For opencode, pi, and other tools that require API keys:
 
 ```toml
 # Via forward_env in config (~/.coi/config.toml)

@@ -84,7 +84,9 @@ Any section from the full config is valid in a project config:
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
 | `[tool]` | Default AI tool, permission mode, context file |
 | `[network]` | Network isolation mode and allowed domains |
-| `[mounts]` | Additional mount points |
+| `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
+| `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
+| `[defaults.env_commands]` | Mint env vars from host commands — **trusted-scope config only** (ignored from project config) |
 | `[git]` | Git hooks write access |
 | `[ssh]` | SSH agent forwarding |
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
@@ -113,9 +115,16 @@ model = "claude-sonnet-4-5"
 # Static environment variables set inside the container
 # [defaults.environment]
 # MY_VAR = "value"
+# Command-sourced env vars: run a host command at session start and inject its
+# trimmed stdout as the value — for minting short-lived secrets per session.
+# Honored ONLY from trusted-scope config (~/.coi/config.toml / $COI_CONFIG);
+# ignored (with a warning) from an untrusted project ./.coi/config.toml.
+# [defaults.env_commands]
+# AWS_BEARER_TOKEN_BEDROCK = "~/bin/mint-bedrock-key.sh"
+# env_command_timeout = "30s"   # per-command timeout (default 30s)
 
 [tool]
-name = "claude"              # AI coding tool: "claude", "opencode"
+name = "claude"              # AI coding tool: "claude", "opencode", "pi"
 permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # binary = "claude"          # Optional: override binary name
 # Path to a custom context file injected as ~/SANDBOX_CONTEXT.md in every container.
@@ -166,6 +175,15 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 # See "Mounting Additional Files" section below for common mount patterns
 
+# Forward host Unix sockets into the container via an Incus proxy device, so the
+# host endpoint never enters the container (the building block for credential
+# brokers). Sockets from an untrusted project ./.coi/config.toml are gated behind
+# `coi trust`, like out-of-workspace mounts.
+# [[sockets]]
+# host = "~/.coi/broker.sock"    # host socket (~ expanded)
+# container = "/run/broker.sock" # absolute path inside the container
+# env = "AWS_BROKER_SOCK"        # optional: env var set to the container path
+
 [limits.cpu]
 count = ""           # "2", "0-3", "0,1,3" or "" for unlimited
 allowance = ""       # "50%", "25ms/100ms" or "" for unlimited
@@ -194,7 +212,7 @@ writable_hooks = false  # Allow container to write .git/hooks
 
 [security]
 # host_immutable = true        # Apply chattr +i to protected paths (default: true)
-# protected_paths = [".git/hooks", ".git/config", ".husky", ".vscode"]
+# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".husky", ".vscode", ".coi"]
 # additional_protected_paths = [".idea", "Makefile"]
 # disable_protection = false
 
