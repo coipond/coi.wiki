@@ -33,6 +33,7 @@ Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI cod
 
 ### Maintenance
 - **[System Health Check](System-Health-Check)** - Diagnose setup issues, verify configuration, and update COI
+- **[Self-Update](Self-Update)** - Keep COI current with `coi update`
 - **[Migration Guide](Migration-Guide)** - Breaking changes and upgrade steps between versions ([Upgrading from 0.8 to 0.9](Migration-Guide#upgrading-from-08-to-09))
 
 ### Help and Reference
