@@ -26,7 +26,8 @@ Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI cod
 - **[Resource and Time Limits](Resource-and-Time-Limits)** - Control container resource consumption and runtime
 
 ### Security
-- **[Security Monitoring](Security-Monitoring)** - Real-time threat detection, automated response, audit logging, and `coi audit` live streaming
+- **[Security Monitoring](Security-Monitoring)** - Real-time threat detection and automated response (the detection engine)
+- **[Audit Log](Audit-Log)** - On-disk audit log format, field reference, and `coi audit` live streaming
 - **[Session Logs](Session-Logs)** - COI operational logs and `coi logs` command
 - **[Security Best Practices](Security-Best-Practices)** - Git hooks protection, path security, and safe commit practices
 - **[Network Isolation](Network-Isolation)** - Network security modes and firewalld setup

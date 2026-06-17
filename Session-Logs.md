@@ -2,7 +2,7 @@
 
 COI records operational messages from each shell session to log files on the host. The `coi logs` command reads those files, making it easy to review what happened in a session after it ends or to tail output in real time.
 
-> **Note:** Session logs contain COI's own setup and housekeeping messages — things like "Setting up claude config…" or network-refresh notices. They are distinct from security audit events, which are written to `~/.coi/audit/<container>.jsonl` and accessed via [`coi audit`](Security-Monitoring#coi-audit--live-threat-event-streaming).
+> **Note:** Session logs contain COI's own setup and housekeeping messages — things like "Setting up claude config…" or network-refresh notices. They are distinct from security audit events, which are written to `~/.coi/audit/<container>.jsonl` and accessed via [`coi audit`](Audit-Log).
 
 ## Log File Locations
 
@@ -68,6 +68,7 @@ All background subsystem output is routed to the session log files:
 
 ## See Also
 
-- [Security Monitoring](Security-Monitoring) — threat-event audit logs and `coi audit`
+- [Audit Log](Audit-Log) — threat-event audit logs and `coi audit`
+- [Security Monitoring](Security-Monitoring) — the detection engine behind those events
 - [Network Isolation](Network-Isolation) — allowlist mode and the refresh background task
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) — session resume and cleanup
