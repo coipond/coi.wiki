@@ -372,6 +372,22 @@ limit = "2GiB"
 - `coi profile info` displays all resolved paths (build scripts, context files) so you can verify they're correct
 
 
+## JSON Schema
+
+COI ships a JSON Schema 2020-12 document that describes every field accepted by a profile `config.toml`. External tools — a web UI, an editor plugin, a CI validator — can consume it to validate profile data without duplicating COI's validation logic.
+
+```bash
+# Print the schema
+coi schema profile
+
+# Save it for use in another tool
+coi schema profile > profile.schema.json
+```
+
+The self-contained schema (all `$defs` bundled inline) is produced by `coi schema profile`; the source files live under [`schema/`](https://github.com/mensfeld/code-on-incus/tree/master/schema) but are incomplete without the bundling step. It covers all field types, enum values (`network.mode`, `tool.permission_mode`, `tool.claude.effort_level`, `timezone.mode`), required fields on mount and socket entries, and rejects unknown keys.
+
+Any JSON Schema 2020-12 validator can use it — for example the Ruby [`json_schemer`](https://github.com/davishmcclurg/json_schemer) gem or the Python [`jsonschema`](https://python-jsonschema.readthedocs.io/) package.
+
 ## Best Practices
 
 1. **One profile per distinct workload type, not per project** - Profiles work best as reusable templates: `rust-dev`, `python-ml`, `restricted-research`. Avoid creating a profile for every individual project; use per-project `.coi/config.toml` for project-specific overrides instead.
