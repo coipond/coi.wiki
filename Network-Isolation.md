@@ -42,6 +42,33 @@ No restrictions (trusted projects only):
 mode = "open"
 ```
 
+## Running without sudo (`use_sudo = false`)
+
+Restricted/allowlist enforcement requires COI to run `nft` via passwordless
+sudo (the installer adds `/etc/sudoers.d/coi-nft`). If you decline that sudoers
+rule, set:
+
+```toml
+[network]
+mode = "open"
+use_sudo = false
+```
+
+With `use_sudo = false`, COI **never invokes `sudo`** for network operations:
+
+- **`open` mode** runs normally (no privileged rules are needed).
+- **`restricted` / `allowlist`** modes **fail fast with a clear error** — they
+  cannot be enforced without sudo, and COI will **not** silently downgrade to
+  open (fail-closed). Switch to `mode = "open"` to proceed.
+- **`coi health`** reports the nft check as **OK** in open mode and as a
+  **warning** (not a hard failure) if you pair `use_sudo = false` with a mode
+  that needs nft — so a no-sudoers setup gets a clean health report.
+- **nft network monitoring** is skipped (it requires `sudo nft`).
+
+The setting can only make COI do *less* — it never weakens isolation — so it is
+safe to set from any config scope. It is the supported way to run COI with **no
+sudoers modification at all**.
+
 ## Configuration
 
 ```toml

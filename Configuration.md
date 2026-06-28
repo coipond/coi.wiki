@@ -161,6 +161,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # allowed_domains = ["github.com", "pypi.org"]       # Only used in "allowlist" mode
 # refresh_interval_minutes = 30                       # Max DNS refresh interval (actual uses DNS TTL if shorter)
 # allow_local_network_access = false                  # Allow connections from entire local network
+# use_sudo = true                                      # false = never invoke sudo for nft/iptables (see "Running without sudo")
 
 [network.logging]
 # enabled = true                   # Network logging enabled by default
