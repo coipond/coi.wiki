@@ -216,6 +216,29 @@ limited     coi-default   false       ~/.coi/profiles/limited/config.toml
 
 The built-in `default` profile is always present and reflects the embedded default configuration. It can be used as a parent via `inherits = "default"` but cannot be edited or deleted.
 
+### Built-in `review` profile (safe-open for untrusted repos)
+
+COI also ships a built-in **`review`** profile — a hardened, one-flag preset for inspecting code you don't trust (a freshly-cloned repo). It bundles COI's strongest *existing* controls (no new enforcement, no in-shell command policing):
+
+```bash
+coi shell --profile review        # open an untrusted repo safely
+coi run --profile review -- ...    # run a one-off command, hardened
+coi profile info review           # see exactly what it locks down
+```
+
+| Setting | Value | Why |
+|---|---|---|
+| `network.mode` | `restricted` (+ block private nets & metadata endpoint) | no exfil path / SSRF |
+| `security.secret_paths` | `.env`, `*.pem`, `*.key`, `secrets/**`, `id_rsa`, `id_ed25519`, `.npmrc`, `.netrc` | mask repo-local secrets from the agent |
+| `security.host_immutable` | `true` | lock host-side protection of protected paths |
+| `container.persistent` | `false` | ephemeral — nothing from the session persists |
+| `ssh.forward_agent` | `false` | never hand an untrusted repo your SSH agent |
+| `monitoring` (+ nft) | enabled, auto-pause/kill | catch in-container exfil / reverse shells |
+
+It is a **fixed baseline that overrides a weaker base config** (a global `mode = "open"` still becomes `restricted` under `--profile review`), ships built-in (no setup), and can be overridden by a same-named disk profile (`~/.coi/profiles/review/` or `.coi/profiles/review/`).
+
+**Limitations** (additive slice merges): the preset cannot *subtract* a `forward_env` you configured globally, nor re-enable protections if you globally set `disable_protection = true`. It hardens network egress, secrets, immutability, ephemerality, SSH-agent forwarding, and monitoring. `secret_paths` is a sensible default set, not exhaustive — add repo-specific paths via your own config if needed.
+
 ### Show Profile Details
 
 ```bash
