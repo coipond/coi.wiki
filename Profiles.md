@@ -229,7 +229,7 @@ coi profile info hardened           # see exactly what it locks down
 | Setting | Value | Why |
 |---|---|---|
 | `network.mode` | `restricted` (+ block private nets & metadata endpoint) | no exfil path / SSRF |
-| `security.secret_paths` | `.env`, `*.pem`, `*.key`, `secrets/**`, `id_rsa`, `id_ed25519`, `.npmrc`, `.netrc` | mask repo-local secrets from the agent |
+| `security.secret_paths` | `.env`, `*.pem`, `*.key`, `*.p12`, `id_rsa`, `id_ed25519`, `*.tfvars`, `*.tfstate`, `.npmrc`, `.netrc`, `.git-credentials`, `credentials.json`, `service_account.json`, `kubeconfig`, `database.yml`, `secrets/**` | mask repo-local secrets from the agent |
 | `security.host_immutable` | `true` | lock host-side protection of protected paths |
 | `container.persistent` | `false` | ephemeral — nothing from the session persists |
 | `ssh.forward_agent` | `false` | never hand an untrusted repo your SSH agent |
