@@ -80,12 +80,13 @@ max_duration = "4h"
 |-------|------|-------------|
 | `context` | string | Path to context file (see [Context Files](#context-files)) |
 | `forward_env` | string[] | Host env vars to forward into the container |
-| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`) |
+| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `shutdown_timeout`, `ready_timeout`) |
 | `[container.build]` | section | Custom image build (`base`, `script`, `commands`) |
 | `[environment]` | map | Static environment variables |
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`) |
 | `[tool.claude]` | section | Claude-specific settings (`effort_level`) |
 | `[[mounts]]` | array | Additional mount points (`host`, `container`, `readonly`). **Note:** In profiles, use `[[mounts]]`; in the main config, use `[[mounts.default]]` |
+| `[[credentials]]` | array | Credential files to copy into the container (as of v0.10.0): `bundle = "<catalog name>"`, or ad-hoc `host`/`container`/`mode`. See [Configuration](Configuration) for the trust model |
 | `[network]` | section | Network isolation (`mode`, `allowed_domains`) |
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |

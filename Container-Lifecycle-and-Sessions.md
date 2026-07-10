@@ -171,7 +171,9 @@ coi attach myproject-2    # slot 2
 ### Managing Multiple Slots
 
 ```bash
-coi list              # shows all running slots with their names and status
+coi list              # shows all slots with their names and status
+coi list --running    # only slots whose container is Running (as of v0.10.0;
+                      # also --stopped, or --status <any Incus state>)
 coi shutdown --all    # gracefully shut down all running slots
 coi kill myproject-2  # force-stop a specific slot by alias
 ```

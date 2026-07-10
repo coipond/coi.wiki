@@ -73,7 +73,7 @@ done
 
 # Launch and wait for the session to be ready
 coi shell --persistent
-SESSION=$(coi list --format=json | jq -r '.[0].name')
+SESSION=$(coi list --format=json | jq -r '.active_containers[0].name')
 
 # Send task and wait for completion
 coi tmux send "$SESSION" "analyze code for security issues"

@@ -18,8 +18,8 @@ enforce = "soft"         # Enforcement: "hard" or "soft"
 swap = "true"            # Swap: "true", "false", or size like "1GiB"
 
 [limits.disk]
-read = "10MiB/s"         # Read rate: "10MiB/s", "1000iops" or "" (unlimited)
-write = "5MiB/s"         # Write rate: "5MiB/s", "1000iops" or "" (unlimited)
+read = "10MiB"           # Read rate in bytes/sec: "10MiB", "1000iops" or "" (unlimited)
+write = "5MiB"           # Write rate in bytes/sec: "5MiB", "1000iops" or "" (unlimited)
 max = ""                 # Combined I/O limit (overrides read/write)
 priority = 0             # Disk priority: 0-10
 tmpfs_size = ""          # /tmp size: "" (disk-backed, unlimited) or "4GiB" (RAM-backed)
@@ -61,7 +61,9 @@ Disabling swap (`"false"`) is useful for latency-sensitive workloads where you'd
 
 ### Disk I/O Limits
 
-`read` and `write` throttle I/O throughput. Values like `"10MiB/s"` set a bytes-per-second ceiling; `"1000iops"` sets an operations-per-second ceiling. These are enforced by Linux cgroup blkio and apply to block device I/O (not tmpfs, which is memory-backed).
+`read` and `write` throttle I/O throughput. Size values set a bytes-per-second ceiling and are written **without** a `/s` suffix — `"10MiB"` means 10 MiB per second; `"10MiB/s"` is rejected by validation. `"1000iops"` sets an operations-per-second ceiling. SI units use lowercase k (`"100kB"`), IEC units uppercase K (`"100KiB"`). These are enforced by Linux cgroup blkio and apply to block device I/O (not tmpfs, which is memory-backed).
+
+**Don't set a very low read rate** (as of v0.10.0): disk limits apply to the container's root disk **while it boots**, so a pathological ceiling like `read = "100kB"` can starve startup past the readiness window and fail the session with "container failed to become ready" — the error names the active `[limits.disk]` values when this happens. If a slow host legitimately needs a longer boot window, raise `[container] ready_timeout` (seconds, default 30) rather than removing the limit.
 
 `tmpfs_size` controls whether `/tmp` inside the container is RAM-backed. An empty value (default) uses the container's root filesystem — effectively unlimited, backed by the Incus storage pool. A size like `"4GiB"` creates a RAM-backed tmpfs of that size. Large build operations can fill a RAM-backed `/tmp` and cause tool freezes; see [Troubleshooting - Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task).
 

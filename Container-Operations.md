@@ -8,9 +8,20 @@
 # List all containers and sessions
 coi list --all
 
+# Filter by container status (as of v0.10.0)
+coi list --running            # only Running containers
+coi list --stopped            # only Stopped containers
+coi list --status frozen      # general form; accepts every Incus instance
+                              # state: running, stopped, frozen, error,
+                              # starting, stopping, freezing, thawed,
+                              # aborting, ready
+# The three filter flags are mutually exclusive. Filters narrow the
+# active-containers section only; saved sessions shown by --all are unaffected.
+
 # Machine-readable JSON output (for programmatic use)
 coi list --format=json
 coi list --all --format=json
+coi list --running --format=json   # filters compose with JSON output
 
 # Output shows container mode:
 #   coi-abc12345-1 (ephemeral)   - will be deleted on exit

@@ -79,13 +79,14 @@ Any section from the full config is valid in a project config:
 
 | Section | Example use case |
 |---------|-----------------|
-| `[container]` | Image, persistence, alias, storage pool |
+| `[container]` | Image, persistence, alias, storage pool, shutdown/readiness timeouts |
 | `[defaults]` | Model, environment variables, `forward_env` (main config only — in profiles, `forward_env` is a top-level key, not under `[defaults]`) |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
 | `[tool]` | Default AI tool, permission mode, context file |
 | `[network]` | Network isolation mode and allowed domains |
 | `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
 | `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
+| `[[credentials]]` | Copy credential files from host into the container (ad-hoc entries gated behind `coi trust`) |
 | `[defaults.env_commands]` | Mint env vars from host commands — **trusted-scope config only** (ignored from project config) |
 | `[git]` | Git hooks write access |
 | `[ssh]` | SSH agent forwarding |
@@ -102,6 +103,9 @@ image = "coi-default"
 persistent = false
 storage_pool = ""              # empty = Incus default pool
 # alias = "myproject"          # Human-friendly name for this workspace's containers
+# shutdown_timeout = 60        # Seconds to wait for graceful shutdown before force-killing (default: 60)
+# ready_timeout = 30           # Seconds to wait for a launched container to become ready (default: 30)
+#                              # Raise on slow hosts (nested virt, cold storage pools)
 
 [container.build]
 # base = "coi-default"
@@ -185,6 +189,23 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # container = "/run/broker.sock" # absolute path inside the container
 # env = "AWS_BROKER_SOCK"        # optional: env var set to the container path
 
+# Copy credential FILES from host into the container at session setup (as of
+# v0.10.0) — for tools that read credentials from disk rather than an env var
+# or a socket. Files are pushed (not mounted), chowned to the container user,
+# and optionally chmod'd; a missing host file is skipped with a log line.
+# Reference a named bundle from COI's built-in catalog (the same catalog
+# claude/opencode/pi use for their own credentials):
+# [[credentials]]
+# bundle = "ollama"              # copies ~/.ollama/id_ed25519, mode 0600
+# ...or declare an ad-hoc host/container pair for anything not yet cataloged.
+# Ad-hoc entries from an untrusted project ./.coi/config.toml are gated
+# behind `coi trust` (bundle references are never gated — the host path comes
+# from COI's own catalog, not the referencing config):
+# [[credentials]]
+# host = "~/.config/some-tool/token.json"            # host file (~ expanded)
+# container = "/home/code/.config/some-tool/token.json" # absolute in-container path
+# mode = "0600"                  # optional chmod after copy
+
 [limits.cpu]
 count = ""           # "2", "0-3", "0,1,3" or "" for unlimited
 allowance = ""       # "50%", "25ms/100ms" or "" for unlimited
@@ -196,8 +217,8 @@ enforce = "soft"     # "hard" or "soft"
 swap = "true"        # "true", "false", or size like "1GiB"
 
 [limits.disk]
-read = ""            # "10MiB/s", "1000iops" or "" for unlimited
-write = ""           # "5MiB/s" or "" for unlimited
+read = ""            # bytes/sec: "10MiB", "1000iops" or "" for unlimited (no "/s" suffix)
+write = ""           # bytes/sec: "5MiB" or "" for unlimited (no "/s" suffix)
 max = ""             # Combined read+write limit
 priority = 0
 tmpfs_size = ""      # "" = disk-backed /tmp (default), "4GiB" = RAM-backed
