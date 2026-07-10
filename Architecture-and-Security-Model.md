@@ -63,13 +63,13 @@ COI copies AI tool credentials (e.g., `~/.claude/credentials`) into the containe
 
 ### Network Isolation
 
-Network access is controlled by firewalld direct rules at the host's FORWARD chain, applied per container network interface. Three modes are available:
+Network access is controlled by host-side nftables rules in the FORWARD chain, applied per container IP address. Three modes are available:
 
 **`restricted` (default)** - Internet access is allowed, but all RFC1918 private network ranges are blocked. The container can reach public services but cannot reach your internal network, databases, CI systems, or other machines on your subnet. Cloud metadata endpoints (169.254.169.254) and known C2 ports are also blocked.
 
 **`allowlist`** - Only explicitly listed domains or IP ranges are reachable. Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
 
-**`open`** - No network filtering. Use only when firewalld is unavailable or for fully trusted projects that require local network access.
+**`open`** - No network filtering. Use only when nftables/passwordless sudo is unavailable (or `use_sudo = false` is set) or for fully trusted projects that require local network access.
 
 See [Network Isolation](Network-Isolation) for the full configuration reference.
 
@@ -100,8 +100,8 @@ Detected threats are classified by severity and trigger automatic responses:
 
 | Severity | Response |
 |----------|----------|
-| LOW | Log to audit file |
-| MEDIUM | Log and alert |
+| INFO | Log to audit file |
+| WARNING | Log and alert |
 | HIGH | Log, alert, and pause the container |
 | CRITICAL | Log, alert, and kill the container |
 
@@ -138,8 +138,8 @@ Host machine
 │   ├── Filesystem watcher
 │   └── Network watcher → ~/.coi/audit/<name>.jsonl
 │
-└── Firewalld (host FORWARD chain)
-    └── nftables rules per container veth interface
+└── nftables (COI-managed rules in the host FORWARD chain)
+    └── rules applied per container IP
 ```
 
 ## What COI Does Not Protect Against
@@ -154,7 +154,7 @@ COI contains the blast radius of AI tool compromise. It does not prevent the AI 
 
 **Workspace file exfiltration** - The workspace is mounted read-write and the AI can read any file in it. In `restricted` and `allowlist` network modes, what the AI can do with those files externally is limited, but COI does not prevent the AI from reading your source code.
 
-For a full picture of what COI protects and does not protect, see [Does COI prevent prompt injection attacks?](FAQ#does-coi-prevent-prompt-injection-attacks) in the FAQ.
+For a full picture of what COI protects and does not protect, see [Does COI prevent prompt injection attacks?](FAQ-Security-and-Trust#does-coi-prevent-prompt-injection-attacks) in the FAQ.
 
 ## When COI Is the Right Tool
 

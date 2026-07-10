@@ -32,6 +32,7 @@
 - [System Health Check](System-Health-Check)
 - [Self-Update](Self-Update)
 - [Migration Guide](Migration-Guide)
+  - [Upgrading 0.9 → 0.10](Migration-Guide#upgrading-from-09-to-010)
   - [Upgrading 0.8 → 0.9](Migration-Guide#upgrading-from-08-to-09)
 
 **Help & Reference**

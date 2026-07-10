@@ -4,7 +4,7 @@ The `coi update` command and its documentation have moved to [System Health Chec
 
 ```bash
 coi update          # update to the latest release
-coi update --check  # check for updates without installing
+coi update core --check  # check for updates without installing
 coi update --force  # skip confirmation prompt
 ```
 

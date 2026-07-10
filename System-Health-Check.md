@@ -36,8 +36,8 @@ CRITICAL:
 NETWORKING:
   [OK]   Network bridge    : incusbr0 (10.128.178.1/24)
   [OK]   IP forwarding     : Enabled
-  [OK]   Firewalld         : Running with masquerade enabled (restricted mode available)
-  [OK]   Bridge FW zone    : Bridge incusbr0 is in trusted zone
+  [OK]   nft firewall      : nft available, Incus bridge NAT enabled (restricted mode available)
+  [OK]   Bridge forward    : Bridge incusbr0 forwarding OK
   [OK]   Docker FORWARD    : Docker running, FORWARD policy is not DROP
 
 MONITORING:
@@ -86,10 +86,10 @@ All 27 checks passed
 |----------|--------|
 | **System** | OS info and Colima/Lima detection, kernel version (warns if < 5.15) |
 | **Critical** | Incus availability and version (>= 6.1 required), group permissions, default image, image age, privileged profile detection (`security.privileged=true`), security posture (seccomp + AppArmor verification) |
-| **Networking** | Network bridge, IP forwarding, firewalld (mode-aware with masquerade check), bridge firewalld zone (warns if Incus bridge not in trusted zone), Docker FORWARD policy (warns if Docker sets FORWARD to DROP) |
+| **Networking** | Network bridge, IP forwarding, nft (mode-aware, with masquerade check), bridge forward rules (warns if FORWARD policy is DROP without bridge ACCEPT rules), iptables sudo, ufw conflict (warns if ufw's FORWARD DROP could block container traffic), Docker FORWARD policy (warns if Docker sets FORWARD to DROP) |
 | **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pools (per-pool stats; warns if <5GB free or >80% used, fails if <2GB free or >90% used) |
 | **Configuration** | Config files, network mode, tool |
-| **Status** | Running containers, saved sessions, orphaned resources (veth interfaces, firewall rules, zone bindings) |
+| **Status** | Running containers, saved sessions, orphaned resources (veth interfaces, nft rules/chains, iptables bridge rules) |
 | **Monitoring** | nftables availability (when NFT monitoring enabled), systemd-journal access, libsystemd, monitoring config, audit log directory, cgroup availability |
 | **Container Networking** | Container connectivity (DNS + HTTP to external host), network restriction verification (confirms restricted mode blocks private networks) |
 | **Optional** | DNS resolution, passwordless sudo, process monitoring capability (with `--verbose`) |
@@ -152,7 +152,7 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 
 ## Notes
 
-**Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` in the OS info. If firewalld is not available, it provides Colima-specific guidance. AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
+**Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` in the OS info. If `nft` is not available or passwordless sudo is not configured, the nft check provides Colima-specific guidance (set `mode = "open"`). AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
 
 **Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks will fail. Fix with: `incus profile unset default security.privileged`
 
@@ -164,7 +164,7 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 coi update
 
 # Check for updates without installing
-coi update --check
+coi update core --check
 
 # Skip confirmation prompt
 coi update --force

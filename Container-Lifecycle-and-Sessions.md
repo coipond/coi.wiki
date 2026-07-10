@@ -49,12 +49,17 @@ Keeps the **entire container** with all modifications:
 
 ### `coi persist`
 
-Converts a running ephemeral session to persistent mode:
+Converts one or more ephemeral containers to persistent mode:
 
 ```bash
-# Convert the current session to persistent (keeps the container on exit)
-coi persist
+# Convert a specific container to persistent (keeps it on exit)
+coi persist <container-name>
+
+# Convert all containers (with confirmation)
+coi persist --all
 ```
+
+Use `coi list` to see active containers and their persistence mode.
 
 This is useful when you started an ephemeral session but later decide you want to keep the container (e.g., after installing tools or setting up the environment).
 
@@ -142,7 +147,7 @@ Slots are allocated automatically when you run `coi shell`:
 - If slot 1 is already running, slot 2 is created
 - If slots 1 and 2 are running, slot 3 is created
 
-You never specify a slot number manually. Each `coi shell` in a new terminal picks the next available number.
+By default slots are allocated automatically — each `coi shell` in a new terminal picks the next available number. You can also pin a specific slot with `--slot N` (`0` means auto-allocate).
 
 ### What's Isolated Per Slot
 

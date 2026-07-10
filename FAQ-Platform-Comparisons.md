@@ -76,7 +76,7 @@ You can run AI tools inside any Linux VM, but a plain VM provides only **isolati
 | **Filesystem isolation** | Yes | Yes |
 | **Reverse shell detection** | No | Yes |
 | **Data exfiltration monitoring** | No | Yes |
-| **Network threat filtering** | Manual firewall setup | Automatic (firewalld + nftables) |
+| **Network threat filtering** | Manual firewall setup | Automatic (nftables) |
 | **Credential isolation** | Manual | Automatic |
 | **Supply-chain protection** | No | Yes (read-only `.git/hooks`, `.vscode`) |
 | **Session resume** | No | Yes |

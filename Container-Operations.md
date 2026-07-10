@@ -56,22 +56,24 @@ coi clean --force
 # Detect containers in unused storage pools
 coi clean --pools
 
-# Clean orphaned firewall rules, zone bindings, nft rules
+# Clean orphaned veths and stale nft/iptables rules
 coi clean --orphans
 
 # Dry run to see what would be cleaned
 coi clean --orphans --dry-run
 ```
 
-### Container Info
+### Session Info
 
 ```bash
-# Show info about the current workspace's container(s)
+# Show details of the current workspace's saved session (auto-detected)
 coi info
 
-# Show info about a specific container
-coi info <container-name>
+# Show details of a specific saved session
+coi info <session-id>
 ```
+
+`coi info` shows detailed information about a saved session, not a container — pass a session ID (see `coi sessions`), or omit it to auto-detect the current workspace's session.
 
 ### Version
 
@@ -97,7 +99,7 @@ coi run -- bash -c "pip install -r requirements.txt && python validate.py"
 
 Key differences from `coi shell`:
 
-- **No interactive prompt** - If the required image does not exist, the error is returned immediately rather than prompting to build
+- **No image-build prompt without a TTY** - When run from an interactive terminal, a missing image triggers the same build-it-now prompt as `coi shell`; when stdin is not a terminal (CI, pipes), the error is returned immediately instead
 - **No tmux** - The command runs directly without a tmux session wrapper
 - **Suitable for piped input** - Works correctly when stdin is not a terminal
 - **Same isolation** - Uses the same container isolation, credential protection, and network modes as `coi shell`
@@ -112,8 +114,8 @@ coi run -- ./build.sh                       # [container] image/persistent from 
 
 With `[container] persistent = true`, `coi run` reuses its stopped container on the next run (installed packages and caches survive between runs).
 
-> **Note: Build the Image First**
-> `coi run` does not prompt to build a missing image. Run `coi build` before using `coi run` in CI environments.
+> **Note: Build the Image First in CI**
+> Without an interactive terminal (CI, scripts, piped input), `coi run` cannot prompt to build a missing image and fails immediately. Run `coi build` before using `coi run` in CI environments.
 
 ## Advanced Container Operations
 

@@ -12,8 +12,15 @@ COI automatically mounts security-sensitive paths as **read-only** by default. T
 |------|------|------------|
 | `.git/hooks` | Git hooks execute on commits, pushes, etc. | Read-only mount |
 | `.git/config` | Can set `core.hooksPath` to bypass hooks protection | Read-only mount |
+| `.git/config.worktree` | Per-worktree config sink (with `extensions.worktreeConfig`) — can plant filter/diff/textconv drivers or `core.hooksPath` | Read-only mount |
+| `.git/info/attributes` | Can name filter/textconv drivers that run on the host's next git operation | Read-only mount |
 | `.husky` | Husky git hooks manager | Read-only mount |
 | `.vscode` | VS Code `tasks.json` can auto-execute, `settings.json` can inject shell args | Read-only mount |
+| `.coi` | Project COI config — an agent could otherwise weaken the *next* session's settings | Read-only mount |
+| `.claude/settings.json` | Claude Code project settings carry `hooks` the host auto-executes | Read-only mount |
+| `.claude/settings.local.json` | Same auto-executed `hooks` risk as `settings.json` | Read-only mount |
+
+In addition to this static list, COI dynamically discovers and protects each existing per-worktree git config file (`.git/worktrees/<name>/config.worktree`) at session setup, since those are config sinks too when `extensions.worktreeConfig` is enabled.
 
 ### How It Works
 
@@ -46,10 +53,12 @@ The Incus guest API (`/dev/incus`) is disabled on all COI containers via `securi
 If you need the AI to manage git hooks or other protected paths:
 
 ```toml
-# Via project config (.coi/config.toml in workspace)
+# Via trusted-scope config: ~/.coi/config.toml (or the file $COI_CONFIG points at)
 [git]
 writable_hooks = true
 ```
+
+Protection-weakening settings are honored **only from trusted-scope config**. A project config (`.coi/config.toml` inside the workspace) cannot weaken protections: COI's untrusted-config sanitizer strips keys like `writable_hooks = true` from it with a warning, since a cloned repo must not be able to disable its own read-only protection.
 
 ## Configuring Protected Paths
 
@@ -74,6 +83,8 @@ Replace the default list entirely (use with caution):
 protected_paths = [".git/hooks"]  # Only protect .git/hooks
 ```
 
+**Scope note:** because replacing the list can drop defaults, `protected_paths` is honored only from trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`). It is stripped, with a warning, from a cloned repo's `.coi/config.toml`; project configs can only *extend* protection via `additional_protected_paths`.
+
 ### Disable Protection
 
 > **Warning:** Disabling protection removes all `.git/hooks`, `.vscode`, and `.husky` read-only enforcement. An AI tool operating in a compromised project can then modify your git hooks to execute arbitrary code on every commit. Only use this if you fully understand and accept the supply-chain risk.
@@ -84,6 +95,8 @@ Not recommended, but available if needed:
 [security]
 disable_protection = true
 ```
+
+**Scope note:** `disable_protection` is honored only from trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`). It is stripped, with a warning, from a cloned repo's `.coi/config.toml`.
 
 ## Committing AI-Generated Code
 
@@ -152,7 +165,9 @@ safe_commit() {
 
 Containers set `git config --global user.useConfigOnly true` during setup, which forces git to **refuse commits** until `user.name` and `user.email` are explicitly configured. This prevents AI tools from accidentally committing as the container's default "code" user.
 
-The sandbox context file (`~/SANDBOX_CONTEXT.md`) guides AI tools through a priority-ordered identity discovery sequence:
+COI then seeds a real identity up front: it reads the host's **global** `git config --global user.name` / `user.email` (never project-local config) and writes that identity into the container's global git config. This is configurable via the `[git]` block — `name` / `email` pin an explicit container identity that overrides the host git config, and `seed_host_identity = false` disables the seeding (keeping only the fail-closed guard). All three keys are **trusted-scope only** — they are stripped from a project's `.coi/config.toml`, so an untrusted checkout cannot choose the commit author.
+
+When no identity was seeded (the host has none configured, or seeding is disabled), the sandbox context file (`~/SANDBOX_CONTEXT.md`) tells the AI tool to first check whether COI already configured `user.name`/`user.email`, and only then fall back to a priority-ordered discovery sequence:
 
 1. **SSH agent** - parse the username from the SSH greeting, look up via platform API
 2. **GitHub CLI** - `gh api user` for name/email
@@ -165,8 +180,9 @@ This ensures commits always carry the real developer's identity, not a fabricate
 
 COI rejects symlinked protected paths to prevent attacks where a symlink could trick COI into mounting arbitrary host paths as read-only (or failing to protect the real path).
 
-- Symlinked `.git` directories (git worktrees) are safely skipped
-- `.git` as a file (submodules) is safely handled
+- Linked git worktrees (`.git` as a *file* pointing at git internals outside the workspace) are supported: COI resolves the external gitdir and common dir, mounts the common dir so git works, and re-covers its auto-executing subpaths (`hooks`, `config`, `info/attributes`, `worktrees/*/config.worktree`) with the same read-only protection a normal repo's `.git` gets — synthesizing empty read-only placeholders for absent ones
+- A bidirectional-link guard rejects malicious `gitdir:` pointers (e.g. an untrusted repo pointing at `~/.ssh`): the external dir is mounted only if its `gitdir` back-pointer resolves to this workspace and it is a real object store; on any guard failure COI fails closed (nothing mounted)
+- When `.git` indirection still cannot be handled (e.g. `.git` is a symlink, or a submodule's `.git` file), COI surfaces a setup warning instead of silently skipping git path protection, and continues protecting unrelated paths like `.vscode`
 - Symlinked protected paths like `.vscode -> /etc/passwd` are rejected
 
 ## Permission Mode

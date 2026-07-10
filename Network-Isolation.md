@@ -2,7 +2,7 @@
 
 COI provides network isolation to protect your host and private networks from container access.
 
-**Requirements:** Network isolation (restricted/allowlist modes) requires **firewalld** to be installed and running. COI uses firewalld direct rules to filter container traffic in the FORWARD chain. If firewalld is not available, you'll need to set `[network] mode = "open"` in config or install and configure firewalld.
+**Requirements:** Network isolation (restricted/allowlist modes) requires **nftables** (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). COI uses nftables rules to filter container traffic in the FORWARD chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
 
 ## Network Modes
 
@@ -102,7 +102,7 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 
 ### Accessing Services from the Host
 
-By default, COI allows the **host machine** to access services running in containers. This works by adding an allow rule for the gateway IP (which represents the host) **before** the RFC1918 block rules. Since firewalld evaluates rules by priority, the gateway IP is allowed while other private IPs are still blocked.
+By default, COI allows the **host machine** to access services running in containers. This works by adding an allow rule for the gateway IP (which represents the host) **before** the RFC1918 block rules. Since the COI-managed nftables rules order the gateway allow rule before the RFC1918 reject rules, the gateway IP is allowed while other private IPs are still blocked.
 
 For example, if a web server runs on port 3000 in the container:
 
@@ -125,7 +125,7 @@ allow_local_network_access = true  # Allow all RFC1918, not just gateway
 
 **Default behavior:** Only the host (gateway IP) can access container services. Other machines on your local network cannot, even if they're on the same subnet.
 
-**Note:** Firewalld rules filter traffic at the FORWARD chain level. All traffic from the container to the gateway IP is permitted to allow host-to-container communication.
+**Note:** Nftables rules filter forwarded container traffic. All traffic from the container to the gateway IP is permitted to allow host-to-container communication.
 
 ### Troubleshooting Container Access
 
@@ -135,9 +135,9 @@ If you see "Connection refused" when trying to access container services:
 2. Check container IP: `coi list` (shows IPv4 for running containers)
 3. Ensure firewall allows traffic to the bridge network
 
-## Firewalld Setup
+## Nftables Setup
 
-Network isolation (restricted/allowlist modes) requires firewalld. If you see the error "firewalld is not available", you have two options:
+Network isolation (restricted/allowlist modes) requires nftables. If you see the error "nft is not available or passwordless sudo is not configured", you have two options:
 
 ### Option 1: Use Open Network Mode (Quick Fix)
 
@@ -147,62 +147,55 @@ Network isolation (restricted/allowlist modes) requires firewalld. If you see th
 mode = "open"
 ```
 
-This disables egress filtering but allows you to work immediately.
+This disables egress filtering but allows you to work immediately. If you also want COI to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](#running-without-sudo-use_sudo--false)).
 
-### Option 2: Install and Configure Firewalld (Recommended)
+### Option 2: Install and Configure Nftables (Recommended)
 
-Firewalld provides the FORWARD chain filtering needed for network isolation. Follow these steps:
+Nftables provides the FORWARD chain filtering needed for network isolation. Re-running `install.sh` sets this up automatically, or do it manually:
 
 ```bash
-# 1. Install firewalld (Ubuntu/Debian)
-sudo apt install firewalld
+# 1. Install nftables (Ubuntu/Debian)
+sudo apt install nftables
 
-# 2. Enable and start firewalld
-sudo systemctl enable --now firewalld
-
-# 3. Enable masquerading for container NAT
-sudo firewall-cmd --permanent --add-masquerade
-sudo firewall-cmd --reload
-
-# 4. Verify firewalld is running
-sudo firewall-cmd --state
-
-# 5. Allow COI to manage firewall rules (passwordless sudo)
-echo "$USER ALL=(ALL) NOPASSWD: /usr/bin/firewall-cmd" | sudo tee /etc/sudoers.d/coi-firewalld
-sudo chmod 440 /etc/sudoers.d/coi-firewalld
+# 2. Allow COI to manage firewall rules (passwordless sudo for nft)
+echo "$USER ALL=(ALL) NOPASSWD: /usr/sbin/nft" | sudo tee /etc/sudoers.d/coi-nft
+sudo chmod 0440 /etc/sudoers.d/coi-nft
 ```
+
+(If `nft` lives elsewhere on your distro, use the path from `command -v nft` in the sudoers rule — that is what `install.sh` does.)
 
 ### Key Points
 
-- Firewalld must be running for network isolation to work
-- COI adds direct rules to the FORWARD chain to filter container traffic
+- nftables plus passwordless sudo for `nft` must be available for network isolation to work
+- COI adds nftables rules to the FORWARD chain to filter container traffic
 - Rules are scoped by container IP address for precise filtering
 - Rules are removed when containers are stopped/deleted
 
 ### How It Works
 
 - COI gets the container's IP address from Incus
-- Firewalld direct rules are added with priorities (lower = evaluated first)
+- Nftables rules are applied per container IP, with allow rules ordered before reject rules
 - Restricted mode: Allow gateway, block RFC1918, allow all else
 - Allowlist mode: Allow gateway, allow specific IPs, block RFC1918, block all else
+- If `nft` is unavailable and the host's FORWARD policy is DROP, COI falls back to iptables bridge rules so container traffic can still be forwarded
 
 ### Automatic Cleanup
 
-COI automatically manages firewalld resources to prevent accumulation of stale configurations:
+COI automatically manages firewall resources to prevent accumulation of stale configurations:
 
-- **Zone bindings cleanup**: When containers are deleted (via `coi kill` or `coi clean`), their veth interface zone bindings are automatically removed from firewalld
-- **Cleanup on all termination paths**: Firewall rules and veth zone bindings are cleaned up during normal exit, `coi shutdown`, `coi kill`, and when the security responder auto-kills a container
+- **Cleanup on all termination paths**: Firewall rules are cleaned up during normal exit, `coi shutdown`, `coi kill`, and when the security responder auto-kills a container
 - **Orphaned resource detection**: `coi clean --orphans` scans for and removes:
   - Orphaned veth interfaces (no master bridge)
-  - Orphaned firewall rules (for non-existent container IPs)
-  - Orphaned firewalld zone bindings (veths registered in zones but no longer exist on the system)
+  - Orphaned nft rules (for non-existent container IPs)
+  - Orphaned IPv6 block rules (for containers no longer running)
   - Orphaned nftables monitoring rules and chains (when nftables monitoring is enabled)
+  - Orphaned iptables bridge rules (coi-bridge-forward rules with no COI containers running)
 
-This prevents firewalld from accumulating stale interface bindings over time, which could otherwise cause configuration bloat and potential conflicts.
+This prevents nftables from accumulating stale rules over time, which could otherwise cause configuration bloat and potential conflicts.
 
 **Manual cleanup:**
 ```bash
-# Clean up all orphaned resources (veths, firewall rules, zone bindings, nft rules)
+# Clean up all orphaned resources (veths and stale nft/iptables rules)
 coi clean --orphans
 
 # Dry run to see what would be cleaned
@@ -222,7 +215,7 @@ coi clean --orphans --dry-run
 
 5. **Combine with security monitoring** - Network isolation is a preventive control; [Security Monitoring](Security-Monitoring) is a detective control. Use both together. Monitoring logs network events even in open mode.
 
-6. **Clean up orphaned rules periodically** - If containers exit abnormally, firewalld rules can accumulate. Run `coi clean --orphans` or add a cron job to keep rules tidy.
+6. **Clean up orphaned rules periodically** - If containers exit abnormally, nftables rules can accumulate. Run `coi clean --orphans` or add a cron job to keep rules tidy.
 
 ---
 

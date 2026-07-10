@@ -71,15 +71,18 @@ max_duration = "8h"
 - **Check in profile configs** — `.coi/profiles/` belongs in your repo alongside your code. New team members get a working environment without manual setup.
 - **Use pinned image versions** — Reference `coi-myproject-v1.2` not `coi-myproject` in shared profiles. Mutable image names cause drift between team members' environments.
 - **Document profiles in the README** — List available profiles and their intended use (e.g., "use `--profile research` for untrusted dependencies"). Contributors shouldn't have to read `config.toml` to understand the workflow.
-- **Set resource limits in shared profiles** — Prevent runaway AI sessions from consuming all disk or CPU on shared machines:
+- **Set resource limits in shared profiles** — Prevent runaway AI sessions from monopolising memory or I/O bandwidth on shared machines:
 
 ```toml
 [limits.memory]
 limit = "8GiB"
 
 [limits.disk]
-max = "20GiB"
+read = "50MiB"   # max read rate (bytes/sec)
+write = "50MiB"  # max write rate (bytes/sec)
 ```
+
+Note that `[limits.disk]` settings (`read`, `write`, `max`) are I/O **rate** limits (bytes per second), not storage caps — they keep one container from starving others of disk bandwidth, but they do not bound how much disk space a session can consume. The only size cap available is `tmpfs_size`, which limits `/tmp` only.
 
 ## AI-Generated Code
 
@@ -95,7 +98,7 @@ git -c core.hooksPath=/dev/null commit --no-verify -m "ai: your message"
 ## Storage and Cleanup
 
 - Run `coi clean` periodically to remove stopped containers that were not cleanly deleted
-- Run `coi clean --orphans` if you notice firewalld rule accumulation (especially if Docker is also running on the host)
+- Run `coi clean --orphans` if you notice nftables rule accumulation (especially if Docker is also running on the host)
 - Run `coi image cleanup myproject- --keep 3` to prune old custom image versions
 - Check storage pool health with `coi health` — it reports per-pool free space and warns at 80% usage
 

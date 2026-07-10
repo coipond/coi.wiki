@@ -98,6 +98,7 @@ COI supports multiple AI coding tools through its extensible tool interface. Cur
 
 - **Claude Code** (default) - Anthropic's CLI agent
 - **opencode** - open-source AI coding agent
+- **pi** - open-source AI coding agent
 
 Coming soon:
 

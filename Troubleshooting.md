@@ -4,7 +4,7 @@
 
 **Symptom:** The agent stops producing output entirely - no error, no progress, just silence for minutes at a time. Often happens partway through `npm install`, a `cargo build`, running tests, or any operation that writes a lot of temporary data.
 
-**Cause:** `/tmp` inside the container is full. `/tmp` is a **tmpfs** - a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully - they freeze waiting for a write that will never succeed.
+**Cause:** `/tmp` inside the container is full. Since v0.7 `/tmp` is disk-backed by default (`tmpfs_size = ""`), so this freeze only applies when you have set `[limits.disk] tmpfs_size` in your config (or are running an older version) - in that case `/tmp` is a **tmpfs**, a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully - they freeze waiting for a write that will never succeed.
 
 Common sources of large `/tmp` usage:
 - `npm` / `yarn` / `pnpm` - package tarballs and unpack staging
@@ -232,7 +232,7 @@ Look for the Monitoring section to confirm `auto_pause=true` and other security 
 
 ## Firewall Rules Accumulating (Thousands of Rules)
 
-**Symptom:** `sudo firewall-cmd --direct --get-all-rules` shows hundreds or thousands of stale rules. System may slow down as firewalld processes a bloated ruleset.
+**Symptom:** `sudo nft list ruleset` shows hundreds or thousands of stale rules. System may slow down processing a bloated ruleset.
 
 **Cause:** This could happen when containers were killed via signals, `coi shutdown` was used without proper cleanup, or containers crashed. Older versions had paths where deferred firewall cleanup was skipped.
 
@@ -242,7 +242,7 @@ Look for the Monitoring section to confirm `auto_pause=true` and other security 
 # Dry run - see what would be cleaned
 coi clean --orphans --dry-run
 
-# Clean orphaned rules, zone bindings, and veth interfaces
+# Clean orphaned veth interfaces and stale nft rules
 coi clean --orphans
 ```
 

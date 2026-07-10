@@ -8,7 +8,7 @@ COI wraps your AI coding tool in an Incus system container with credential isola
 - **macOS** — requires [Colima](https://github.com/abiosoft/colima) or [Lima](https://github.com/lima-vm/lima) to provide a Linux VM; COI manages this transparently
 - **Windows** — not natively supported; use WSL2 with a Linux distribution inside
 
-Platform-specific setup (Incus installation, firewalld, group membership) is covered in the setup guides:
+Platform-specific setup (Incus installation, nftables/passwordless sudo, group membership) is covered in the setup guides:
 
 - [Linux Setup Guide](Linux-Setup-Guide)
 - [macOS Setup Guide](macOS-Setup-Guide)

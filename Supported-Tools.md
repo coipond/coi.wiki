@@ -33,10 +33,10 @@ You can configure Claude Code-specific settings in your `.coi/config.toml`:
 name = "claude"
 
 [tool.claude]
-effort_level = "medium"  # "low", "medium", or "high" (default: "medium")
+effort_level = "medium"  # "low", "medium", "high", "xhigh", "max", or "auto"
 ```
 
-The `effort_level` setting controls Claude's response thoroughness. COI automatically injects this setting to prevent the interactive effort selection prompt from appearing during autonomous shell sessions.
+The `effort_level` setting controls Claude's response thoroughness. By default it is unset, leaving the user in control of the effort level interactively inside Claude; when set, COI injects the configured level into the session. Either way, COI suppresses the interactive effort selection prompt during autonomous shell sessions.
 
 **Requirements:**
 - Claude account (shows login screen if not authenticated)

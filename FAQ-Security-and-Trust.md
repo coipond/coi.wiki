@@ -9,7 +9,7 @@ Common questions about what COI protects against, credential handling, and why C
 - ✅ **Credential exposure** - Your SSH keys, environment variables, and API tokens are not accessible to AI tools
 - ✅ **Host system access** - AI tools can't access your entire filesystem, only the mounted workspace
 - ✅ **Lateral movement** - Network isolation prevents access to local network resources (in restricted mode)
-- ✅ **Remote code execution blast radius** - Built-in firewalld networking limits access to private networks and metadata services in restricted mode, and allowlist mode can constrain egress to approved domains/IPs, reducing (but not eliminating) data exfiltration and command-and-control risk
+- ✅ **Remote code execution blast radius** - Built-in nftables-based network filtering limits access to private networks and metadata services in restricted mode, and allowlist mode can constrain egress to approved domains/IPs, reducing (but not eliminating) data exfiltration and command-and-control risk
 - ✅ **Persistent damage** - Ephemeral containers mean any malicious modifications are discarded
 - ✅ **Real-time threat detection** - Security monitoring detects reverse shells, data exfiltration attempts, and malicious patterns, automatically pausing or killing the container (see [Security Monitoring](Security-Monitoring))
 
@@ -63,7 +63,7 @@ Fair question. Here's what makes COI trustworthy:
 **Security by design:**
 
 - Credentials isolated by default (not mounted unless you configure it)
-- Network isolation with firewalld (blocks private networks by default)
+- Network isolation with nftables (blocks private networks by default)
 - Workspace-only mounting (AI can't access your entire filesystem)
 
 **Active development** - Regular updates, responsive to issues, community-driven improvements.
@@ -82,7 +82,7 @@ One of the more fitting aspects of this workflow: **COI is often built inside CO
 
 - Incus permissions (you must be in the `incus-admin` group)
 - Access to your workspace directory (the project you're working on)
-- Optional: firewalld sudo for network isolation (you can set `[network] mode = "open"` in config to avoid this)
+- Optional: passwordless sudo for `nft` for network isolation (you can decline it by setting `[network] use_sudo = false` and `mode = "open"` in config)
 
 **What AI tools can access:**
 

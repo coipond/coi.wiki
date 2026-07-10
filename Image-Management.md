@@ -83,7 +83,11 @@ sudo apt install -y rust-all python3.11 golang
 cargo install ripgrep
 exit
 
-# Publish the container as an image
+# Stop the container first — exit leaves a persistent container running,
+# and publish requires a stopped container
+coi container stop coi-workspace-1
+
+# Publish the stopped container as an image
 coi image publish coi-workspace-1 coi-dev-full
 ```
 

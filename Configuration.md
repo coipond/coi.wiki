@@ -140,7 +140,8 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"
 
 # Claude-specific settings
 [tool.claude]
-effort_level = "medium"      # "low", "medium", or "high"
+effort_level = "medium"      # "low", "medium", "high", "xhigh", "max", or "auto"
+                             # unset (default): user controls it interactively
 
 [shell]
 # use_tmux = true            # false = run the tool directly without a tmux
@@ -238,7 +239,7 @@ writable_hooks = false  # Allow container to write .git/hooks
 
 [security]
 # host_immutable = true        # Apply chattr +i to protected paths (default: true)
-# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".husky", ".vscode", ".coi"]
+# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".husky", ".vscode", ".coi", ".claude/settings.json", ".claude/settings.local.json"]
 # additional_protected_paths = [".idea", "Makefile"]
 # disable_protection = false
 

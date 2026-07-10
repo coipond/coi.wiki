@@ -17,7 +17,7 @@ coi build
 coi shell
 ```
 
-The install script handles Incus initialization, idmap configuration, firewalld setup, and ZFS storage automatically. The sections below cover manual setup for cases where the script can't auto-detect your environment.
+The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and ZFS storage automatically. The sections below cover manual setup for cases where the script can't auto-detect your environment.
 
 ## Arch Linux / CachyOS / Manjaro
 
@@ -78,23 +78,19 @@ sudo systemctl restart incus.service
 
 The COI install script detects and offers to fix this automatically.
 
-### Enable Firewalld
+### Set Up Nftables
 
-Firewalld is required for COI's network isolation modes (`restricted`, `allowlist`). Without it, only `mode = "open"` works.
-
-```bash
-sudo pacman -S firewalld
-sudo systemctl enable --now firewalld
-sudo firewall-cmd --permanent --add-masquerade
-sudo firewall-cmd --reload
-```
-
-If your bridge isn't getting trusted zone treatment (containers can't get IP addresses):
+Nftables (`nft`) plus passwordless sudo for it is required for COI's network isolation modes (`restricted`, `allowlist`). Without it, only `mode = "open"` works.
 
 ```bash
-sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
-sudo firewall-cmd --reload
+sudo pacman -S nftables
+
+# Allow COI to manage firewall rules (passwordless sudo for nft)
+echo "$USER ALL=(ALL) NOPASSWD: $(command -v nft)" | sudo tee /etc/sudoers.d/coi-nft
+sudo chmod 0440 /etc/sudoers.d/coi-nft
 ```
+
+Alternatively, re-run `install.sh` — it installs nftables and creates the sudoers rule automatically.
 
 ### Verify Setup
 
@@ -120,12 +116,13 @@ sudo usermod -aG incus-admin $USER
 sudo incus admin init --auto
 ```
 
-### Firewalld
+### Nftables and Firewalld
 
-Fedora ships with firewalld enabled by default. Enable masquerade for container internet access:
+COI's network isolation needs `nft` with passwordless sudo (`nft` is already present on Fedora; the install script or the sudoers rule from the Arch section above sets up the rest).
+
+Fedora also ships with firewalld enabled by default, which can block traffic on the Incus bridge. If containers can't get IP addresses or reach the internet, add the bridge to the trusted zone:
 
 ```bash
-sudo firewall-cmd --permanent --add-masquerade
 sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
@@ -154,10 +151,11 @@ sudo usermod -aG incus-admin $USER
 sudo incus admin init --auto
 ```
 
-Firewalld is the default firewall on openSUSE. Enable masquerade:
+COI's network isolation needs `nft` with passwordless sudo (see the Arch section above, or re-run `install.sh`).
+
+Firewalld is the default firewall on openSUSE and can block traffic on the Incus bridge. If containers can't get IP addresses, add the bridge to the trusted zone:
 
 ```bash
-sudo firewall-cmd --permanent --add-masquerade
 sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
@@ -180,7 +178,7 @@ sudo usermod -aG incus-admin $USER
 sudo incus admin init --auto
 ```
 
-The install script automatically detects ufw (Ubuntu's default firewall) and offers to replace it with firewalld, which COI requires for network isolation.
+The install script installs nftables and sets up the passwordless-sudo `nft` rule that COI requires for network isolation. ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case COI adds iptables bridge rules automatically.
 
 ## Common Issues Across Distros
 
@@ -196,16 +194,23 @@ sudo systemctl restart incus.service
 
 ### Containers Can't Get IP Addresses
 
-Ensure the Incus bridge is in the firewalld trusted zone:
+If your distro runs firewalld (Fedora, openSUSE), ensure the Incus bridge is in the trusted zone:
 
 ```bash
 sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
 
-### "firewalld is not available or not running"
+### "nft is not available or passwordless sudo is not configured"
 
-Either install and enable firewalld (see distro-specific sections above) or use open network mode:
+Either install nftables and configure passwordless sudo for `nft` (see distro-specific sections above, or re-run `install.sh`):
+
+```bash
+echo "$USER ALL=(ALL) NOPASSWD: $(command -v nft)" | sudo tee /etc/sudoers.d/coi-nft
+sudo chmod 0440 /etc/sudoers.d/coi-nft
+```
+
+Or use open network mode (add `use_sudo = false` if you want COI to never invoke sudo):
 
 ```toml
 # ~/.coi/config.toml

@@ -48,8 +48,8 @@ All limits are configured via config files or [profiles](Profiles). There are no
 
 `limit` is a hard ceiling on memory use (e.g., `"2GiB"`). When the container exceeds this limit:
 
-- With `enforce = "hard"` (default): the kernel OOM-kills the process that pushed it over the limit. The container keeps running but the killed process is gone.
-- With `enforce = "soft"`: the kernel attempts to reclaim memory by swapping and evicting caches before killing anything. The container may slow down significantly under memory pressure but is less likely to have processes killed.
+- With `enforce = "hard"`: the kernel OOM-kills the process that pushed it over the limit. The container keeps running but the killed process is gone.
+- With `enforce = "soft"` (default): the kernel attempts to reclaim memory by swapping and evicting caches before killing anything. The container may slow down significantly under memory pressure but is less likely to have processes killed.
 
 `swap` controls whether the container's processes can use swap space:
 
