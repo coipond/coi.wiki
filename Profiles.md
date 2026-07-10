@@ -26,7 +26,7 @@ Profile directories are scanned at two config levels:
 | 1 (lowest) | `~/.coi/profiles/NAME/config.toml` (user) |
 | 2 (highest) | `./.coi/profiles/NAME/config.toml` (project) |
 
-Profiles from all discovered locations are merged into a single namespace. If the same profile name is defined in more than one location, COI **refuses to start** and asks you to rename one so it's always unambiguous which profile is being applied. Operational CLI flags (`--persistent`, `--slot`, etc.) always override profile settings.
+Profiles from all discovered locations are merged into a single namespace. If the same profile name is defined in more than one location, COI **refuses to start** and asks you to rename one so it's always unambiguous which profile is being applied. Operational CLI flags (`--slot`, `--workspace`, `--resume`) are per-invocation choices, not configuration, and never conflict with profile settings.
 
 ## Profile Config Reference
 
@@ -283,29 +283,22 @@ count = "4"
 coi shell --profile rust-dev
 ```
 
-Profile settings are merged into the running config. CLI flags override profile values:
-
-```bash
-# Uses rust-dev profile but overrides persistence
-coi shell --profile rust-dev --persistent
-```
+Profile settings are merged into the running config. As of v0.10.0, an explicitly selected profile's `[container]` settings **win over the workspace's project config** (so an untrusted repo's `.coi/config.toml` can't silently override the profile you asked for).
 
 ### Create a Profile
 
 ```bash
-coi profile create rust-dev --image coi-rust --inherits default
-coi profile create limited --persistent --project
+coi profile create rust-dev --inherits default
+coi profile create limited --project
 ```
 
-Flags:
+Flags (as of v0.10.0 — profiles are authored by editing their `config.toml`, so `--image`/`--persistent` scaffolding flags are gone):
 
-- `--image <alias>` - set the profile's image
 - `--inherits <parent>` - set a parent profile to inherit from
-- `--persistent` - set `persistent = true`
 - `--user` - force creation in `~/.coi/profiles/`
 - `--project` - force creation in `./.coi/profiles/`
 
-Without `--user`/`--project`, the location auto-detects: project `.coi/` if it exists, otherwise `~/.coi/`.
+Without `--user`/`--project`, the location auto-detects: project `.coi/` if it exists, otherwise `~/.coi/`. Settings like `[container] image` / `persistent` are edited into the created `config.toml` afterwards (`coi profile edit <name>`).
 
 ### Edit a Profile
 

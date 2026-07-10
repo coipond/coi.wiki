@@ -11,9 +11,12 @@ Anthropic's official CLI tool for AI-assisted coding.
 ```bash
 # Use Claude Code (default)
 coi shell
+```
 
-# Explicit tool selection
-coi shell --tool claude
+```toml
+# Explicit tool selection (config or profile; the --tool flag was removed in v0.10.0)
+[tool]
+name = "claude"
 ```
 
 **Configuration:**
@@ -43,19 +46,18 @@ The `effort_level` setting controls Claude's response thoroughness. COI automati
 
 Open-source AI coding agent from [opencode.ai](https://opencode.ai).
 
-```bash
-# Use opencode
-coi shell --tool opencode
-
-# Or configure as default in .coi/config.toml
+```toml
+# Select opencode in .coi/config.toml, ~/.coi/config.toml, or a profile
 [tool]
 name = "opencode"
 ```
 
+A per-tool [profile](Profiles) is the ergonomic equivalent of the removed `--tool` flag: `coi shell --profile opencode-dev` carries the tool's whole setup, not just its name.
+
 **Configuration:**
 - Config file: `~/.config/opencode/opencode.json` (XDG-compliant location)
 - Session storage: `.opencode/` in workspace directory (SQLite database)
-- Resume: `coi shell --tool opencode --resume` (or `--continue`, both are aliases)
+- Resume: `coi shell --resume` with `[tool] name = "opencode"` configured (or `--continue`, both are aliases)
 
 **Requirements:**
 - API key required (unlike Claude, opencode won't start without one)
@@ -86,11 +88,8 @@ name = "opencode"
 
 AI coding assistant from [pi.dev](https://pi.dev).
 
-```bash
-# Use pi
-coi shell --tool pi
-
-# Or configure as default in .coi/config.toml
+```toml
+# Select pi in .coi/config.toml, ~/.coi/config.toml, or a profile
 [tool]
 name = "pi"
 ```
@@ -99,7 +98,7 @@ name = "pi"
 - Config directory: `~/.pi/agent/`
 - Essential config files copied from host: `settings.json`, `models.json`, `auth.json`, `AGENTS.md`
 - Session storage: redirected to `.pi-sessions/` in the workspace (via `PI_CODING_AGENT_SESSION_DIR`) so sessions survive ephemeral container recreation
-- Resume: `coi shell --tool pi --resume` (pi auto-continues via `--continue`; it manages its own session discovery)
+- Resume: `coi shell --resume` with `[tool] name = "pi"` configured (pi auto-continues via `--continue`; it manages its own session discovery)
 
 **Context injection:** pi has no permission-bypass system (it runs autonomously without a permission gate), so `permission_mode` is effectively a no-op. Sandbox context is injected by symlinking `~/.pi/agent/APPEND_SYSTEM.md` to `~/SANDBOX_CONTEXT.md` — pi appends `APPEND_SYSTEM.md` to its system prompt without replacing your `AGENTS.md`.
 
@@ -123,12 +122,7 @@ forward_env = ["ANTHROPIC_API_KEY"]
 
 ## Tool Selection
 
-### Per-Session (CLI Flag)
-
-```bash
-coi shell --tool opencode
-coi shell --tool claude
-```
+Tool selection is config-only (as of v0.10.0 — the `--tool` flag was removed). For per-invocation switching, use a per-tool [profile](Profiles): `coi shell --profile opencode-dev`.
 
 ### Per-Project (.coi/config.toml)
 
@@ -147,7 +141,19 @@ name = "opencode"
 name = "opencode"
 ```
 
-**Precedence:** CLI flag > `.coi/config.toml` > global config > `"claude"` (default)
+**Precedence:** profile (`--profile`) > `.coi/config.toml` > global config > `"claude"` (default)
+
+## Tool Credentials and Third-Party Providers
+
+The credential files each built-in tool needs (listed under "Configuration" above) come from COI's embedded **credential catalog** and are copied into fresh containers automatically — pushed, chowned to the container user, never bind-mounted. As of v0.10.0 the same catalog serves tools that *aren't* COI-managed AI tools: a profile or config can reference a named bundle, or declare an ad-hoc file, via `[[credentials]]`:
+
+```toml
+# e.g. a profile that runs Claude through Ollama Cloud
+[[credentials]]
+bundle = "ollama"          # copies ~/.ollama/id_ed25519 into the container, mode 0600
+```
+
+See [Configuration](Configuration) for the ad-hoc form and the trust model (ad-hoc entries from untrusted project configs are gated behind `coi trust`).
 
 ## Permission Mode
 

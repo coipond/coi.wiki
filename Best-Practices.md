@@ -9,7 +9,7 @@ Recommended patterns for getting the most out of COI safely and efficiently, dra
 | Use case | Recommended mode |
 |----------|-----------------|
 | Code review, refactoring, writing tests | Ephemeral (default) |
-| Installing language runtimes or build tools | Persistent (`--persistent`) |
+| Installing language runtimes or build tools | Persistent (`[container] persistent = true`) |
 | Long-running overnight tasks | Persistent |
 | Untrusted or unfamiliar codebase | Ephemeral — malicious container state is discarded on exit |
 | Parallel feature work | Ephemeral multi-slot (each slot isolated, same workspace) |
@@ -55,7 +55,7 @@ When in doubt, start with `restricted`. If package managers fail, add the requir
 
 ## Long-Running and Overnight Tasks
 
-- Use `--persistent` so the container survives if the session disconnects
+- Use persistent mode (`[container] persistent = true` in your project config or profile) so the container survives if the session disconnects
 - Use `coi attach` to reconnect to a running session from a different terminal
 - Set a `max_duration` limit in your profile to prevent runaway tasks from consuming resources indefinitely:
 

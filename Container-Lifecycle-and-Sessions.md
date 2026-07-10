@@ -14,8 +14,8 @@ Understanding how containers and sessions work in COI.
 
 3. **On cleanup** (when you exit/detach):
    - Session data (tool config directory) is **always** saved to `~/.coi/sessions-<tool>/`
-   - If `--persistent` was NOT set: container is deleted after saving
-   - If `--persistent` was set: container is kept for reuse
+   - If persistent mode is NOT enabled: container is deleted after saving
+   - If persistent mode is enabled (`[container] persistent = true` in config or profile, as of v0.10.0 — previously the `--persistent` flag): container is kept for reuse
    - Cleanup is protected by `sync.Once` to prevent race conditions between signal handlers and deferred cleanup
 
 4. **Docker/Compose support**: Session containers automatically get Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod/setxattr`) applied before the container starts, so Docker and Docker Compose work out of the box inside sessions.
@@ -25,7 +25,7 @@ Understanding how containers and sessions work in COI.
 | Mode | Workspace Files | AI Tool Session | Container State |
 |------|----------------|-----------------|-----------------|
 | **Default (ephemeral)** | Always saved | Always saved | Deleted |
-| **`--persistent`** | Always saved | Always saved | Kept |
+| **Persistent (`persistent = true`)** | Always saved | Always saved | Kept |
 
 ## Session vs Container Persistence
 
@@ -38,12 +38,14 @@ Restores the **AI tool conversation** in a fresh container:
 - **Profile auto-restore**: The profile used when the session was originally created is automatically restored - no need to pass `--profile` again. Explicitly passing `--profile` on resume overrides the saved profile.
 - **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature)
 
-### `--persistent` Flag
+### Persistent Mode (`[container] persistent = true`)
 
 Keeps the **entire container** with all modifications:
 
 - Use when you've installed tools, built artifacts, or modified the environment
 - `coi attach` reconnects to the same container with everything intact
+- Set it in the project's `./.coi/config.toml`, your user config, or a profile — there is no CLI flag (as of v0.10.0)
+- On `--resume`, an *explicitly configured* `persistent` wins over the resumed session's saved mode, so config can convert a session's persistence; when unset, the saved mode is inherited
 
 ### `coi persist`
 
@@ -102,12 +104,12 @@ NODE_ENV = "development"
 
 - `exit` in bash → exits bash but keeps container running (use for temporary shell exit)
 - `Ctrl+b d` → detaches from tmux, container stays running
-- `close` or `sudo poweroff` → stops container, session is saved, then container is deleted (or kept if `--persistent`). The `close` command is a safe alias for `poweroff` that only exists inside COI containers, preventing accidental host shutdowns if typed outside the container.
+- `close` or `sudo poweroff` → stops container, session is saved, then container is deleted (or kept in persistent mode). The `close` command is a safe alias for `poweroff` that only exists inside COI containers, preventing accidental host shutdowns if typed outside the container.
 
 ### From Outside (Host)
 
-- `coi shutdown <name>` → graceful stop with session save, then delete (60s timeout by default)
-- `coi shutdown --timeout=30 <name>` → graceful stop with 30s timeout
+- `coi shutdown <name>` → graceful stop with session save, then delete (60s grace window by default)
+- The grace window is config, not a flag (as of v0.10.0): `[container] shutdown_timeout = 30`
 - `coi shutdown --all` → graceful stop all containers (with confirmation)
 - `coi shutdown --all --force` → graceful stop all without confirmation
 - `coi kill <name>` → force stop and delete immediately
@@ -191,15 +193,21 @@ coi shell --resume           # Continue conversation in fresh container
 
 **Note:** `exit` in bash keeps the container running - use `sudo poweroff` or `sudo shutdown 0` to properly end the session. Both require sudo but no password.
 
-### Long-Running Project (`--persistent`)
+### Long-Running Project (persistent mode)
+
+```toml
+# ./.coi/config.toml
+[container]
+persistent = true
+```
 
 ```bash
-coi shell --persistent       # Start persistent session
+coi shell                    # Start persistent session (per config above)
 # ... install tools, build things ...
 # Press Ctrl+b d to detach
 coi attach                   # Reconnect to same container with all tools
 sudo poweroff                # When done, shutdown and save
-coi shell --persistent --resume  # Resume with all installed tools intact
+coi shell --resume           # Resume with all installed tools intact
 ```
 
 ### Parallel Sessions (Multi-Slot)

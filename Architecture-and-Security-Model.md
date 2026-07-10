@@ -119,7 +119,7 @@ Sessions are ephemeral by default. When a session ends:
 
 This means a compromised or corrupted container is automatically cleaned up on exit. The next `coi shell` starts from a clean image.
 
-Use `--persistent` when you need the container state to survive (e.g., after installing tools or building artifacts), with the understanding that persistent containers accumulate state between sessions.
+Use persistent mode (`[container] persistent = true` in config or a profile) when you need the container state to survive (e.g., after installing tools or building artifacts), with the understanding that persistent containers accumulate state between sessions.
 
 ## How the Pieces Fit Together
 

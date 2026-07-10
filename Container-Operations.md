@@ -102,13 +102,15 @@ Key differences from `coi shell`:
 - **Suitable for piped input** - Works correctly when stdin is not a terminal
 - **Same isolation** - Uses the same container isolation, credential protection, and network modes as `coi shell`
 
-All session flags are supported:
+All operational session flags are supported; image and persistence come from config or the selected profile (as of v0.10.0):
 
 ```bash
-coi run --profile rust-dev -- cargo test
-coi run --persistent -- npm install         # keep container for reuse
-coi run --image coi-custom -- ./build.sh
+coi run --profile rust-dev -- cargo test    # profile carries image/persistence/limits
+coi run --slot 2 -- npm install
+coi run -- ./build.sh                       # [container] image/persistent from config
 ```
+
+With `[container] persistent = true`, `coi run` reuses its stopped container on the next run (installed packages and caches survive between runs).
 
 > **Note: Build the Image First**
 > `coi run` does not prompt to build a missing image. Run `coi build` before using `coi run` in CI environments.

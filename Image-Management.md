@@ -73,8 +73,9 @@ coi image cleanup my-project- --keep 1
 ### Workflow 1: Install Tools in Container
 
 ```bash
-# Start a session and install tools
-coi shell --persistent
+# Start a persistent session ([container] persistent = true in your
+# project config or profile — as of v0.10.0 there is no --persistent flag)
+coi shell
 
 # Inside container: install your tools
 sudo apt update
@@ -84,17 +85,23 @@ exit
 
 # Publish the container as an image
 coi image publish coi-workspace-1 coi-dev-full
+```
 
-# Use the custom image
-coi shell --image coi-dev-full
+Then select the custom image in config (or a profile):
+
+```toml
+# ./.coi/config.toml
+[container]
+image = "coi-dev-full"
 ```
 
 ### Workflow 2: Profile with Build Script
 
-Create a profile directory with a `[container.build]` section:
+Create a profile directory, then declare the image and a `[container.build]` section in its config:
 
 ```bash
-coi profile create my-custom --image my-custom-image
+coi profile create my-custom
+coi profile edit my-custom
 ```
 
 Edit `~/.coi/profiles/my-custom/config.toml`:
@@ -131,14 +138,19 @@ coi shell --profile my-custom
 Create standardized images for your team:
 
 ```bash
-# Create team image with specific tools
-coi shell --persistent
+# Create team image with specific tools (persistent session via config)
+coi shell
 # Install team tools...
 exit
 coi image publish coi-workspace-1 team-nodejs-2024
+```
 
-# Team members use it
-coi shell --image team-nodejs-2024
+Team members select it via the shared project config:
+
+```toml
+# ./.coi/config.toml (committed to the repo)
+[container]
+image = "team-nodejs-2024"
 ```
 
 ### Project-Specific Images
@@ -161,15 +173,18 @@ coi image cleanup myproject- --keep 3
 
 ## Image Compression
 
-By default, Incus compresses images with gzip when publishing. Use `--compression` to control the algorithm:
+By default, Incus compresses images with gzip when publishing. For `coi build`, the algorithm is a config key (as of v0.10.0 — the `coi build --compression` flag was removed); `coi image publish` keeps its `--compression` flag as raw plumbing:
+
+```toml
+# Global, per-project, or per-profile — like all of [container]
+[container.build]
+compression = "none"   # fastest, larger images — good for iteration
+# compression = "xz"   # highest ratio, slowest — good for distribution
+```
 
 ```bash
-# Skip compression entirely (fastest, larger images - good for iteration)
-coi build --compression none
-coi image publish my-container my-image --compression none
-
-# Use xz for high compression ratio (slowest, smallest images - good for distribution)
-coi build --compression xz
+coi build                                           # uses [container.build] compression
+coi image publish my-container my-image --compression none   # publish keeps the flag
 ```
 
 **Available values:** `none`, `gzip` (default), `xz`, or any algorithm supported by Incus. The value is passed directly to `incus publish --compression`.
@@ -231,7 +246,7 @@ Create a `.mise.toml` in your project root to pin runtime versions per-project. 
 
 - Images are stored locally in Incus
 - Publishing an image captures the complete container state
-- Custom images can be used with `--image` flag
+- Custom images are selected via `[container] image` in config or a profile
 - Image cleanup helps manage disk space
 - Use descriptive names and versions for easy identification
 
@@ -270,7 +285,8 @@ If running in a terminal, COI prompts interactively and will build on confirmati
 - **Custom build script error** - Run the script manually in a persistent container to debug:
 
 ```bash
-coi shell --persistent
+# with [container] persistent = true in config:
+coi shell
 # run your build.sh steps manually and check for errors
 ```
 

@@ -17,13 +17,13 @@ Settings are loaded in order, with later sources overriding earlier ones:
 | Priority | Source | Path |
 |----------|--------|------|
 | 1 (lowest) | Built-in defaults | embedded `profiles/default/config.toml` |
-| 2 | User config | `~/.coi/config.toml` |
+| 2 | User config | `~/.coi/config.toml` (or the file `$COI_CONFIG` points at) |
 | 3 | Project config | `./.coi/config.toml` (repo root) |
-| 4 | `COI_CONFIG` env var | Path to a custom config file |
-| 5 | Environment variables | `CLAUDE_ON_INCUS_*`, `COI_*` |
-| 6 (highest) | Operational CLI flags | `--workspace`, `--slot`, `--persistent`, `--resume`, `--profile`, `--image` |
+| 4 (highest) | Profile | selected with `coi shell/run --profile <name>` |
 
 Each layer only overrides the fields it explicitly sets. Unset fields inherit from the previous layer.
+
+**There is no environment-variable config layer** (as of v0.10.0): the legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed — they silently outranked explicit config. `$COI_CONFIG` itself and test/debug toggles still exist, but they *select or diagnose*, they don't configure. CLI flags are operational only (`--workspace`, `--slot`, `--resume`/`--continue`, `--profile`) and never carry configuration.
 
 ## Per-Repository Configuration
 
@@ -141,6 +141,10 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # Claude-specific settings
 [tool.claude]
 effort_level = "medium"      # "low", "medium", or "high"
+
+[shell]
+# use_tmux = true            # false = run the tool directly without a tmux
+#                            # session (was the removed `--tmux` flag)
 
 [paths]
 sessions_dir = "~/.coi/sessions"
@@ -273,37 +277,32 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 ## Environment Variables
 
-These environment variables override config file values (but are overridden by operational CLI flags):
+There is **no env-var config layer** (as of v0.10.0). The legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed entirely — a stray value in a shell profile could silently defeat explicit config. Their replacements are ordinary config keys:
 
-| Variable | Effect |
-|----------|--------|
-| `COI_CONFIG` | Path to a custom config file (loaded after project config) |
-| `CLAUDE_ON_INCUS_IMAGE` | Override default image |
-| `CLAUDE_ON_INCUS_SESSIONS_DIR` | Override sessions directory |
-| `CLAUDE_ON_INCUS_STORAGE_DIR` | Override storage directory |
-| `CLAUDE_ON_INCUS_PERSISTENT` | Set `true` or `1` for persistent mode |
-| `COI_LIMIT_CPU` | CPU count limit |
-| `COI_LIMIT_CPU_ALLOWANCE` | CPU allowance limit |
-| `COI_LIMIT_MEMORY` | Memory limit |
-| `COI_LIMIT_MEMORY_SWAP` | Swap limit |
-| `COI_LIMIT_DISK_READ` | Disk read rate limit |
-| `COI_LIMIT_DISK_WRITE` | Disk write rate limit |
-| `COI_LIMIT_DURATION` | Maximum runtime duration |
+| Removed variable | Config replacement |
+|------------------|--------------------|
+| `CLAUDE_ON_INCUS_IMAGE` | `[container] image` |
+| `CLAUDE_ON_INCUS_PERSISTENT` | `[container] persistent` |
+| `CLAUDE_ON_INCUS_SESSIONS_DIR` / `_STORAGE_DIR` | `[paths] sessions_dir` / `storage_dir` |
+| `COI_LIMIT_CPU` / `_CPU_ALLOWANCE` | `[limits.cpu] count` / `allowance` |
+| `COI_LIMIT_MEMORY` / `_MEMORY_SWAP` | `[limits.memory] limit` / `swap` |
+| `COI_LIMIT_DISK_READ` / `_DISK_WRITE` | `[limits.disk] read` / `write` |
+| `COI_LIMIT_DURATION` | `[limits.runtime] max_duration` |
+
+`COI_CONFIG` still exists — it *selects* which user config file to load instead of `~/.coi/config.toml`; it doesn't configure anything itself.
 
 ## CLI Flags
 
-Only operational flags remain on the CLI. All container customization (network, mounts, environment, SSH, monitoring, timezone, resource limits, etc.) is now configured exclusively via config files or [profiles](Profiles).
+Only operational, per-invocation flags remain on the CLI (as of v0.10.0). Everything config-shaped — image, persistence, tool selection, tmux, network, mounts, environment, SSH, monitoring, timezone, resource limits — lives exclusively in config files or [profiles](Profiles). Using a removed flag fails with a migration hint naming the exact replacement key.
 
-**Kept operational flags:**
+**Operational flags (global):**
 
 ```bash
 coi shell \
   --workspace /path/to/project \
   --slot 2 \
-  --persistent \
   --resume \
-  --profile rust-dev \
-  --image coi-custom
+  --profile rust-dev
 ```
 
 **Shell-only flags:**
@@ -311,10 +310,19 @@ coi shell \
 ```bash
 coi shell --debug          # Launch bash instead of AI tool (for debugging)
 coi shell --background     # Run in background
-coi shell --tmux           # Attach to tmux session
 coi shell --container NAME # Target specific container
-coi shell --tool opencode  # Select AI tool
 ```
+
+**Removed flags and their config keys:**
+
+| Removed flag | Config replacement |
+|--------------|--------------------|
+| `--image` | `[container] image = "..."` |
+| `--persistent` | `[container] persistent = true` |
+| `--tmux` / `--tmux=false` | `[shell] use_tmux = true/false` |
+| `--tool <name>` | `[tool] name = "..."` (a per-tool [profile](Profiles) also carries the tool's whole setup) |
+| `coi build --compression` | `[container.build] compression = "..."` |
+| `coi shutdown --timeout` | `[container] shutdown_timeout = <seconds>` |
 
 ## Sandbox Context File
 

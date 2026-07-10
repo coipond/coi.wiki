@@ -70,10 +70,11 @@ done
 ```bash
 #!/bin/bash
 # Start a persistent session, run an AI task, capture results
+# (persistence comes from config: [container] persistent = true)
 
 # Launch and wait for the session to be ready
-coi shell --persistent
-SESSION=$(coi list --format=json | jq -r '.active_containers[0].name')
+coi shell
+SESSION=$(coi list --running --format=json | jq -r '.active_containers[0].name')
 
 # Send task and wait for completion
 coi tmux send "$SESSION" "analyze code for security issues"
@@ -105,7 +106,8 @@ done
 
 ```bash
 # Queue multiple AI tasks to run overnight
-coi shell --persistent --slot 1 &
+# (persistence via config: [container] persistent = true)
+coi shell --slot 1 &
 sleep 5
 coi tmux send coi-workspace-1 "refactor module A"
 coi tmux send coi-workspace-1 "refactor module B"

@@ -4,6 +4,60 @@ This page documents breaking changes between COI versions and how to migrate. Ch
 
 ---
 
+# Upgrading from 0.9 to 0.10
+
+0.10 completes a single principle: **the configuration hierarchy is exactly `defaults → user config ($COI_CONFIG) → project config → profile` — nothing else.** All config-shaped CLI flags and both legacy env-var config layers are gone. Using a removed flag fails with a migration hint naming the exact replacement key, so `coi update` + running your usual command tells you precisely what to move where.
+
+```bash
+coi update          # get the 0.10 binary
+coi version         # confirm 0.10.x
+coi health --verbose
+```
+
+## Action may be required
+
+### 1. Config-shaped CLI flags were removed
+
+| Removed flag | Config replacement (global, per-project, or per-profile) |
+|--------------|----------------------------------------------------------|
+| `--image` | `[container] image = "..."` |
+| `--persistent` | `[container] persistent = true` |
+| `--tmux` / `--tmux=false` | `[shell] use_tmux = true/false` |
+| `--tool <name>` | `[tool] name = "..."` (a per-tool [profile](Profiles) carries the tool's whole setup) |
+| `coi build --compression` | `[container.build] compression = "..."` |
+| `coi shutdown --timeout` | `[container] shutdown_timeout = <seconds>` |
+| `coi profile create --image/--persistent` | edit the created profile's `config.toml` (`coi profile edit <name>`); only `--inherits` still seeds the scaffold |
+
+Only operational flags remain: `--workspace`, `--slot`, `--resume`/`--continue`, `--profile` (plus `coi shell`'s `--debug`, `--background`, `--container`). `coi image publish --compression` stays — it is raw plumbing.
+
+### 2. Env-var config overrides were removed entirely
+
+`CLAUDE_ON_INCUS_IMAGE` / `_PERSISTENT` / `_SESSIONS_DIR` / `_STORAGE_DIR` and every `COI_LIMIT_*` variable are now **ignored**. If any live in your shell profile or CI, move them to config keys — see the table on the [Configuration](Configuration#environment-variables) page. `$COI_CONFIG` still selects the user config file; it doesn't configure anything itself.
+
+### 3. The `claude-on-incus` name is fully retired
+
+The installer and Makefile no longer create the `claude-on-incus` symlink, and the installer removes a leftover one when upgrading. An existing old symlink still executes (it identifies as `coi`), but scripts should call `coi`.
+
+### 4. Resume can now convert a session's persistence
+
+Previously `coi shell --resume` inherited the resumed session's persistence unconditionally. Now an **explicitly configured** `[container] persistent` wins over the session metadata; when unset, the saved mode is inherited as before. If you relied on resume preserving ephemerality despite a `persistent = true` config, remove that config for the workspace.
+
+### 5. An explicit `--profile` now beats the workspace's project config
+
+`coi run/shell --profile X` re-applies the profile's `[container]` settings after the workspace overlay, so a cloned repo's `.coi/config.toml` can no longer silently override the profile you selected. A project config that enables persistence now prints a visible note.
+
+## New in 0.10 (opt-in, no action needed)
+
+- **`coi run` workspace script** — an executable `coi-run` at the workspace root runs in the sandbox when you type `coi run` with no command; output streams live and piped stdin works.
+- **`[[credentials]]`** — copy credential files (catalog bundles like `bundle = "ollama"`, or ad-hoc host/container pairs) into containers; ad-hoc entries from untrusted project configs are gated behind `coi trust`. See [Configuration](Configuration) and [Supported Tools](Supported-Tools#tool-credentials-and-third-party-providers).
+- **Built-in `hardened` profile** — one-flag safe-open for untrusted repos: `coi shell --profile hardened`. See [Profiles](Profiles).
+- **`[network] use_sudo = false`** — non-sudoers mode; restricted/allowlist fail closed instead of silently downgrading. See [Network Isolation](Network-Isolation#running-without-sudo-use_sudo--false).
+- **`[container] shutdown_timeout` / `ready_timeout`** — graceful-shutdown and container-readiness windows as config policy.
+- **`coi list --running / --stopped / --status <state>`** — status filters over the container listing.
+- **`coi health` runtime proofs** — secret masking, host-credential isolation, and metadata-endpoint blocking are now verified with real probe containers.
+
+---
+
 # Upgrading from 0.8 to 0.9
 
 0.9 is primarily a **security-hardening** release. Most changes are transparent after `coi update`, but a few **tighten what an untrusted project config can do** — if you rely on a project `.coi/config.toml` (especially one that mounts host paths or relaxes the network), read the "Action may be required" items below.
@@ -59,7 +113,7 @@ IPv6 egress is now blocked **host-side** (previously a container-reversible sysc
 - **`[defaults.env_commands]`** — mint short-lived secrets by running a host command at session start and injecting its stdout as an env var. **Trusted-scope config only.** See [Configuration](Configuration).
 - **`coi trust` / `coi untrust` / `coi trust --list`** — manage approvals for out-of-workspace mounts and forwarded sockets.
 - **`coi audit`** — stream the structured (JSON Lines) threat-event audit log for a session. See [Audit Log](Audit-Log).
-- **pi tool support** — `coi shell --tool pi`. See [Supported Tools](Supported-Tools).
+- **pi tool support** — `coi shell --tool pi` (in 0.10+ the flag is gone: set `[tool] name = "pi"` instead). See [Supported Tools](Supported-Tools).
 - **Stronger monitoring** — host-side fanotify file monitoring, Sigma + runtime-loadable exec-pattern detection (`coi update patterns`), fork-bomb / spawn-rate detection, UID-namespace isolation per container.
 - **`coi profile create default`** scaffolds a documented starter config.
 
