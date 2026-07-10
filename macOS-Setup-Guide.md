@@ -2,17 +2,32 @@
 
 COI can run on macOS by using Incus inside a [Colima](https://github.com/abiosoft/colima) or [Lima](https://github.com/lima-vm/lima) VM. These tools provide Linux VMs on macOS that can run Incus.
 
-**Automatic Environment Detection**: COI automatically detects when running inside a Colima or Lima VM and adjusts its configuration accordingly. No manual configuration needed!
+**Automatic Environment Detection**: COI automatically detects when running inside a Colima or Lima VM and adjusts its configuration accordingly. No manual configuration needed — including when your Mac user's UID isn't 1000 (accurate as of v0.10.0).
 
 ## How It Works
 
 1. **Colima/Lima handle UID mapping** - These VMs mount macOS directories using virtiofs and map UIDs at the VM level
 2. **COI detects the environment** - Checks for virtiofs mounts in `/proc/mounts` and the `lima` user
 3. **UID shifting is auto-disabled** - COI automatically disables Incus's `shift=true` option to avoid conflicts with VM-level mapping
+4. **Mismatched UIDs are remapped automatically** - When the VM-side user's UID differs from the container's `code` user (e.g. your Mac's primary user is UID 501), COI applies a `raw.idmap` mapping at container creation, before first boot — so workspace files stay writable on both sides with no config
+
+> **Note:** If you added the old `[incus] code_uid = <your uid>` workaround from before v0.10.0, you can remove it — the `raw.idmap` handling made it unnecessary.
+>
+> This environment shape is continuously verified in CI: every PR runs a **lima-smoke** lane (COI inside a Lima VM, virtiofs mount, non-1000 guest UID).
 
 ## Network Mode on macOS
 
-**Important:** Network isolation modes (`restricted`, `allowlist`) require firewalld, which is not available in Colima/Lima VMs by default. Set open network mode in your config:
+Network isolation modes (`restricted`, `allowlist`) work inside Colima/Lima/OrbStack VMs (accurate as of v0.10.0): they are enforced with **nftables**, and `nft` is a standard Incus dependency on common VM images — no extra setup. Verified on an OrbStack Ubuntu 24.04 VM with Incus from the Zabbly repo: `restricted` mode blocks private networks while still allowing internet out.
+
+> Older versions of this guide said these modes require firewalld and recommended `mode = "open"` — that predates COI's migration to nftables and is no longer true. Prefer keeping `restricted` (the safer default) unless it demonstrably fails on your image.
+
+To confirm enforcement works on your VM image (kernel netfilter modules can vary by base image):
+
+```bash
+coi health   # the "Network restriction" check must pass
+```
+
+If — and only if — that check fails on your image, fall back to open mode:
 
 ```toml
 # ~/.coi/config.toml
