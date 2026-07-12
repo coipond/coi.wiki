@@ -112,6 +112,10 @@ For example, if a web server runs on port 3000 in the container:
 curl http://<container-ip>:3000
 ```
 
+### Publishing Ports on the Host's localhost
+
+Reaching services via `<container-ip>:<port>` works, but requires looking up the IP and doesn't tell the agent which ports you can reach. The `[ports]` config section (v0.10.1) publishes container ports at `localhost:<port>` on the host via Incus proxy devices — and because that uses the userspace forkproxy (`bind=host`), NOT NAT rules, the nftables isolation described on this page is completely untouched: the container gains no new outbound capability. See [Port Publishing](Port-Publishing).
+
 ### Allowing Access from Entire Local Network
 
 For development environments where you want machines on your local network to access container services (e.g., accessing containers via tmux from multiple machines), add this to your config:
@@ -225,3 +229,4 @@ coi clean --orphans --dry-run
 - [Security Monitoring](Security-Monitoring) - How network threats are detected and responded to
 - [Configuration](Configuration) - Full network configuration reference
 - [Profiles](Profiles) - Per-profile network mode settings
+- [Port Publishing](Port-Publishing) - Reaching container services at `localhost:<port>` without weakening isolation

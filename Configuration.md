@@ -86,6 +86,7 @@ Any section from the full config is valid in a project config:
 | `[network]` | Network isolation mode and allowed domains |
 | `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
 | `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
+| `[ports]` | Publish container TCP ports on the host — `pool` + `[[ports.map]]` (gated behind `coi trust`; see [Port Publishing](Port-Publishing)) |
 | `[[credentials]]` | Copy credential files from host into the container (ad-hoc entries gated behind `coi trust`) |
 | `[defaults.env_commands]` | Mint env vars from host commands — **trusted-scope config only** (ignored from project config) |
 | `[git]` | Git hooks write access |
@@ -193,6 +194,22 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # host = "~/.coi/broker.sock"    # host socket (~ expanded)
 # container = "/run/broker.sock" # absolute path inside the container
 # env = "AWS_BROKER_SOCK"        # optional: env var set to the container path
+
+# Publish container TCP ports on the host via an Incus proxy device (the same
+# primitive as [[sockets]], pointed the other way), so agent-started services
+# are reachable at localhost:<port> (as of v0.10.1). Loopback-only by default;
+# gated behind `coi trust` from an untrusted project ./.coi/config.toml.
+# See the Port Publishing wiki page for allocation, preflight, and trust details.
+# [ports]
+# pool = 3                       # identity-mapped ports per session (0-10):
+#                                # host port == container port; exported as COI_PORTS,
+#                                # and the sandbox context tells the agent to use them
+# [[ports.map]]
+# name = "web"                   # unique; exported as COI_PORT_WEB
+# container = 3000               # TCP port inside the container
+# host = 13000                   # optional exact host pin (omit = auto per workspace/slot)
+# listen = "127.0.0.1"           # optional host listen address (default loopback;
+#                                # "0.0.0.0" opts into LAN exposure)
 
 # Copy credential FILES from host into the container at session setup (as of
 # v0.10.0) — for tools that read credentials from disk rather than an env var

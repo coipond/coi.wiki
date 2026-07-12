@@ -21,6 +21,7 @@ Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI cod
 - **[Container Operations](Container-Operations)** - Container management and low-level operations
 - **[Snapshot Management](Snapshot-Management)** - Create checkpoints, rollback, and branch experiments
 - **[File Transfer](File-Transfer)** - Push/pull files between host and containers
+- **[Port Publishing](Port-Publishing)** - Publish container TCP ports on the host so agent-started services are reachable at `localhost:<port>`
 - **[Tmux Automation](Tmux-Automation)** - Automate AI sessions with tmux commands
 - **[Image Management](Image-Management)** - Create and manage custom images
 - **[Resource and Time Limits](Resource-and-Time-Limits)** - Control container resource consumption and runtime

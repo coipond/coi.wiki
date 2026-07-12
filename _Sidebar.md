@@ -17,6 +17,7 @@
 - [Container Operations](Container-Operations)
 - [Snapshot Management](Snapshot-Management)
 - [File Transfer](File-Transfer)
+- [Port Publishing](Port-Publishing)
 - [Tmux Automation](Tmux-Automation)
 - [Image Management](Image-Management)
 - [Resource & Time Limits](Resource-and-Time-Limits)
