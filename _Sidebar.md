@@ -24,6 +24,7 @@
 
 **Security**
 - [Security Monitoring](Security-Monitoring)
+  - [nftables Monitoring Internals](nftables-Monitoring-Internals)
 - [Audit Log](Audit-Log)
 - [Session Logs](Session-Logs)
 - [Security Best Practices](Security-Best-Practices)

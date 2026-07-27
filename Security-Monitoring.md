@@ -321,6 +321,7 @@ coi clean --orphans
 
 ## See Also
 
+- [nftables Monitoring Internals](nftables-Monitoring-Internals) - Technical deep-dive: LOG-rule layout, kernel log format, detection pipeline, and threat model
 - [Audit Log](Audit-Log) - On-disk audit log format, field reference, and the `coi audit` command
 - [Session Logs](Session-Logs) - COI operational logs (`coi logs`)
 - [Security Best Practices](Security-Best-Practices) - Recommended configuration for different threat levels
