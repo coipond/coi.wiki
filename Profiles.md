@@ -84,7 +84,7 @@ max_duration = "4h"
 | `[container.build]` | section | Custom image build (`base`, `script`, `commands`) |
 | `[environment]` | map | Static environment variables |
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`) |
-| `[tool.claude]` | section | Claude-specific settings (`effort_level`) |
+| `[tool.claude]` | section | Claude-specific settings (`model`, `effort_level`); `model` is delivered to Claude Code as `ANTHROPIC_MODEL` |
 | `[[mounts]]` | array | Additional mount points (`host`, `container`, `readonly`). **Note:** In profiles, use `[[mounts]]`; in the main config, use `[[mounts.default]]` |
 | `[[credentials]]` | array | Credential files to copy into the container (as of v0.10.0): `bundle = "<catalog name>"`, or ad-hoc `host`/`container`/`mode`. See [Configuration](Configuration) for the trust model |
 | `[network]` | section | Network isolation (`mode`, `allowed_domains`) |
@@ -93,7 +93,6 @@ max_duration = "4h"
 | `[limits.disk]` | section | Disk I/O limits (`read`, `write`, `max`) |
 | `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`) |
 | `inherits` | string | Parent profile name for inheritance (see [Inheritance](#profile-inheritance)) |
-| `model` | string | Override default AI model |
 | `[paths]` | section | Path overrides (`sessions_dir`, `storage_dir`, `logs_dir`, `preserve_workspace_path`) |
 | `[incus]` | section | Incus settings (`project`, `group`, `code_uid`, `code_user`) |
 | `[git]` | section | Git settings (`writable_hooks`) |
@@ -216,6 +215,45 @@ limited     coi-default   false       ~/.coi/profiles/limited/config.toml
 ```
 
 The built-in `default` profile is always present and reflects the embedded default configuration. It can be used as a parent via `inherits = "default"` but cannot be edited or deleted.
+
+### Selecting the profile a bare `coi` uses (`[defaults] profile`)
+
+By default a plain `coi` (no `--profile`) launches the synthesized `default`
+profile — a clean clone of your global config. Set `[defaults] profile` in your
+**trusted** config to point the no-flag `coi` at a profile of your choice instead:
+
+```toml
+# ~/.coi/config.toml
+[defaults]
+profile = "pickles"
+```
+
+Now `coi shell` / `coi run` launch the `pickles` profile, while `coi --profile default`
+still gives you the clean clone of global config — so opinionated setup (git identity,
+extra tools, a custom image) lives in a profile and vanilla stays reachable.
+
+**Precedence (lowest to highest).** `[defaults] profile` is the *lowest*-precedence
+profile source. Anything more explicit wins, and the default never stacks on top of it:
+
+| Priority | Source |
+|----------|--------|
+| 1 (lowest) | `[defaults] profile` (this setting) |
+| 2 | a `--resume`-remembered profile (the profile the resumed session ran) |
+| 3 | an alias-saved profile |
+| 4 (highest) | an explicit `--profile <name>` on the command line |
+
+**Trusted scope only.** Honored only from trusted config (`~/.coi/config.toml` or
+`$COI_CONFIG`). A project `./.coi/config.toml` naming a default profile is ignored
+with a warning — a cloned or agent-planted repo can't silently redirect your no-flag
+default to a weaker profile.
+
+**Unknown name is a hard error only at session launch.** If `[defaults] profile`
+names a profile that doesn't exist, the error surfaces **only when a session command
+(`coi shell` / `coi run`) goes to apply it**, with a message pointing at
+`coi profile list`. Every other command (`coi list`, `coi kill`, `coi profile list`, …)
+keeps working, since they never apply a profile and shouldn't break over a typo in it.
+
+Applies to the session-launching commands (`coi shell`, `coi run`).
 
 ### Built-in `hardened` profile (safe-open for untrusted repos)
 

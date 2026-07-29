@@ -273,6 +273,18 @@ readonly = true
 
 **UID/GID Remapping:** When the `code_uid` config differs from the image default (1000), COI automatically remaps the container user's UID/GID and re-owns home directory files. This prevents "Permission denied" errors and `I have no name!` shell prompts.
 
+### Manage `/etc/hosts` at Runtime (`coi hosts`)
+
+`coi hosts add|list|remove <container> …` manages static host entries in a running container's `/etc/hosts`, applying firewall reachability that matches the container's network mode. Entries are session-scoped (torn down when the container stops).
+
+```bash
+coi hosts add my-container 10.0.0.5 db.internal   # add an IP → hostname(s) mapping
+coi hosts list my-container                        # list coi-managed entries
+coi hosts remove my-container db.internal          # remove by hostname
+```
+
+For entries that should be present on every launch, declare them in `[[network.hosts]]` config instead — see [Network Isolation → Static Host Entries](Network-Isolation#static-host-entries-networkhosts) for the full reference and the per-mode reachability rules.
+
 ## Use Cases
 
 - **Automation** - Script container operations for CI/CD

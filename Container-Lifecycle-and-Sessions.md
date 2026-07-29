@@ -117,6 +117,7 @@ NODE_ENV = "development"
 - The grace window is config, not a flag (as of v0.10.0): `[container] shutdown_timeout = 30`
 - `coi shutdown --all` → graceful stop all containers (with confirmation)
 - `coi shutdown --all --force` → graceful stop all without confirmation
+- `coi close` → accepted alias for `coi shutdown` (as of v0.10.2), identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a **persistent** container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it. Note shells won't tab-suggest `close`, since completion covers command names only, not aliases.
 - `coi kill <name>` → force stop and delete immediately
 - `coi kill --all` → force stop and delete all containers (with confirmation)
 - `coi kill --all --force` → force stop all without confirmation

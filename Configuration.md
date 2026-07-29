@@ -80,10 +80,10 @@ Any section from the full config is valid in a project config:
 | Section | Example use case |
 |---------|-----------------|
 | `[container]` | Image, persistence, alias, storage pool, shutdown/readiness timeouts |
-| `[defaults]` | Model, environment variables, `forward_env` (main config only — in profiles, `forward_env` is a top-level key, not under `[defaults]`) |
+| `[defaults]` | Environment variables, `forward_env`, and `profile` — the profile a no-flag `coi` uses (`profile` is trusted-scope only; ignored with a warning from a project config). In profiles, `forward_env` is a top-level key, not under `[defaults]`. |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
 | `[tool]` | Default AI tool, permission mode, context file |
-| `[network]` | Network isolation mode and allowed domains |
+| `[network]` | Network isolation mode and allowed domains (but `[[network.hosts]]` is **trusted-scope config only** — ignored from project config) |
 | `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
 | `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
 | `[ports]` | Publish container TCP ports on the host — `pool` + `[[ports.map]]` (gated behind `coi trust`; see [Port Publishing](Port-Publishing)) |
@@ -113,7 +113,12 @@ storage_pool = ""              # empty = Incus default pool
 # script = "build.sh"
 
 [defaults]
-model = "claude-sonnet-4-5"
+# Profile a bare `coi` (no --profile) launches into. Lowest-precedence profile
+# source: an explicit --profile, an alias, and a --resume-remembered profile all
+# win over it. Honored ONLY from trusted-scope config (~/.coi/config.toml /
+# $COI_CONFIG); ignored (with a warning) from a project ./.coi/config.toml.
+# An unknown name is a hard error only when `coi shell`/`coi run` applies it.
+# profile = "pickles"
 # Forward host environment variables into the container by name
 # Values are read from the host at session start - never stored in config
 # forward_env = ["ANTHROPIC_API_KEY", "GITHUB_TOKEN"]
@@ -141,6 +146,9 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"
 
 # Claude-specific settings
 [tool.claude]
+# model = "opus"             # Claude model, delivered as ANTHROPIC_MODEL: an alias
+#                            # like "opus" or a full ID like "claude-opus-4-8".
+#                            # Unset (default): Claude Code uses its own default.
 effort_level = "medium"      # "low", "medium", "high", "xhigh", "max", or "auto"
                              # unset (default): user controls it interactively
 
@@ -172,6 +180,13 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # refresh_interval_minutes = 30                       # Max DNS refresh interval (actual uses DNS TTL if shorter)
 # allow_local_network_access = false                  # Allow connections from entire local network
 # use_sudo = true                                      # false = never invoke sudo for nft/iptables (see "Running without sudo")
+
+# Static /etc/hosts entries with mode-aware firewall reachability (v0.10.2).
+# TRUSTED-SCOPE ONLY: entries in a project ./.coi/config.toml are ignored with a
+# warning. See the Network Isolation wiki page for the per-mode reachability rules.
+# [[network.hosts]]
+# ip        = "10.0.0.5"              # IPv4 address
+# hostnames = ["db.internal", "db"]   # one or more names for that address
 
 [network.logging]
 # enabled = true                   # Network logging enabled by default
@@ -308,6 +323,8 @@ There is **no env-var config layer** (as of v0.10.0). The legacy `CLAUDE_ON_INCU
 | `COI_LIMIT_DURATION` | `[limits.runtime] max_duration` |
 
 `COI_CONFIG` still exists — it *selects* which user config file to load instead of `~/.coi/config.toml`; it doesn't configure anything itself.
+
+Two diagnostic env vars also exist and, like `COI_CONFIG`, never configure anything — they only *observe*: `COI_TIMING_DEBUG=1` prints a startup timing breakdown to stderr at exit, and `COI_TIMING_DEBUG_JSON=<path>` writes the same data as JSON. See [Profiling Slow Startup](Troubleshooting#profiling-slow-startup) in Troubleshooting.
 
 ## CLI Flags
 

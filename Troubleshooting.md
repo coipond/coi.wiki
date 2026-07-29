@@ -324,6 +324,32 @@ coi health
 
 **Note:** This check is skipped on macOS/darwin and on any failure to read the kernel version.
 
+## Profiling Slow Startup
+
+**Symptom:** `coi run`, `coi shell`, or `coi build` takes tens of seconds to start and you want to see where the time actually goes before changing anything.
+
+**Cause:** Almost all of a session's startup is `incus` subprocesses — typically ~95%+ of wall time — and most of that is a single `incus init` that unpacks the base image. On a `dir` storage pool that one unpack can be ~70% of a `coi run`.
+
+**What to do:** Set `COI_TIMING_DEBUG=1` on any command to print a wall-clock startup timeline to stderr at exit — every pipeline phase, every teardown, and each `incus` and `nft` call, nested by containment, followed by per-category totals and the slowest `incus` calls:
+
+```bash
+COI_TIMING_DEBUG=1 coi run -- true
+```
+
+For a machine-readable dump instead of stderr output, point `COI_TIMING_DEBUG_JSON` at a file:
+
+```bash
+COI_TIMING_DEBUG_JSON=/tmp/coi-timing.json coi run -- true
+```
+
+To average across several runs, `scripts/bench-run.py` in the source tree runs `coi run -- true` N times and reports the median split:
+
+```bash
+scripts/bench-run.py -n 5
+```
+
+The instrumentation lives permanently on the hot paths but records nothing unless one of these variables is set, so it is free to leave in place when unset.
+
 ## Still Stuck?
 
 If none of the above solved your problem, [join us on Slack](https://slack.karafka.io) - the community is happy to help.
