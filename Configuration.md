@@ -181,7 +181,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # allow_local_network_access = false                  # Allow connections from entire local network
 # use_sudo = true                                      # false = never invoke sudo for nft/iptables (see "Running without sudo")
 
-# Static /etc/hosts entries with mode-aware firewall reachability (v0.10.2).
+# Static /etc/hosts entries with mode-aware firewall reachability (v0.11.0).
 # TRUSTED-SCOPE ONLY: entries in a project ./.coi/config.toml are ignored with a
 # warning. See the Network Isolation wiki page for the per-mode reachability rules.
 # [[network.hosts]]

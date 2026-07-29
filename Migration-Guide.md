@@ -4,13 +4,13 @@ This page documents breaking changes between COI versions and how to migrate. Ch
 
 ---
 
-# Upgrading from 0.10.1 to 0.10.2
+# Upgrading from 0.10.1 to 0.11.0
 
-0.10.2 has one breaking change: **the `model` setting moved from the config root / `[defaults]` into a `[tool.claude]` table — and, for the first time, is actually wired.** Previously `model` was a Claude-specific value stranded at the config root: it was stored, merged, and printed by `coi profile`, but never reached the launched tool. It now lives alongside its sibling `effort_level` under `[tool.claude]`, and a configured value is delivered to Claude Code as the **`ANTHROPIC_MODEL`** env var.
+0.11.0 has one breaking change: **the `model` setting moved from the config root / `[defaults]` into a `[tool.claude]` table — and, for the first time, is actually wired.** Previously `model` was a Claude-specific value stranded at the config root: it was stored, merged, and printed by `coi profile`, but never reached the launched tool. It now lives alongside its sibling `effort_level` under `[tool.claude]`, and a configured value is delivered to Claude Code as the **`ANTHROPIC_MODEL`** env var.
 
 ```bash
-coi update          # get the 0.10.2 binary
-coi version         # confirm 0.10.2
+coi update          # get the 0.11.0 binary
+coi version         # confirm 0.11.0
 ```
 
 ## Action may be required
