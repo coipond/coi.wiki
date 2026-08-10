@@ -17,7 +17,7 @@ coi build
 coi shell
 ```
 
-The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and ZFS storage automatically. The sections below cover manual setup for cases where the script can't auto-detect your environment.
+The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage automatically (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests use btrfs). The sections below cover manual setup for cases where the script can't auto-detect your environment.
 
 ## Arch Linux / CachyOS / Manjaro
 
@@ -56,7 +56,7 @@ This creates the default bridge network (`incusbr0`), storage pool, and profile 
 ```bash
 # Manual setup (equivalent to --auto)
 incus network create incusbr0 ipv4.address=auto ipv4.nat=true ipv6.address=none
-incus storage create default dir
+incus storage create default btrfs size=50GiB   # CoW driver; a `dir` pool re-unpacks the whole image on every launch (~5-6s/GB) and `coi health` warns about it
 incus profile device add default root disk path=/ pool=default
 incus profile device add default eth0 nic name=eth0 network=incusbr0
 ```
@@ -164,7 +164,7 @@ sudo firewall-cmd --reload
 
 Ubuntu and Debian are the primary target for COI. The install script handles everything automatically.
 
-**Note:** Ubuntu ships Incus 6.0.x in its main repository, which may lack required idmapping support. If you see idmap errors, install Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus).
+**Note:** Ubuntu ships Incus 6.0.x in its main repository. COI recommends Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) for full idmapped-mount support. Since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — COI converts the container to `raw.idmap` and retries automatically on every start path — so an older Incus degrades gracefully rather than fatally.
 
 ```bash
 sudo apt install -y incus

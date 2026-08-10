@@ -104,7 +104,7 @@ auto_pause_on_high = true        # Pause container on HIGH threats
 auto_kill_on_critical = true     # Kill container on CRITICAL threats
 
 [monitoring.nft]
-enabled = true                   # Enable nftables network monitoring (default)
+enabled = true                   # Enable nftables network monitoring (disabled by default)
 rate_limit_per_second = 100      # Log volume limit for normal traffic
 dns_query_threshold = 100        # Alert if >N DNS queries/minute
 log_dns_queries = true           # Separate DNS logging (port 53)

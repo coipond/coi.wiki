@@ -262,6 +262,16 @@ If your settings were already lost, restore from backup or recreate them. Going 
 
 ---
 
+## Sandbox Context Duplicated in ~/.claude/CLAUDE.md
+
+**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container keeps growing — the COI sandbox context appears multiple times — and Claude Code eventually warns the file exceeds its 40k-character limit.
+
+**Cause:** Versions before v0.11.1 appended the sandbox context block on every session without checking for a prior copy, so a persistent container reused across many sessions accumulated one copy per session (one report hit 16 copies / 108k characters).
+
+**Fix:** As of v0.11.1 the block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — old unmarked copies are removed. Just update COI and start a session; no manual cleanup needed.
+
+---
+
 ## Cross-Device Link Error When Saving Session
 
 **Symptom:** Session save fails with `EXDEV` (cross-device link) error, typically when `/tmp` and the session storage directory are on different filesystems or mount points.
@@ -328,7 +338,9 @@ coi health
 
 **Symptom:** `coi run`, `coi shell`, or `coi build` takes tens of seconds to start and you want to see where the time actually goes before changing anything.
 
-**Cause:** Almost all of a session's startup is `incus` subprocesses — typically ~95%+ of wall time — and most of that is a single `incus init` that unpacks the base image. On a `dir` storage pool that one unpack can be ~70% of a `coi run`.
+**Cause:** Almost all of a session's startup is `incus` subprocesses — typically ~95%+ of wall time — and most of that is a single `incus init` that unpacks the base image. On a `dir` storage pool that one unpack can be ~70% of a `coi run` (~5-6s per unpacked GB, every session).
+
+**Check the storage pool first (v0.11.1):** `coi health` names each pool's driver in its storage line (`default (zfs): …`) and warns outright on `dir` pools. If it warns, the fix is recreating the pool with a copy-on-write driver (zfs/btrfs) — re-running `install.sh` sets one up — and startup cost drops to near-free cloning. On `dir` pools, image size is a per-session cost, so lean images pay off twice.
 
 **What to do:** Set `COI_TIMING_DEBUG=1` on any command to print a wall-clock startup timeline to stderr at exit — every pipeline phase, every teardown, and each `incus` and `nft` call, nested by containment, followed by per-category totals and the slowest `incus` calls:
 

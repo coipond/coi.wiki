@@ -154,7 +154,7 @@ When `coi shell --profile python-ml` is used:
 1. The context file path is resolved relative to the profile directory (absolute and `~` paths also work)
 2. The file is validated - if it doesn't exist, the session fails with a clear error
 3. The content is appended to `~/SANDBOX_CONTEXT.md` under a `# User-Provided Profile Context` heading
-4. The content is also appended to tool-native auto-context files (e.g., `~/.claude/CLAUDE.md` for Claude Code)
+4. The content is also rendered into tool-native auto-context files (e.g., `~/.claude/CLAUDE.md` for Claude Code) as part of COI's single marker-delimited managed block, which is replaced — not appended — each session
 
 This means the AI agent automatically receives your profile-specific instructions on top of the standard sandbox environment info - no manual setup needed.
 

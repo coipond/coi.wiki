@@ -53,7 +53,7 @@ coi shell
 
 COI creates an isolated container, mounts your project at `/workspace` inside it, starts tmux, and launches your AI tool. You're now inside the container with your AI assistant ready to use.
 
-The first session for a given project takes a few seconds to start. Subsequent sessions on the same project are faster because COI caches setup state.
+The first session for a given project takes a few seconds to start. If startup takes tens of seconds instead, run `coi health` — a warning on the storage pool means it's on the slow `dir` driver; recreate it with zfs/btrfs (re-running `install.sh` sets one up). Subsequent sessions on the same project are faster because COI caches setup state.
 
 ## Step 4: Do Some Work
 

@@ -167,7 +167,13 @@ project = "default"
 group = "incus-admin"
 code_uid = 1000
 code_user = "code"
-# disable_shift = false      # Disable UID shifting (for Colima/Lima environments)
+# disable_shift = false      # Force UID shifting off; raw.idmap is used instead. Rarely
+                             # needed as of v0.11.1: COI checks the workspace/mount source
+                             # filesystems itself and skips shift for FUSE-family/9p sources
+                             # (OrbStack/Colima/Lima host shares), with an automatic
+                             # raw.idmap fallback when an idmapped-mount start fails anyway.
+                             # Keep it only for a source those checks clear but that still
+                             # can't do idmapped mounts. See the macOS Setup Guide.
 
 [ssh]
 forward_agent = false  # Forward host SSH agent (keys stay on host)

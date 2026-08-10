@@ -199,6 +199,7 @@ type ToolWithConfigDirFiles interface {
     EssentialConfigFiles() []string       // Files to copy from host config dir
     SandboxSettingsFileName() string      // File to inject sandbox/bypass settings into
     StateConfigFileName() string          // Sibling state file (e.g. ".claude.json"), "" if none
+    AlwaysSetupConfig() bool              // Run config setup even when the host config dir is absent
 }
 ```
 
@@ -207,7 +208,7 @@ Tools that support configurable reasoning effort (like Claude) can implement `To
 ```go
 type ToolWithEffortLevel interface {
     Tool
-    SetEffortLevel(level string)  // "low", "medium", or "high"
+    SetEffortLevel(level string)  // "low", "medium", "high", "xhigh", "max", or "auto"
 }
 ```
 
@@ -259,7 +260,7 @@ The file is rendered from a built-in template with session-specific values and r
 
 By default, COI also injects the sandbox context into each tool's native context-loading mechanism (`auto_context = true`):
 
-- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved and sandbox context is appended with a `# COI Sandbox Context` separator.
+- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved: the sandbox context is written as a single marker-delimited managed block (`# BEGIN COI Sandbox Context (managed by coi - do not edit this block)` … `# END COI Sandbox Context (managed by coi)`), and injection is idempotent — each session replaces the managed block with one fresh copy, healing any duplicated pre-v0.11.1 copies, while non-managed content is left untouched.
 - **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`.
 
 This means AI tools automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.

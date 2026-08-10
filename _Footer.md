@@ -1,1 +1,1 @@
-[Home](Home) · [Getting Started](Getting-Started) · [Configuration](Configuration) · [Upgrading 0.9 → 0.10](Migration-Guide#upgrading-from-09-to-010) · [GitHub](https://github.com/mensfeld/code-on-incus) · [Issues](https://github.com/mensfeld/code-on-incus/issues)
+[Home](Home) · [Getting Started](Getting-Started) · [Configuration](Configuration) · [Migration Guide](Migration-Guide) · [GitHub](https://github.com/mensfeld/code-on-incus) · [Issues](https://github.com/mensfeld/code-on-incus/issues)

@@ -6,7 +6,7 @@ Browse by category or use the troubleshooting quick links below.
 
 | Category | Questions | Description |
 |----------|-----------|-------------|
-| [Platform Comparisons](FAQ-Platform-Comparisons) | 6 | How COI differs from Docker, DevContainers, Distrobox, plain VMs, and Docker Sandboxes |
+| [Platform Comparisons](FAQ-Platform-Comparisons) | 5 | How COI differs from Docker, DevContainers, Distrobox, plain VMs, and Docker Sandboxes |
 | [Security and Trust](FAQ-Security-and-Trust) | 5 | What COI protects against, credential handling, prompt injection, and trustworthiness |
 | [Setup and Operation](FAQ-Setup-and-Operation) | 9 | Platform support, configuration, Docker-in-COI, local AI models, and daily use |
 

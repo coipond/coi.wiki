@@ -49,7 +49,7 @@ STORAGE:
   [OK]   COI directory     : ~/.coi (writable)
   [OK]   Sessions dir      : ~/.coi/sessions-claude (writable)
   [OK]   Disk space        : 455.0 GB available
-  [OK]   Incus storage pools: Pool 'default': 26.1 GiB free of 50.0 GiB (48% used)
+  [OK]   Incus storage pools: default (zfs): 26.1 GiB free of 50.0 GiB (48% used)
 
 CONFIGURATION:
   [OK]   Config loaded     : ~/.coi/config.toml
@@ -87,7 +87,7 @@ All 27 checks passed
 | **System** | OS info and Colima/Lima detection, kernel version (warns if < 5.15) |
 | **Critical** | Incus availability and version (>= 6.1 required), group permissions, default image, image age, privileged profile detection (`security.privileged=true`), security posture (seccomp + AppArmor verification) |
 | **Networking** | Network bridge, IP forwarding, nft (mode-aware, with masquerade check), bridge forward rules (warns if FORWARD policy is DROP without bridge ACCEPT rules), iptables sudo, ufw conflict (warns if ufw's FORWARD DROP could block container traffic), Docker FORWARD policy (warns if Docker sets FORWARD to DROP) |
-| **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pools (per-pool stats; warns if <5GB free or >80% used, fails if <2GB free or >90% used) |
+| **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pools (per-pool stats and **driver**; warns if <5GB free or >80% used, fails if <2GB free or >90% used; **warns on `dir`-driver pools** — every launch re-unpacks the whole image, ~5-6s per unpacked GB; recreate the pool with zfs/btrfs, e.g. by re-running `install.sh`) |
 | **Configuration** | Config files, network mode, tool |
 | **Status** | Running containers, saved sessions, orphaned resources (veth interfaces, nft rules/chains, iptables bridge rules) |
 | **Monitoring** | nftables availability (when NFT monitoring enabled), systemd-journal access, libsystemd, monitoring config, audit log directory, cgroup availability |
@@ -201,6 +201,8 @@ coi build --force
 ```
 
 ---
+
+> **Known issue fixed in v0.11.1:** release binaries of v0.11.0 printed a doubled version prefix (`coi vv0.11.0`) and `coi update` wrongly reported "already on the latest version" even when a newer release existed. If you're on an affected binary, update once via `install.sh` (or download the release binary directly); from v0.11.1 on, version comparison is normalized and `coi --version` matches `coi version`.
 
 ## See Also
 

@@ -9,14 +9,14 @@ Not directly. Incus is Linux-only. However, you can:
 1. **WSL2 (Windows Subsystem for Linux)** - Install a Linux distribution in WSL2, then install Incus and COI inside WSL2
 2. **VM** - Run a Linux VM (Ubuntu, Debian, etc.) and install COI there
 
-Note: Windows support via WSL2 is experimental and not officially tested. Linux or macOS (via Colima/Lima) are the recommended platforms.
+Note: Windows support via WSL2 is experimental and not officially tested. Linux or macOS (via Colima/Lima/OrbStack) are the recommended platforms.
 
-## Why does COI use Colima on macOS? Can I use Incus directly?
+## Why does COI need a VM (Colima/Lima/OrbStack) on macOS? Can I use Incus directly?
 
 Incus requires a Linux kernel - LXC (Linux Containers) is a Linux kernel feature. On macOS, a Linux VM is needed to run Incus.
 
 - **On Linux**: COI uses Incus directly. No Colima, no VM layer.
-- **On macOS**: [Colima](https://github.com/abiosoft/colima) (or [Lima](https://github.com/lima-vm/lima)) provides a lightweight Linux VM where Incus runs. COI manages the VM transparently.
+- **On macOS**: [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) provides a lightweight Linux VM where Incus runs. As of v0.11.1 COI handles each VM's UID-mapping quirks automatically (including OrbStack's FUSE-backed macOS share, which gets a `raw.idmap` mapping instead of idmapped mounts).
 
 If you're on Linux, there's no Colima involved. See the [macOS Setup Guide](macOS-Setup-Guide) for macOS-specific instructions.
 
