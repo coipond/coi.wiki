@@ -264,6 +264,25 @@ Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user
 
 ---
 
+## Named Sessions (`session_name`) — v0.11.1
+
+By default a session's identity — its container name, slot and port allocation, and the saved-session store `--resume`/`--continue` searches — is keyed on a hash of the workspace's absolute path. Setting `[container] session_name` (typically in a profile, paired with `persistent = true`) keys all of that on the name instead, so the same session continues from **any** workspace location: a moved checkout, or several checkouts sharing one session.
+
+```toml
+# ~/.coi/profiles/myproj/config.toml
+[container]
+persistent = true
+session_name = "myproj"
+```
+
+Notes:
+
+- On reuse from a new location the workspace mount is reconciled automatically (the container's workspace device is remounted from the current path before protections are re-applied). A **running** named session still mounting a different checkout is refused — stop it first.
+- The name is honored from **trusted scope only** (`~/.coi` / `COI_CONFIG`, and profiles under them): it selects which persistent container and saved state a launch attaches to, so a cloned repo's `.coi` cannot attach itself to your session.
+- Launching a named session while it is already active on another slot creates a **fork** (a fresh container without the session's state) — coi warns loudly and names the slot to reuse instead.
+- Adopting a name over an existing path-keyed workspace starts a fresh container lineage but carries the saved conversation history forward.
+- If the name-carrying profile is selected via `--profile` or an alias (rather than `[defaults] profile`), repeat that flag on operational commands (`coi attach`/`monitor`/`snapshot`) so they resolve the same identity.
+
 ## See Also
 
 - [Container Operations](Container-Operations) - Commands for managing running containers
