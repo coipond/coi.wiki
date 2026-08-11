@@ -362,6 +362,50 @@ scripts/bench-run.py -n 5
 
 The instrumentation lives permanently on the hot paths but records nothing unless one of these variables is set, so it is free to leave in place when unset.
 
+## Firewall Ruleset Grows Huge (firewalld + NetworkManager)
+
+**Symptom:** `sudo nft list ruleset` shows tens of thousands of rules in `table inet firewalld` — one report reached 101,888 rules — even with only a few containers running.
+
+**Cause:** NetworkManager enrolls each container's host-side `veth*` interface into firewalld's default zone. When the container is deleted the veth vanishes, but the zone registration leaks — and firewalld generates its FORWARD policy rules as the **cross product** of zone interfaces, so the ruleset grows with the *square* of leaked veths (145 dead veths ≈ 145² × 4 rule shapes ≈ 100k rules). This is a NetworkManager/firewalld interaction, not a COI rule leak: COI's own `ip coi` tables stay small.
+
+**Diagnose:**
+
+```bash
+# Which table holds the bulk?
+sudo nft list ruleset | awk '/^table/ {t=$0} /^\t\t/ {r[t]++} END {for (x in r) print r[x], x}' | sort -rn | head -5
+
+# Dead veths registered in zones (interfaces listed that no longer exist)
+sudo firewall-cmd --get-active-zones
+```
+
+As of v0.11.2, `coi health` detects this directly (the `firewalld_veth_bloat` check warns when dead veth registrations accumulate).
+
+**Fix:**
+
+```bash
+# 1. FIRST verify the Incus bridge is in the trusted zone PERMANENTLY —
+#    a runtime-only binding would be lost by the reload and break new
+#    container traffic:
+sudo firewall-cmd --permanent --zone=trusted --list-interfaces   # must include incusbr0
+# if missing: sudo firewall-cmd --permanent --zone=trusted --add-interface=incusbr0
+
+# 2. Rebuild runtime state — dead veth registrations drop out instantly:
+sudo firewall-cmd --reload
+
+# 3. Prevent recurrence — stop NM enrolling veths at all
+#    (the install script sets this up automatically as of v0.11.2):
+sudo tee /etc/NetworkManager/conf.d/99-coi-unmanaged.conf <<'EOF2'
+[keyfile]
+unmanaged-devices=interface-name:veth*
+EOF2
+sudo systemctl reload NetworkManager
+
+# 4. Sweep COI's own orphaned rules while you're at it:
+coi clean --orphans
+```
+
+Established container connections survive the reload (conntrack state is kept, and only firewalld's own table is rebuilt — the `incus`/`coi` tables are untouched). Docker re-applies its firewalld state on reload automatically; if Docker networking looks off afterward, `sudo systemctl restart docker`. Excluding `veth*` from NetworkManager is safe alongside Docker and Incus: container traffic policy lives on the bridges (`incusbr0`, `docker0`, `br-*`), which stay zone-managed.
+
 ## Still Stuck?
 
 If none of the above solved your problem, [join us on Slack](https://slack.karafka.io) - the community is happy to help.

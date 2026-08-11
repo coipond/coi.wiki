@@ -127,6 +127,19 @@ sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
 
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/code-on-incus/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+
+```ini
+# /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
+[keyfile]
+unmanaged-devices=interface-name:veth*
+```
+
+```bash
+sudo systemctl reload NetworkManager
+```
+
+
 ### Idmap
 
 Fedora typically ships with correct `/etc/subuid` and `/etc/subgid` entries. Verify:
@@ -159,6 +172,19 @@ Firewalld is the default firewall on openSUSE and can block traffic on the Incus
 sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
+
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/code-on-incus/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+
+```ini
+# /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
+[keyfile]
+unmanaged-devices=interface-name:veth*
+```
+
+```bash
+sudo systemctl reload NetworkManager
+```
+
 
 ## Ubuntu / Debian
 
@@ -200,6 +226,19 @@ If your distro runs firewalld (Fedora, openSUSE), ensure the Incus bridge is in 
 sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
+
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/code-on-incus/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+
+```ini
+# /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
+[keyfile]
+unmanaged-devices=interface-name:veth*
+```
+
+```bash
+sudo systemctl reload NetworkManager
+```
+
 
 ### "nft is not available or passwordless sudo is not configured"
 
