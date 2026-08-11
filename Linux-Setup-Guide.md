@@ -132,7 +132,7 @@ On firewalld hosts, also stop NetworkManager from enrolling container veths into
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
 [keyfile]
-unmanaged-devices=interface-name:veth*
+unmanaged-devices+=interface-name:veth*
 ```
 
 ```bash
@@ -178,7 +178,7 @@ On firewalld hosts, also stop NetworkManager from enrolling container veths into
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
 [keyfile]
-unmanaged-devices=interface-name:veth*
+unmanaged-devices+=interface-name:veth*
 ```
 
 ```bash
@@ -232,7 +232,7 @@ On firewalld hosts, also stop NetworkManager from enrolling container veths into
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
 [keyfile]
-unmanaged-devices=interface-name:veth*
+unmanaged-devices+=interface-name:veth*
 ```
 
 ```bash

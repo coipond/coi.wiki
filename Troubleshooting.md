@@ -396,7 +396,7 @@ sudo firewall-cmd --reload
 #    (the install script sets this up automatically as of v0.11.2):
 sudo tee /etc/NetworkManager/conf.d/99-coi-unmanaged.conf <<'EOF2'
 [keyfile]
-unmanaged-devices=interface-name:veth*
+unmanaged-devices+=interface-name:veth*
 EOF2
 sudo systemctl reload NetworkManager
 
