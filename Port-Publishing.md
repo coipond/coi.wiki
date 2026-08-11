@@ -48,7 +48,8 @@ The `name` is load-bearing: it becomes the env var, the Incus device name (`coi-
 Auto-allocated ports (the pool, and map entries without `host =`) are **deterministic with no coordination state**:
 
 ```
-host port = 20000 + (workspace-hash % 400) * 100 + (slot - 1) * 10 + index
+host port = 20000 + (identity-hash % 400) * 100 + (slot - 1) * 10 + index
+# identity-hash = workspace-path hash, or the session_name hash when set
 ```
 
 - Each **workspace** gets a stable 100-port neighborhood (derived from the same hash container names use).

@@ -80,7 +80,7 @@ max_duration = "4h"
 |-------|------|-------------|
 | `context` | string | Path to context file (see [Context Files](#context-files)) |
 | `forward_env` | string[] | Host env vars to forward into the container |
-| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `shutdown_timeout`, `ready_timeout`) |
+| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `session_name` — see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name--v0111), `shutdown_timeout`, `ready_timeout`) |
 | `[container.build]` | section | Custom image build (`base`, `script`, `commands`) |
 | `[environment]` | map | Static environment variables |
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`) |

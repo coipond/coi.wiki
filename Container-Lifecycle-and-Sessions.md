@@ -36,7 +36,7 @@ Restores the **AI tool conversation** in a fresh container:
 - Use when you want to continue a conversation but don't need installed packages
 - Container is recreated, only tool session data is restored
 - **Profile auto-restore**: The profile used when the session was originally created is automatically restored - no need to pass `--profile` again. Explicitly passing `--profile` on resume overrides the saved profile.
-- **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature)
+- **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature) — unless `session_name` is set: named sessions find their saved sessions by NAME from any workspace location (see [Named Sessions](#named-sessions-session_name--v0111))
 
 ### Persistent Mode (`[container] persistent = true`)
 
@@ -130,7 +130,7 @@ A **slot** is a numbered container instance tied to the same workspace. Slots le
 
 ### Container Naming
 
-COI derives a short hash from your workspace path and uses it in the container name:
+COI derives a short hash from your workspace path (or from `[container] session_name`, when set) and uses it in the container name:
 
 ```
 coi-abc12345-1    # first slot
@@ -282,6 +282,14 @@ Notes:
 - Launching a named session while it is already active on another slot creates a **fork** (a fresh container without the session's state) — coi warns loudly and names the slot to reuse instead.
 - Adopting a name over an existing path-keyed workspace starts a fresh container lineage but carries the saved conversation history forward.
 - If the name-carrying profile is selected via `--profile` or an alias (rather than `[defaults] profile`), repeat that flag on operational commands (`coi attach`/`monitor`/`snapshot`) so they resolve the same identity.
+- An explicit `coi shell --container <name>` bypasses both the running-workspace refusal and the workspace remount: naming a container means "enter it as it is", with its existing mounts.
+
+Limitations (by design in v0.11.1):
+
+- Two truly concurrent launches of one name from different workspaces can race the workspace remount.
+- Two profiles sharing a `session_name` share one container regardless of their images — nothing registers a name's "owner".
+- `[[mount]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
+- With `preserve_workspace_path` the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) doesn't follow; the default `/workspace` mount keeps history continuous.
 
 ## See Also
 

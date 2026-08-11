@@ -79,7 +79,7 @@ Any section from the full config is valid in a project config:
 
 | Section | Example use case |
 |---------|-----------------|
-| `[container]` | Image, persistence, alias, storage pool, shutdown/readiness timeouts |
+| `[container]` | Image, persistence, alias, storage pool, named session (`session_name`), shutdown/readiness timeouts |
 | `[defaults]` | Environment variables, `forward_env`, and `profile` — the profile a no-flag `coi` uses (`profile` is trusted-scope only; ignored with a warning from a project config). In profiles, `forward_env` is a top-level key, not under `[defaults]`. |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
 | `[tool]` | Default AI tool, permission mode, context file |
