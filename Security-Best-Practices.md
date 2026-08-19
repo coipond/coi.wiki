@@ -165,7 +165,13 @@ safe_commit() {
 
 Containers set `git config --global user.useConfigOnly true` during setup, which forces git to **refuse commits** until `user.name` and `user.email` are explicitly configured. This prevents AI tools from accidentally committing as the container's default "code" user.
 
-COI then seeds a real identity up front: it reads the host's **global** `git config --global user.name` / `user.email` (never project-local config) and writes that identity into the container's global git config. This is configurable via the `[git]` block — `name` / `email` pin an explicit container identity that overrides the host git config, and `seed_host_identity = false` disables the seeding (keeping only the fail-closed guard). All three keys are **trusted-scope only** — they are stripped from a project's `.coi/config.toml`, so an untrusted checkout cannot choose the commit author.
+COI then seeds a real identity up front: it reads the host's **global** `git config --global user.name` / `user.email` (never project-local config) and writes that identity into the container's global git config. This is configurable via the `[git]` block — `name` / `email` pin an explicit container identity that overrides the host git config, and `seed_host_identity = false` disables the seeding (keeping only the fail-closed guard). All these keys are **trusted-scope only** — they are stripped from a project's `.coi/config.toml`, so an untrusted checkout cannot choose the commit author.
+
+**Locking the identity (`readonly = true`).** The seeded identity lives in the container's global `~/.gitconfig`, which is writable - so an in-container agent can `git config --global user.name …` right over it. Set `[git] readonly = true` to instead mount the identity **read-only** at `~/.gitconfig`, so `git config --global` fails on a read-only filesystem (a rename over a mount point can't replace it - which is how `git config`'s lock-file + rename write is blocked). Notes:
+
+- It locks the **whole** global gitconfig, so *any* `git config --global …` fails; use per-repo `--local` config for other settings.
+- Only takes effect with a resolvable identity (explicit `name`/`email`, or a seeded host identity). If it can't be applied, the session **fails closed** rather than silently falling back to a writable identity.
+- Trusted-scope only, like the rest of `[git]`; default `false`.
 
 When no identity was seeded (the host has none configured, or seeding is disabled), the sandbox context file (`~/SANDBOX_CONTEXT.md`) tells the AI tool to first check whether COI already configured `user.name`/`user.email`, and only then fall back to a priority-ordered discovery sequence:
 

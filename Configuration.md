@@ -280,6 +280,11 @@ stop_graceful = true
 
 [git]
 writable_hooks = false  # Allow container to write .git/hooks
+# name  = "Jane Dev"                  # pin the commit identity (overrides host git config)
+# email = "jane@corp.example"         # ...both name+email required to take effect
+# seed_host_identity = true           # default: copy host `git config --global` user.name/email
+#                                     # into the container. Set false to keep only the fail-closed guard.
+# readonly = true                     # LOCK the identity: mount ~/.gitconfig read-only
 
 [security]
 # host_immutable = true        # Apply chattr +i to protected paths (default: true)

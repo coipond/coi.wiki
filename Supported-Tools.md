@@ -105,6 +105,45 @@ name = "pi"
 **Requirements:**
 - pi authenticated (`auth.json`) or an API key forwarded via `forward_env`
 
+### Codex CLI
+
+OpenAI's coding agent, [Codex CLI](https://developers.openai.com/codex/cli).
+
+```toml
+# Select codex in .coi/config.toml, ~/.coi/config.toml, or a profile
+[tool]
+name = "codex"
+
+# Optional model / reasoning knobs
+[tool.codex]
+# model = "o4-mini"          # -> codex -m <model>
+# reasoning_effort = "high"  # -> codex -c model_reasoning_effort=high
+```
+
+**Not in the default image** - Codex is opt-in at build time. Add it to the agent set and rebuild:
+
+```toml
+[container.build]
+agents = ["claude", "codex"]   # omit this key to install ALL supported agents
+```
+```bash
+coi build --force
+```
+
+If your configured tool is missing from the image, coi warns before launch rather than failing with `exit 127`.
+
+**Permission mode:** `bypass` (default) maps to `--dangerously-bypass-approvals-and-sandbox` - the Incus container is the sandbox, codex's own Landlock sandbox may not work nested inside it, and the flag also skips the first-run folder-trust prompt. `interactive` keeps codex's own approval prompts (`-s workspace-write -a on-request`).
+
+**Configuration:**
+- Config directory: `~/.codex/`
+- Host files seeded into the container: `auth.json`, `config.toml`, `AGENTS.md` (via the same credential catalog claude/opencode/pi use).
+- Unlike the others there is **no settings-file injection** - codex config is TOML while coi's settings merge is JSON-only, so `config.toml` is copied verbatim and everything coi controls is passed as launch flags (centralized in `CodexTool.BuildCommand`).
+- Context injection: the sandbox context block is written into `~/.codex/AGENTS.md` (container-global - never the workspace `AGENTS.md`, which lives on the host bind-mount).
+- Resume: `coi shell --resume` discovers the newest `sessions/**/rollout-*.jsonl` UUID and runs `codex resume <uuid>`, falling back to `codex resume --last`.
+- The workspace `.codex/config.toml` is a protected path (read-only + placeholder), like `.claude/settings.json`, so a contained agent can't plant a host-auto-executed command (notify hooks, MCP launchers).
+
+**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. If the host stores credentials in the OS keyring (no `auth.json`) or you've never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow can't work in a container because its OAuth localhost callback is unreachable from the host browser.
+
 ## Passing API Keys
 
 For opencode, pi, and other tools that require API keys:

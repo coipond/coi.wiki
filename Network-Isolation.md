@@ -98,6 +98,72 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 - Domains behind CDNs may have many IPs that change frequently
 - DNS failures use cached IPs from previous successful resolution
 
+## Egress hardening: DNS pinning and port scoping
+
+Beyond the coarse mode choice, three composable controls narrow *what* a container can reach. All are **trusted-scope only** (honored from `~/.coi/config.toml` / `$COI_CONFIG`, stripped from a project `./.coi/config.toml`).
+
+### DNS resolver pinning (`dns_servers`)
+
+In **restricted** mode, pin the resolvers a container may reach on port 53, so a compromised container can't bypass your resolver by talking straight to a public one (e.g. `8.8.8.8`):
+
+```toml
+[network]
+mode        = "restricted"
+dns_servers = ["192.168.1.2"]   # e.g. your Pi-hole
+```
+
+COI accepts `:53` only to the listed IPv4 addresses and rejects every other off-box DNS query. The bridge's own resolver (the container's normal DHCP-provided DNS) travels a different path and is left untouched, so ordinary resolution keeps working with no `resolv.conf` changes. A pinned LAN resolver stays reachable on `:53` even when private networks are otherwise blocked - but on port 53 only.
+
+- IPv4 addresses only.
+- **Not valid in allowlist mode** (which blocks all DNS by design and resolves via `/etc/hosts`); COI fails closed if you set both.
+- **Caveat:** pinning `:53` only bites when port 443 is also constrained (allowlist mode, or `allowed_ports`), otherwise malware can still tunnel DNS-over-HTTPS on 443.
+
+### Egress port allowlist (`allowed_ports`)
+
+Restrict which destination ports the container may reach. In **restricted** mode this caps the otherwise-open internet egress; in **allowlist** mode it further constrains the allowlisted hosts. Everything else is rejected (ICMP echo still works, so `ping`/health checks are fine):
+
+```toml
+[network]
+mode          = "restricted"
+allowed_ports = [80, 443]   # web only; blocks SSH (22), DB ports, IoT panels, ...
+```
+
+This turns "installed a malicious package that now scans the LAN" into a far smaller problem: even reachable hosts are reachable only on the ports they legitimately need. The cap **applies to the LAN too** - even with `allow_local_network_access = true`, the local network is reachable only on these ports, so enabling local access does not silently reopen SSH/DB ports. Bridge-provided DNS is unaffected; add `53` if the container resolves via an off-box resolver.
+
+### Per-destination ports (`allowed_domains` with `:ports`)
+
+`allowed_ports` applies one port set to *every* allowlisted host. When destinations legitimately need different ports, scope each `allowed_domains` entry individually with a `:ports` suffix - a single port, a comma list, or a `lo-hi` range:
+
+```toml
+[network]
+mode = "allowlist"
+allowed_domains = [
+    "github.com:443",            # git/HTTPS only
+    "registry.npmjs.org:80,443", # a port list
+    "192.168.1.50:8080",         # the NAS web UI, and nothing else on it
+    "10.0.0.0/8:22",             # SSH into the lab subnet, but only SSH
+    "svc.internal:8000-8100",    # a port range
+    "api.anthropic.com",         # no port -> inherits allowed_ports (else all)
+]
+```
+
+Each destination is then reachable **only** on its own ports. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup.
+
+### The "internet open, LAN only redmine:443" recipe
+
+Combined with per-host `ports` on `[[network.hosts]]` (see below), restricted mode can express "all internet open, and on the LAN reach only `redmine.susanoo.pl:443`, resolved by my Pi-hole":
+
+```toml
+[network]
+mode        = "restricted"
+dns_servers = ["192.168.1.2"]
+
+[[network.hosts]]
+ip        = "192.168.1.50"
+hostnames = ["redmine.susanoo.pl"]
+ports     = [443]
+```
+
 ## Host Access to Container Services
 
 ### Accessing Services from the Host
@@ -155,6 +221,19 @@ hostnames = ["api.internal"]
 ```
 
 Each entry needs a valid **IPv4** `ip` and at least one `hostname`.
+
+#### Per-host ports (`ports`)
+
+An entry may carry its own `ports` to scope the firewall reachability of that **one host** without touching the rest of egress:
+
+```toml
+[[network.hosts]]
+ip        = "192.168.1.50"
+hostnames = ["redmine.susanoo.pl"]
+ports     = [443]                  # reachable ONLY on 443
+```
+
+This is the piece the global `allowed_ports` can't provide (it caps *every* destination, internet included), so **restricted** mode can open one LAN service on one port while the internet stays fully open. Empty `ports` inherits the global `allowed_ports` (else all ports). It takes effect where the mode actually filters that class of address - a private host in restricted mode, a public host in allowlist mode - and a `ports` scope that could never be enforced (a public host in restricted mode, a private host in allowlist mode, or anything in open mode) is **refused at setup** with an explanation rather than silently ignored. At runtime: `coi hosts add <container> <ip> <hostname> --ports 443`.
 
 ### Mode-aware reachability
 
