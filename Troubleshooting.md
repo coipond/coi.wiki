@@ -406,6 +406,30 @@ coi clean --orphans
 
 Established container connections survive the reload (conntrack state is kept, and only firewalld's own table is rebuilt — the `incus`/`coi` tables are untouched). Docker re-applies its firewalld state on reload automatically; if Docker networking looks off afterward, `sudo systemctl restart docker`. Excluding `veth*` from NetworkManager is safe alongside Docker and Incus: container traffic policy lives on the bridges (`incusbr0`, `docker0`, `br-*`), which stay zone-managed.
 
+## Host Won't Suspend While a Container Is Running
+
+**Symptom:** With a coi container running (typically a laptop with the lid closed), the host refuses to sleep. Suspend aborts with `Device or resource busy`, `logind` retries forever so the machine never sleeps, and on lid-open it takes ~20 s to accept input.
+
+**Cause:** The Ubuntu base image pulls in `udisks2` (as an `fwupd` dependency). `udisksd` keeps `/proc/swaps` open in its main loop to watch for swap changes. Under Incus, `/proc/swaps` is backed by `lxcfs`, so that `poll()` is a FUSE request served by a daemon on the host. When the host suspends, the kernel freezer stops `lxcfs` while the request is in flight - it can never be answered, `udisksd` wedges in uninterruptible `D` state and refuses to freeze, and after the freezer's 20 s timeout the whole suspend is aborted.
+
+**Fix:** The image build now disables and masks `udisks2` (it's disk / removable-media management, useless inside a sandbox), closing the deadlock. This shipped in **0.12.0** (#706).
+
+**What to do:**
+- Rebuild your base image so the mask is applied: `coi build --force`
+- If you can't rebuild yet, mask it in a running container as a stopgap:
+
+```bash
+sudo systemctl disable --now udisks2.service
+sudo systemctl mask udisks2.service
+```
+
+**Verification:**
+
+```bash
+# Inside a session container - should report "masked"
+systemctl is-enabled udisks2.service
+```
+
 ## Still Stuck?
 
 If none of the above solved your problem, [join us on Slack](https://slack.karafka.io) - the community is happy to help.
