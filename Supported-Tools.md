@@ -105,6 +105,33 @@ name = "pi"
 **Requirements:**
 - pi authenticated (`auth.json`) or an API key forwarded via `forward_env`
 
+### omp (Oh My Pi)
+
+[Oh My Pi (`omp`)](https://github.com/can1357/oh-my-pi), a coding agent in the pi family.
+
+```toml
+# Select omp in .coi/config.toml, ~/.coi/config.toml, or a profile
+[tool]
+name = "omp"
+```
+
+**Not in the default image** - omp is opt-in at build time. Add it to the agent set and rebuild:
+
+```toml
+[container.build]
+agents = ["claude", "omp"]   # omit this key to install ALL supported agents
+```
+```bash
+coi build --force
+```
+
+**Configuration:**
+- Config directory: `~/.omp/`
+- Session storage: redirected to the workspace mount (via `OMP_SESSION_DIR`) so sessions survive ephemeral container recreation — the same mechanism `pi` uses
+- Context injection: the sandbox context is wired into omp's config dir at `~/.omp/APPEND_SYSTEM.md` (appended to omp's system prompt, like pi's `APPEND_SYSTEM.md`)
+
+**Note:** the session-dir and system-prompt mechanisms are modeled on `pi`'s and should be validated against the omp version you run.
+
 ### Codex CLI
 
 OpenAI's coding agent, [Codex CLI](https://developers.openai.com/codex/cli).
@@ -319,6 +346,21 @@ context_file = "~/my-sandbox-context.md"
 ```
 
 When `context_file` is set, COI uses your custom file instead of the built-in template. Supports `~` expansion.
+
+**Machine-readable companion (`~/SANDBOX_CONTEXT.json`):**
+
+For programmatic consumers, COI can also emit a structured, versioned JSON
+companion to the Markdown context. Enable it with `context_json`:
+
+```toml
+[tool]
+context_json = true                      # also write ~/SANDBOX_CONTEXT.json
+context_json_file = "~/my-context.json"  # optional: use your own file instead of the built-in template
+```
+
+Custom context files (`context_file` / `context_json_file`) are honored **only
+from trusted-scope config** (`~/.coi/config.toml` / `$COI_CONFIG`), not from an
+untrusted project `./.coi/config.toml`.
 
 ## Coming Soon
 

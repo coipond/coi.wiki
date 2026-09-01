@@ -19,8 +19,10 @@
 - [File Transfer](File-Transfer)
 - [Port Publishing](Port-Publishing)
 - [Tmux Automation](Tmux-Automation)
+- [Headless Orchestration](Headless-Orchestration)
 - [Image Management](Image-Management)
 - [Resource & Time Limits](Resource-and-Time-Limits)
+- [Resource Usage (coi top)](Resource-Usage)
 
 **Security**
 - [Security Monitoring](Security-Monitoring)

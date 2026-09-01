@@ -2,6 +2,12 @@
 
 Interact with running AI coding sessions for automation workflows.
 
+> **Building an external orchestrator** that owns the tool's runtime (its own
+> terminal, streaming, and lifecycle)? See [Headless Orchestration](Headless-Orchestration)
+> (`coi tool spec`) — it prints the tool's launch command + env for you to run,
+> and composes with the `coi tmux send` / `capture` commands below for
+> out-of-band prompt delivery and I/O.
+
 ## List Sessions
 
 ```bash
@@ -127,5 +133,6 @@ coi tmux send coi-workspace-1 "/exit"
 
 ## See Also
 
+- [Headless Orchestration](Headless-Orchestration) - `coi tool spec`: drive any tool from an external orchestrator
 - [Container Operations](Container-Operations) - Full container management command reference
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How sessions and tmux windows relate

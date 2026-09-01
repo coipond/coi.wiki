@@ -1,0 +1,109 @@
+# Headless Orchestration (`coi tool spec`)
+
+`coi tool spec` is a **non-executing** command that prints the exact launch
+**command + environment** for the profile's tool inside an *existing* container.
+An external orchestrator then runs that command through **its own** container
+exec + tmux — owning the terminal, streaming, input, and lifecycle — instead of
+coi launching and driving the tool itself.
+
+This is the thin seam for building automation on top of coi: coi already knows
+how to turn a profile into the right argv for **any** supported tool (session id,
+resume, model, permission), and `coi tool spec` is how you get that out *without*
+executing it. Adding a new tool stays a coi-side change with zero orchestrator
+work.
+
+> For simply scripting an interactive session (send a prompt, capture output),
+> you usually want [Tmux Automation](Tmux-Automation) instead. Reach for
+> `coi tool spec` when an external driver needs to **own** the tool's runtime.
+
+## Synopsis
+
+```
+coi tool spec --container <ctr> --session-id <id> --prompt-file <host> \
+    [--system-prompt-file <host>] \
+    [--continue[=<id>] | --resume-id <id> | --resume] \
+    --json
+```
+
+## What it prints
+
+With `--json`, it emits a `command` (argv) and a tool-derived `env`:
+
+```json
+{
+  "command": ["claude","--verbose","--permission-mode","bypassPermissions",
+              "--session-id","<id>","\"$(cat /home/code/.coi/runs/<id>.prompt)\""],
+  "env": { "ANTHROPIC_MODEL": "opus", "CLAUDE_CODE_EFFORT_LEVEL": "high" }
+}
+```
+
+- **`command`** — the exact argv to run in the container, built from the profile's
+  tool, so it's correct for **any** tool (claude/codex/opencode/pi/omp). The
+  prompt is embedded via a staged-file `"$(cat …)"` reference, so arbitrary prompt
+  text (quotes, newlines, `$()`) can't corrupt the command. Run it through a shell
+  (e.g. `bash -c "<command>"`) so the substitution expands.
+- **`env`** — **tool-derived environment only** (model / effort). **Secrets and
+  auth stay with the caller** — the orchestrator adds its own `--env` (e.g.
+  `CLAUDE_CODE_OAUTH_TOKEN`) when it execs. No auth is baked into the spec.
+
+### Prompt delivery for tools that can't embed it
+
+Tools that can't put the initial prompt in argv (e.g. opencode) get a `prompt`
+field instead — the in-container path to the staged prompt file — so the
+orchestrator delivers it out-of-band after launch (e.g. `tmux load-buffer <path>`
++ `paste-buffer`, or [`coi tmux send`](Tmux-Automation)).
+
+## Flags
+
+| Flag | Description |
+|------|-------------|
+| `--container <ctr>` | **Required.** Existing container to build the launch spec for. |
+| `--session-id <id>` | **Required.** Session id for the launch. Validated as a safe token (letters, digits, `.`, `_`, `-`; starts alphanumeric; max 64) since it becomes a filename component and is joined into the shell-run command. |
+| `--prompt-file <host>` | Host file whose contents are staged as the tool's initial prompt. |
+| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only for tools that support one, e.g. Claude's `--append-system-prompt`; codex/pi/omp reject it). |
+| `--json` | Print the spec as JSON (the machine-readable form orchestrators consume). |
+
+### Resume strategies (at most one)
+
+| Flag | Meaning |
+|------|---------|
+| `--continue[=<id>]` | **Discover-or-fresh.** Looks up coi's **host-side** session store (`~/.coi/…`) via `DiscoverSessionID`; resumes if found, else starts fresh. Bare `--continue` targets `--session-id`. Correct when *coi* owns session persistence. |
+| `--resume-id <id>` | **Assert, don't discover.** Builds a resume command for that exact id **verbatim** — no host-side lookup. For an orchestrator that owns session state itself (it restored the tool's state dir into the container and assigned the id). |
+| `--resume` | **Resume-latest**, no id. |
+
+`--continue` / `--resume-id` / `--resume` are **mutually exclusive** (a usage
+error otherwise). Each renders in the tool's own vocabulary — e.g. `--resume-id`
+becomes claude `--resume <id>`, codex `resume <id>`, opencode `--session <id>`;
+pi/omp resume the latest conversation.
+
+## Example: orchestrator-owned resume
+
+```bash
+# The orchestrator has already restored the archived state dir into <ctr>.
+coi tool spec --container <ctr> \
+    --session-id <new-run-id> \
+    --resume-id <prior-run-id> \
+    --prompt-file <host-prompt> --json
+# → { "command": ["claude","--verbose","--permission-mode","bypassPermissions",
+#                 "--resume","<prior-run-id>","\"$(cat …/<new-run-id>.prompt)\""],
+#     "env": { "ANTHROPIC_MODEL": "opus" } }
+```
+
+The orchestrator then runs that argv in its own `coi container exec -t <ctr>
+--env … -- bash -c "<command>"` inside a tmux it controls, captured to its own
+stream, with input via `send-keys` — adding its own auth `--env`.
+
+## Why not have coi drive the tool?
+
+Having coi own the runtime (launch the tool in a coi-side tmux and hand back
+handles) meant an external driver had to mirror it — tmux-in-tmux streaming lag,
+auth not re-applied on a reused container, and no usable terminal input. `coi
+tool spec` inverts that: coi computes, the driver runs. It reuses the driver's
+already-working terminal path and stays a thin, tool-agnostic layer.
+
+## See Also
+
+- [Tmux Automation](Tmux-Automation) - `coi tmux send` / `capture`, which compose with `tool spec` for out-of-band prompt delivery and I/O
+- [Container Operations](Container-Operations) - `coi container exec` and low-level container control
+- [Supported Tools](Supported-Tools) - The per-tool command shapes `tool spec` renders
+- [Profiles](Profiles) - Bundle tool + model + limits an orchestrator selects with `--profile`

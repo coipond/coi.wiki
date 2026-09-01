@@ -16,15 +16,17 @@ Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI cod
 - **[Best Practices](Best-Practices)** - Session modes, network selection, team workflows, and storage management
 - **[Configuration](Configuration)** - Config files, hierarchy, per-repo `.coi/config.toml`, full reference, and environment variables
 - **[Profiles](Profiles)** - Self-contained profile directories with build scripts, context files, and full config bundling
-- **[Supported Tools](Supported-Tools)** - Claude Code, opencode, and adding new AI tools
+- **[Supported Tools](Supported-Tools)** - Claude Code, opencode, Codex, pi, omp, and adding new AI tools
 - **[Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions)** - Understanding how containers and sessions work
 - **[Container Operations](Container-Operations)** - Container management and low-level operations
 - **[Snapshot Management](Snapshot-Management)** - Create checkpoints, rollback, and branch experiments
 - **[File Transfer](File-Transfer)** - Push/pull files between host and containers
 - **[Port Publishing](Port-Publishing)** - Publish container TCP ports on the host so agent-started services are reachable at `localhost:<port>`
 - **[Tmux Automation](Tmux-Automation)** - Automate AI sessions with tmux commands
+- **[Headless Orchestration](Headless-Orchestration)** - Drive any supported tool from an external orchestrator with `coi tool spec`
 - **[Image Management](Image-Management)** - Create and manage custom images
 - **[Resource and Time Limits](Resource-and-Time-Limits)** - Control container resource consumption and runtime
+- **[Resource Usage (`coi top`)](Resource-Usage)** - Live CPU, memory, disk, and network usage per container and process
 
 ### Security
 - **[Security Monitoring](Security-Monitoring)** - Real-time threat detection and automated response (the detection engine)

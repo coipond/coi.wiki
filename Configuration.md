@@ -146,6 +146,12 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # Path to a custom context file injected as ~/SANDBOX_CONTEXT.md in every container.
 # Supports ~ expansion. If empty, the built-in template is used.
 # context_file = "~/my-sandbox-context.md"
+# Also emit a structured, versioned ~/SANDBOX_CONTEXT.json companion for
+# programmatic consumers (default: false).
+# context_json = true
+# context_json_file = "~/my-context.json"   # optional: custom JSON template
+# NOTE: context_file / context_json_file are honored only from trusted-scope
+# config (~/.coi/config.toml / $COI_CONFIG), not from a project ./.coi/config.toml.
 # Auto-inject sandbox context into tool's native context system (default: true)
 # Claude: writes to ~/.claude/CLAUDE.md; OpenCode: sets instructions field in opencode.json
 # auto_context = true
