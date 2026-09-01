@@ -33,7 +33,9 @@ Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI cod
 - **[Audit Log](Audit-Log)** - On-disk audit log format, field reference, and `coi audit` live streaming
 - **[Session Logs](Session-Logs)** - COI operational logs and `coi logs` command
 - **[Security Best Practices](Security-Best-Practices)** - Git hooks protection, path security, and safe commit practices
-- **[Network Isolation](Network-Isolation)** - Network security modes and nftables setup
+- **[Network Isolation](Network-Isolation)** - Network security modes and egress hardening
+  - **[Static Host Entries](Static-Host-Entries)** - Custom `/etc/hosts` name→IP mappings with mode-aware firewall reachability
+  - **[nftables Setup](nftables-Setup)** - Installing nftables + the sudoers rule for restricted/allowlist modes
 
 ### Maintenance
 - **[System Health Check](System-Health-Check)** - Diagnose setup issues, verify configuration, and update COI

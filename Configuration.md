@@ -201,7 +201,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 # Static /etc/hosts entries with mode-aware firewall reachability (v0.11.0).
 # TRUSTED-SCOPE ONLY: entries in a project ./.coi/config.toml are ignored with a
-# warning. See the Network Isolation wiki page for the per-mode reachability rules.
+# warning. See the Static Host Entries wiki page for the per-mode reachability rules.
 # [[network.hosts]]
 # ip        = "10.0.0.5"              # IPv4 address
 # hostnames = ["db.internal", "db"]   # one or more names for that address

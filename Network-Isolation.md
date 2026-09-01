@@ -151,7 +151,7 @@ Each destination is then reachable **only** on its own ports. An entry with no `
 
 ### The "internet open, LAN only redmine:443" recipe
 
-Combined with per-host `ports` on `[[network.hosts]]` (see below), restricted mode can express "all internet open, and on the LAN reach only `redmine.susanoo.pl:443`, resolved by my Pi-hole":
+Combined with per-host `ports` on `[[network.hosts]]` (see [Static Host Entries](Static-Host-Entries)), restricted mode can express "all internet open, and on the LAN reach only `redmine.susanoo.pl:443`, resolved by my Pi-hole":
 
 ```toml
 [network]
@@ -207,138 +207,15 @@ If you see "Connection refused" when trying to access container services:
 
 ## Static Host Entries (`[[network.hosts]]`)
 
-Sometimes a container needs a fixed name→address mapping that DNS won't give it: a database at `10.0.0.5`, an internal service reachable only by IP, a name that has to resolve the same way on every launch. A trusted `[[network.hosts]]` block writes those entries into the container's `/etc/hosts` at session setup — in its own coi-managed block, alongside (not clobbering) the allowlist block — and makes each address **reachable in a way that matches the active network mode**.
+Need a fixed name→address mapping (a DB at `10.0.0.5`, an internal service reachable only by IP) that resolves the same way on every launch — and is reachable in a way that matches the active network mode?
 
-```toml
-# ~/.coi/config.toml
-[[network.hosts]]
-ip        = "10.0.0.5"
-hostnames = ["db.internal", "db"]
-
-[[network.hosts]]
-ip        = "203.0.113.10"
-hostnames = ["api.internal"]
-```
-
-Each entry needs a valid **IPv4** `ip` and at least one `hostname`.
-
-#### Per-host ports (`ports`)
-
-An entry may carry its own `ports` to scope the firewall reachability of that **one host** without touching the rest of egress:
-
-```toml
-[[network.hosts]]
-ip        = "192.168.1.50"
-hostnames = ["redmine.susanoo.pl"]
-ports     = [443]                  # reachable ONLY on 443
-```
-
-This is the piece the global `allowed_ports` can't provide (it caps *every* destination, internet included), so **restricted** mode can open one LAN service on one port while the internet stays fully open. Empty `ports` inherits the global `allowed_ports` (else all ports). It takes effect where the mode actually filters that class of address - a private host in restricted mode, a public host in allowlist mode - and a `ports` scope that could never be enforced (a public host in restricted mode, a private host in allowlist mode, or anything in open mode) is **refused at setup** with an explanation rather than silently ignored. At runtime: `coi hosts add <container> <ip> <hostname> --ports 443`.
-
-### Mode-aware reachability
-
-Writing a name into `/etc/hosts` only makes it *resolve* — the firewall still decides whether the address is *reachable*. COI reconciles the two per mode, and **refuses** any entry that could never be reached (so you never get a dead name), aborting before it changes `/etc/hosts` or the firewall:
-
-| Network mode | Public IP | Private IP (RFC1918) | Metadata / link-local (169.254.0.0/16) |
-|--------------|-----------|----------------------|----------------------------------------|
-| `open`       | Resolves (no firewall change needed) | Resolves | Resolves |
-| `restricted` | Resolves (public egress already allowed) | Resolves **+** a targeted per-address allow is punched through the RFC1918 block | **Refused** (cloud-metadata SSRF) |
-| `allowlist`  | Resolves **+** the address is added to the firewall allow set | **Refused** unless `allow_local_network_access = true` (allowlist hard-blocks RFC1918, so the entry would be a dead name) | **Refused** (cloud-metadata SSRF) |
-
-Metadata / link-local addresses (`169.254.0.0/16`, the cloud metadata endpoint) are refused in both enforcing modes regardless of `allow_local_network_access` — pointing a name there is a credential-theft SSRF vector.
-
-### Trusted scope only
-
-Because a name→IP mapping is a spoofing primitive (it could redirect `api.anthropic.com` to an attacker's box) and reachability punches a firewall hole, `[[network.hosts]]` is **honored only from trusted-scope config** — your `~/.coi/config.toml` or a config named by `COI_CONFIG`. A project `./.coi/config.toml`'s entries are stripped at load time with a warning:
-
-```
-WARNING: ignoring security-downgrading "network.hosts" in project config <path>; move it to ~/.coi/config.toml or set COI_CONFIG to apply it.
-```
-
-### Adding entries at runtime (`coi hosts`)
-
-The same thing can be done on an already-running container with `coi hosts`, which applies the same mode-aware reachability:
-
-```bash
-# Add an entry (one IP, one or more hostnames). Accepts a container name or alias.
-coi hosts add coi-abc12345-1 10.0.0.5 db.internal cache.internal
-
-# List the coi-managed host entries in a running container
-coi hosts list coi-abc12345-1
-
-# Remove entries by hostname
-coi hosts remove coi-abc12345-1 db.internal
-```
-
-Runtime entries are **session-scoped**: the `/etc/hosts` line and any firewall hole opened for it are torn down when the container stops. For entries that should always be present, declare them in `[[network.hosts]]` config instead. `coi hosts add` detects the container's *actual* enforced mode, so it will not punch a restricted-style per-address hole through an allowlist container; adding a second hostname for an IP already present unions the names.
+**→ See [Static Host Entries](Static-Host-Entries)** for the `[[network.hosts]]` config, per-host `ports`, the per-mode reachability table, trusted-scope rules, and the runtime `coi hosts` command.
 
 ## Nftables Setup
 
-Network isolation (restricted/allowlist modes) requires nftables. If you see the error "nft is not available or passwordless sudo is not configured", you have two options:
+Restricted/allowlist modes need nftables plus a passwordless-sudo rule for `nft`. If you hit "nft is not available or passwordless sudo is not configured":
 
-### Option 1: Use Open Network Mode (Quick Fix)
-
-```toml
-# ~/.coi/config.toml
-[network]
-mode = "open"
-```
-
-This disables egress filtering but allows you to work immediately. If you also want COI to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](#running-without-sudo-use_sudo--false)).
-
-### Option 2: Install and Configure Nftables (Recommended)
-
-Nftables provides the FORWARD chain filtering needed for network isolation. Re-running `install.sh` sets this up automatically, or do it manually:
-
-```bash
-# 1. Install nftables (Ubuntu/Debian)
-sudo apt install nftables
-
-# 2. Allow COI to manage firewall rules (passwordless sudo for nft)
-echo "$USER ALL=(ALL) NOPASSWD: /usr/sbin/nft" | sudo tee /etc/sudoers.d/coi-nft
-sudo chmod 0440 /etc/sudoers.d/coi-nft
-```
-
-(If `nft` lives elsewhere on your distro, use the path from `command -v nft` in the sudoers rule — that is what `install.sh` does.)
-
-### Key Points
-
-- nftables plus passwordless sudo for `nft` must be available for network isolation to work
-- COI adds nftables rules to the FORWARD chain to filter container traffic
-- Rules are scoped by container IP address for precise filtering
-- Rules are removed when containers are stopped/deleted
-
-### How It Works
-
-- COI gets the container's IP address from Incus
-- Nftables rules are applied per container IP, with allow rules ordered before reject rules
-- Restricted mode: Allow gateway, block RFC1918, allow all else
-- Allowlist mode: Allow gateway, allow specific IPs, block RFC1918, block all else
-- If `nft` is unavailable and the host's FORWARD policy is DROP, COI falls back to iptables bridge rules so container traffic can still be forwarded
-
-### Automatic Cleanup
-
-COI automatically manages firewall resources to prevent accumulation of stale configurations:
-
-- **Cleanup on all termination paths**: Firewall rules are cleaned up during normal exit, `coi shutdown`, `coi kill`, and when the security responder auto-kills a container
-- **Orphaned resource detection**: `coi clean --orphans` scans for and removes:
-  - Orphaned veth interfaces (no master bridge)
-  - Orphaned nft rules (for non-existent container IPs)
-  - Orphaned IPv6 block rules (for containers no longer running)
-  - Orphaned nftables monitoring rules and chains (when nftables monitoring is enabled)
-  - Orphaned iptables bridge rules (coi-bridge-forward rules with no COI containers running)
-
-This prevents nftables from accumulating stale rules over time, which could otherwise cause configuration bloat and potential conflicts.
-
-**Manual cleanup:**
-```bash
-# Clean up all orphaned resources (veths and stale nft/iptables rules)
-coi clean --orphans
-
-# Dry run to see what would be cleaned
-coi clean --orphans --dry-run
-```
-
+**→ See [nftables Setup](nftables-Setup)** for the quick open-mode workaround, the install + sudoers steps, how the FORWARD-chain rules work, and orphaned-rule cleanup.
 
 ## Best Practices
 
@@ -363,3 +240,5 @@ coi clean --orphans --dry-run
 - [Configuration](Configuration) - Full network configuration reference
 - [Profiles](Profiles) - Per-profile network mode settings
 - [Port Publishing](Port-Publishing) - Reaching container services at `localhost:<port>` without weakening isolation
+- [Static Host Entries](Static-Host-Entries) - custom `/etc/hosts` name→IP mappings with mode-aware firewall reachability
+- [nftables Setup](nftables-Setup) - installing nftables + the sudoers rule for restricted/allowlist modes

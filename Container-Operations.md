@@ -283,7 +283,7 @@ coi hosts list my-container                        # list coi-managed entries
 coi hosts remove my-container db.internal          # remove by hostname
 ```
 
-For entries that should be present on every launch, declare them in `[[network.hosts]]` config instead — see [Network Isolation → Static Host Entries](Network-Isolation#static-host-entries-networkhosts) for the full reference and the per-mode reachability rules.
+For entries that should be present on every launch, declare them in `[[network.hosts]]` config instead — see [Static Host Entries](Static-Host-Entries) for the full reference and the per-mode reachability rules.
 
 ## Use Cases
 

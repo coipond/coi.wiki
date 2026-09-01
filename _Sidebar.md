@@ -31,6 +31,8 @@
 - [Session Logs](Session-Logs)
 - [Security Best Practices](Security-Best-Practices)
 - [Network Isolation](Network-Isolation)
+  - [Static Host Entries](Static-Host-Entries)
+  - [nftables Setup](nftables-Setup)
 
 **Maintenance**
 - [System Health Check](System-Health-Check)
