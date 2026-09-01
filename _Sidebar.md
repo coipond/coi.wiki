@@ -13,6 +13,8 @@
 - [Configuration](Configuration)
 - [Profiles](Profiles)
 - [Supported Tools](Supported-Tools)
+  - [Sandbox Context](Sandbox-Context)
+  - [Adding New Tools](Adding-New-Tools)
 - [Container Lifecycle & Sessions](Container-Lifecycle-and-Sessions)
 - [Container Operations](Container-Operations)
 - [Snapshot Management](Snapshot-Management)

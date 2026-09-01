@@ -386,7 +386,7 @@ coi shell --container NAME # Target specific container
 
 COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
 
-See the **[Supported Tools - Sandbox Context File](Supported-Tools#sandbox-context-file)** wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom context file.
+See the **[Sandbox Context](Sandbox-Context)** wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom (or JSON) context file.
 
 ## Mounting Additional Files
 

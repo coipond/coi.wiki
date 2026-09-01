@@ -243,124 +243,15 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 
 ## Adding New Tools
 
-COI's tool abstraction makes it straightforward to add new AI coding assistants. Each tool implements the `Tool` interface:
+COI's tool abstraction (the `Tool` interface plus optional capability interfaces) makes it straightforward to add a new AI coding assistant.
 
-```go
-type Tool interface {
-    Name() string
-    Binary() string
-    ConfigDirName() string
-    SessionsDirName() string
-    BuildCommand(sessionID string, resume bool, resumeSessionID string) []string
-    DiscoverSessionID(stateDir string) string
-    GetSandboxSettings() map[string]interface{}
-}
-```
-
-Tools that use a config directory (most tools) should also implement `ToolWithConfigDirFiles`, which tells COI which files to copy from the host and where to inject sandbox settings:
-
-```go
-type ToolWithConfigDirFiles interface {
-    Tool
-    EssentialConfigFiles() []string       // Files to copy from host config dir
-    SandboxSettingsFileName() string      // File to inject sandbox/bypass settings into
-    StateConfigFileName() string          // Sibling state file (e.g. ".claude.json"), "" if none
-    AlwaysSetupConfig() bool              // Run config setup even when the host config dir is absent
-}
-```
-
-Tools that support configurable reasoning effort (like Claude) can implement `ToolWithEffortLevel`:
-
-```go
-type ToolWithEffortLevel interface {
-    Tool
-    SetEffortLevel(level string)  // "low", "medium", "high", "xhigh", "max", or "auto"
-}
-```
-
-Tools that support configurable permission modes can implement `ToolWithPermissionMode`:
-
-```go
-type ToolWithPermissionMode interface {
-    Tool
-    SetPermissionMode(mode string)  // "bypass" (default) or "interactive"
-}
-```
-
-Tools that support auto-loading context from a file (like Claude's `~/.claude/CLAUDE.md`) can implement `ToolWithAutoContextFile`:
-
-```go
-type ToolWithAutoContextFile interface {
-    Tool
-    AutoContextFile() string  // Path relative to home dir (e.g. ".claude/CLAUDE.md")
-}
-```
-
-Tools that reference the context file path in their config (like OpenCode's `instructions` field) can implement `ToolWithAutoContextPath`:
-
-```go
-type ToolWithAutoContextPath interface {
-    Tool
-    SetAutoContextPath(path string)  // Absolute path to sandbox context file
-}
-```
-
-See `internal/tool/tool.go` and `internal/tool/opencode.go` for complete examples.
+**→ See [Adding New Tools](Adding-New-Tools)** for the interfaces to implement and worked examples.
 
 ## Sandbox Context File
 
-COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, describing the sandbox environment to AI tools. This is part of COI's isolation model — tools receive accurate information about what they can and cannot do without needing host configuration. See [Architecture and Security Model](Architecture-and-Security-Model) for how this fits into the broader security design. This includes:
+COI injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONTEXT.json`) describing the sandbox to the tool, and by default wires it into each tool's native context system.
 
-- Workspace path and home directory
-- OS and architecture
-- Container mode (ephemeral/persistent)
-- Network mode and restrictions
-- SSH agent availability
-- Docker availability
-- User privileges and sudo access
-- Protected paths and limitations
-
-The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume), so AI tools always have current information about their environment.
-
-### Auto-Context Injection
-
-By default, COI also injects the sandbox context into each tool's native context-loading mechanism (`auto_context = true`):
-
-- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved: the sandbox context is written as a single marker-delimited managed block (`# BEGIN COI Sandbox Context (managed by coi - do not edit this block)` … `# END COI Sandbox Context (managed by coi)`), and injection is idempotent — each session replaces the managed block with one fresh copy, healing any duplicated pre-v0.11.1 copies, while non-managed content is left untouched.
-- **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`.
-
-This means AI tools automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.
-
-To disable (the `~/SANDBOX_CONTEXT.md` file is still created):
-
-```toml
-[tool]
-auto_context = false
-```
-
-**Override with a custom file:**
-
-```toml
-[tool]
-context_file = "~/my-sandbox-context.md"
-```
-
-When `context_file` is set, COI uses your custom file instead of the built-in template. Supports `~` expansion.
-
-**Machine-readable companion (`~/SANDBOX_CONTEXT.json`):**
-
-For programmatic consumers, COI can also emit a structured, versioned JSON
-companion to the Markdown context. Enable it with `context_json`:
-
-```toml
-[tool]
-context_json = true                      # also write ~/SANDBOX_CONTEXT.json
-context_json_file = "~/my-context.json"  # optional: use your own file instead of the built-in template
-```
-
-Custom context files (`context_file` / `context_json_file`) are honored **only
-from trusted-scope config** (`~/.coi/config.toml` / `$COI_CONFIG`), not from an
-untrusted project `./.coi/config.toml`.
+**→ See [Sandbox Context](Sandbox-Context)** for what it includes, auto-context injection per tool, disabling it, and custom / JSON context files.
 
 ## Coming Soon
 
@@ -376,4 +267,6 @@ The tool abstraction layer makes it easy to add support for new AI coding assist
 - [Configuration](Configuration) - Tool-specific configuration options
 - [Profiles](Profiles) - Per-profile tool selection
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How tools run inside containers
+- [Sandbox Context](Sandbox-Context) - The injected environment description and auto-context injection
+- [Adding New Tools](Adding-New-Tools) - Implement the `Tool` interface to add a new assistant
 - [Architecture and Security Model](Architecture-and-Security-Model) - How sandbox context injection fits into the security model
