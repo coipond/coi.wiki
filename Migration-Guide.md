@@ -4,6 +4,32 @@ This page documents breaking changes between COI versions and how to migrate. Ch
 
 ---
 
+# Upgrading from 0.11 to 0.12
+
+0.12.0 is **additive — no breaking changes and no config migration required.** Existing configs and profiles keep working as-is; everything below is opt-in.
+
+```bash
+coi update          # get the 0.12.0 binary
+coi version         # confirm 0.12.0
+```
+
+## New in 0.12 (opt-in, no action needed)
+
+- **[`coi tool spec`](Headless-Orchestration)** — print a tool's launch command + env for an external orchestrator to run (with `--continue` / `--resume-id` / `--resume`).
+- **[`coi top`](Resource-Usage)** — live per-container and per-process CPU / memory / disk / network usage.
+- **New tools**: [Codex CLI](Supported-Tools#codex-cli) (`[tool] name = "codex"`) and [omp (Oh My Pi)](Supported-Tools#omp-oh-my-pi) (`[tool] name = "omp"`) — both opt-in at image build via `[container.build] agents`.
+- **[`~/SANDBOX_CONTEXT.json`](Sandbox-Context)** — structured JSON companion to the Markdown context (`[tool] context_json = true`).
+- **Egress hardening** ([Network Isolation](Network-Isolation)): per-host `ports` on [`[[network.hosts]]`](Static-Host-Entries), per-destination `:ports` in `allowed_domains`, `[network] dns_servers`, and `[network] allowed_ports`.
+- **[`[git] readonly = true`](Configuration)** — lock the container's git commit identity read-only.
+
+## Notes
+
+- **`[tool.*]` model/effort now reaches an external `coi container exec` and reused containers (#744).** Previously a profile's `[tool.claude] model` / `effort_level` only landed in the container's `~/.claude/settings.json` (written on fresh setup only), so an orchestrator preparing a container with `coi shell --background` and then running the tool via a separate `coi container exec`, or any reused/persistent container, silently fell back to the tool's default. The resolved tool env is now persisted as container-level Incus config on every setup. No action needed — per-workflow model selection now simply works.
+- **`[limits.disk] tmpfs_size` now actually resizes `/tmp` (#733)** — if you set it before and saw no effect, it takes effect on 0.12 (via a systemd `tmp.mount` unit). See [Resource and Time Limits](Resource-and-Time-Limits).
+- **`coi shell` now honors `[container] storage_pool` (#726)** — previously only `coi run`/`coi build` did. If you configured a pool, interactive sessions now land on it (not the Incus default); no config change needed.
+
+---
+
 # Upgrading from 0.10.1 to 0.11.0
 
 0.11.0 has one breaking change: **the `model` setting moved from the config root / `[defaults]` into a `[tool.claude]` table — and, for the first time, is actually wired.** Previously `model` was a Claude-specific value stranded at the config root: it was stored, merged, and printed by `coi profile`, but never reached the launched tool. It now lives alongside its sibling `effort_level` under `[tool.claude]`, and a configured value is delivered to Claude Code as the **`ANTHROPIC_MODEL`** env var.
