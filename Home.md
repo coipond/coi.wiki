@@ -1,4 +1,4 @@
-Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI coding tools (Claude Code, opencode, and others) inside isolated Incus system containers — with credential protection, network controls, and real-time security monitoring built in.
+Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI coding tools (Claude Code, opencode, Codex, pi, omp, and more) inside isolated Incus system containers — with credential protection, network controls, and real-time security monitoring built in.
 
 > **New to COI?** Start with [Getting Started](Getting-Started) for a step-by-step walkthrough, then read [Architecture and Security Model](Architecture-and-Security-Model) to understand what COI protects against and how.
 
