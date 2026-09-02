@@ -69,12 +69,18 @@ orchestrator delivers it out-of-band after launch (e.g. `tmux load-buffer <path>
 |------|---------|
 | `--continue[=<id>]` | **Discover-or-fresh.** Looks up coi's **host-side** session store (`~/.coi/…`) via `DiscoverSessionID`; resumes if found, else starts fresh. Bare `--continue` targets `--session-id`. Correct when *coi* owns session persistence. |
 | `--resume-id <id>` | **Assert, don't discover.** Builds a resume command for that exact id **verbatim** — no host-side lookup. For an orchestrator that owns session state itself (it restored the tool's state dir into the container and assigned the id). |
-| `--resume` | **Resume-latest**, no id. |
+| `--resume-latest` | **Resume-latest**, no id. Resumes the most recent conversation the tool can find. |
 
-`--continue` / `--resume-id` / `--resume` are **mutually exclusive** (a usage
-error otherwise). Each renders in the tool's own vocabulary — e.g. `--resume-id`
-becomes claude `--resume <id>`, codex `resume <id>`, opencode `--session <id>`;
-pi/omp resume the latest conversation.
+`--continue` / `--resume-id` / `--resume-latest` are **mutually exclusive** (a
+usage error otherwise). Each renders in the tool's own vocabulary — e.g.
+`--resume-id` becomes claude `--resume <id>`, codex `resume <id>`, opencode
+`--session <id>`; pi/omp resume the latest conversation.
+
+> **Note — there is no bare `--resume` on `coi tool spec`.** That name belongs to
+> coi's root `--resume` (resume a *coi session* by id), which is inherited here but
+> not read by this command. To avoid silently swallowing it, `coi tool spec
+> --resume` is **rejected** with an error pointing at `--resume-latest` (no id) or
+> `--resume-id <id>` (a specific id).
 
 ## Example: orchestrator-owned resume
 
