@@ -22,11 +22,38 @@ coi list --status frozen      # general form; accepts every Incus instance
 coi list --format=json
 coi list --all --format=json
 coi list --running --format=json   # filters compose with JSON output
+coi list --json                    # shorthand for --format json (see below)
 
 # Output shows container mode:
 #   coi-abc12345-1 (ephemeral)   - will be deleted on exit
 #   coi-abc12345-2 (persistent)  - will be kept for reuse
 ```
+
+### JSON output: `--json`
+
+Every command that offers `--format text|json` also accepts **`--json`** as a
+convenience alias for `--format json` (matching the `--json` that `coi top` and
+`coi monitor` already had). `--format` remains the canonical selector; when both
+are given, **`--json` wins** over `--format text`.
+
+```bash
+coi list --json
+coi health --json
+coi image list --json
+coi image info <image> --json
+coi container list --json
+coi container info <ctr> --json
+coi snapshot list --json
+coi snapshot info <snap> --json
+coi profile list --json
+coi validate profile --json
+coi tmux list --json
+coi version --json
+```
+
+> **Exception:** `coi container exec` has its own `--format json|raw` (a different
+> choice — how to frame the captured output, not text-vs-json), so it does **not**
+> take `--json`.
 
 ### Kill Containers
 

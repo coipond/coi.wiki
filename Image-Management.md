@@ -16,6 +16,7 @@ coi image list --prefix claudeyard-
 
 # JSON output
 coi image list --format json
+coi image list --json          # shorthand for --format json
 ```
 
 ## Publish Containers as Images

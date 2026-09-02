@@ -10,6 +10,7 @@ coi health
 
 # JSON output for scripting/automation
 coi health --format json
+coi health --json                # shorthand for --format json
 
 # Verbose output with additional checks
 coi health --verbose

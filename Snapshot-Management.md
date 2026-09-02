@@ -41,6 +41,7 @@ coi snapshot list --all
 
 # JSON output
 coi snapshot list --format json
+coi snapshot list --json         # shorthand for --format json
 ```
 
 ### Restore from Snapshot
