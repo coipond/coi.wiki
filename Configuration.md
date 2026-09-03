@@ -276,7 +276,8 @@ read = ""            # bytes/sec: "10MiB", "1000iops" or "" for unlimited (no "/
 write = ""           # bytes/sec: "5MiB" or "" for unlimited (no "/s" suffix)
 max = ""             # Combined read+write limit
 priority = 0
-tmpfs_size = ""      # "" = disk-backed /tmp (default), "4GiB" = RAM-backed
+size = ""            # Rootfs disk quota: "" = unlimited, "20GiB" = cap (needs btrfs/zfs/lvm pool)
+tmpfs_size = ""      # "" = disk-backed /tmp (default), "4GiB" = RAM-backed (opt-in)
 
 [limits.runtime]
 max_duration = ""    # "2h", "30m" or "" for unlimited

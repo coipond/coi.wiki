@@ -22,7 +22,8 @@ read = "10MiB"           # Read rate in bytes/sec: "10MiB", "1000iops" or "" (un
 write = "5MiB"           # Write rate in bytes/sec: "5MiB", "1000iops" or "" (unlimited)
 max = ""                 # Combined I/O limit (overrides read/write)
 priority = 0             # Disk priority: 0-10
-tmpfs_size = ""          # /tmp size: "" (disk-backed, unlimited) or "4GiB" (RAM-backed)
+size = ""                # Rootfs quota: "" (unlimited) or "20GiB" (needs a btrfs/zfs/lvm pool)
+tmpfs_size = ""          # /tmp size: "" (disk-backed, unlimited) or "4GiB" (RAM-backed, opt-in)
 
 [limits.runtime]
 max_duration = "2h"      # Max runtime: "2h", "30m", "1h30m" or "" (unlimited)
@@ -65,7 +66,21 @@ Disabling swap (`"false"`) is useful for latency-sensitive workloads where you'd
 
 **Don't set a very low read rate** (as of v0.10.0): disk limits apply to the container's root disk **while it boots**, so a pathological ceiling like `read = "100kB"` can starve startup past the readiness window and fail the session with "container failed to become ready" — the error names the active `[limits.disk]` values when this happens. If a slow host legitimately needs a longer boot window, raise `[container] ready_timeout` (seconds, default 30) rather than removing the limit.
 
-`tmpfs_size` controls whether `/tmp` inside the container is RAM-backed. An empty value (default) uses the container's root filesystem — effectively unlimited, backed by the Incus storage pool. A size like `"4GiB"` creates a RAM-backed tmpfs of that size. Large build operations can fill a RAM-backed `/tmp` and cause tool freezes; see [Troubleshooting - Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task).
+### Disk Size Quota
+
+`size` (as of v0.12.0) caps the container's **entire root filesystem** — a hard quota on how much disk the container can consume, applied to the Incus root disk device (`size=`). A value like `"20GiB"` bounds everything under `/`, including a disk-backed `/tmp`, `/home`, build artifacts, and Docker layers.
+
+Because Incus only *enforces* a root-disk quota on **quota-capable storage pools — btrfs, zfs, or lvm** — coi checks the container's pool driver up front and **refuses to launch** with a clear error if `size` is set on a pool that can't enforce it (notably the `dir` driver, which silently ignores the quota). This is deliberate: a quota you believe is active but isn't is worse than none. If you hit this, either create a btrfs/zfs/lvm storage pool (`incus storage create …`) and point coi at it via `[container] storage_pool`, or remove `size`.
+
+**`size` is the recommended way to keep `/tmp` from exhausting the container** — because `/tmp` is disk-backed by default, bounding the rootfs bounds `/tmp` too, with **no RAM cost** and no behavior change.
+
+### `/tmp` Sizing (`tmpfs_size`)
+
+`tmpfs_size` is an **opt-in** knob that makes `/tmp` a **RAM-backed tmpfs** of the given size. An empty value (default) leaves `/tmp` on the container's root filesystem — disk-backed, effectively unlimited (or bounded by `size` above). A value like `"4GiB"` mounts a RAM-backed tmpfs of that size at `/tmp` (via a systemd `tmp.mount` unit, so it also survives container reboots).
+
+coi does **not** convert `/tmp` to tmpfs on its own — set `tmpfs_size` only if you specifically want a fast RAM-backed `/tmp` and understand it draws from container memory. Large build operations can fill a RAM-backed `/tmp` and cause tool freezes; see [Troubleshooting - Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task). To simply *bound* `/tmp` without moving it to RAM, prefer `size`.
+
+Both `size` and `tmpfs_size` apply identically whether the container is launched via `coi shell` or `coi run`.
 
 ### Runtime Limits
 
