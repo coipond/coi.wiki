@@ -234,12 +234,13 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 | Mode | Claude Code | opencode |
 |------|-------------|----------|
 | `bypass` (default) | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | `"permission": {"*": "allow"}` injected into `opencode.json` |
-| `interactive` | No bypass flag or settings - Claude asks before running commands | No permission bypass injected - opencode asks before running commands |
+| `interactive` | No bypass flag or settings - Claude asks before running commands, and **auto mode stays selectable in-session** (Shift+Tab) | No permission bypass injected - opencode asks before running commands |
 
 **Notes:**
 - This is a cross-cutting setting that applies to whichever tool is active
 - Effort level settings (for Claude) are always injected regardless of permission mode
 - Empty or omitted value defaults to `"bypass"` for backward compatibility
+- **Auto mode under `interactive` (as of v0.12.0, #764):** earlier versions also wrote a Claude Code *managed-settings* policy (`disableAutoMode`) whenever the tool was Claude — the highest-precedence tier, un-overridable by any user setting — which stripped auto mode from the in-session Shift+Tab cycle *even under `interactive`*. That policy is now written only under `bypass`. So `interactive` is a genuinely interactive session: you get manual approval prompts by default and can opt into auto mode yourself. `bypass` is unchanged (the policy still suppresses Claude's startup auto-mode prompt).
 
 ## Adding New Tools
 
