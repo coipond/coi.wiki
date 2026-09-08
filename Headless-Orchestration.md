@@ -16,6 +16,67 @@ work.
 > you usually want [Tmux Automation](Tmux-Automation) instead. Reach for
 > `coi tool spec` when an external driver needs to **own** the tool's runtime.
 
+---
+
+# Fire-and-forget prompt runs (`coi run --prompt…`)
+
+For cron and other unattended automation, `coi run` can execute the AI agent
+against a **predefined prompt**, run it to completion, and exit with the agent's
+own status code — no external orchestrator, no TTY, no interaction:
+
+```bash
+coi run --prompt "Update all dependencies and open a PR"   # inline prompt text
+coi run --prompt-file ./nightly.md                         # prompt from a host file
+coi run --prompt-name nightly-maintenance                  # a named prompt (see below)
+```
+
+The three flags are **mutually exclusive**, and none can be combined with a
+positional command (`coi run --prompt … -- <cmd>` is a usage error) — a headless
+prompt run *is* the command.
+
+**Requirements**
+
+- **`[tool] permission_mode = "bypass"`** — a headless run has no terminal to
+  approve tool use, so bypass mode is required (it is the default; see
+  [Configuration](Configuration)).
+- **Tool support** — currently supported for the `claude` tool.
+
+## Named prompts — the `[prompts]` table
+
+Instead of repeating prompt text, register reusable prompts in a `[prompts]`
+table and invoke them by name with `--prompt-name`. Each entry is either an
+**inline string** or a **`{ file = "…" }`** table whose path resolves relative to
+the config file:
+
+```toml
+# ~/.coi/config.toml
+[prompts]
+tidy                = "Run the formatter and linter, commit any fixes."
+nightly-maintenance = { file = "prompts/nightly.md" }   # relative to this config
+```
+
+`[prompts]` is also available in [profiles](Profiles) and inherits like the rest
+of a profile's config.
+
+> **Trusted-scope only.** `[prompts]` is honored **only** from trusted-scope
+> config (`~/.coi/config.toml` / `$COI_CONFIG`). A `[prompts]` table in an
+> untrusted project `./.coi/config.toml` (or a project-supplied profile) is
+> **stripped at load** — an untrusted repo can't inject prompts that run with
+> bypass permissions.
+
+## Cron example
+
+Because the run exits with the agent's status code, it drops straight into cron:
+
+```cron
+# Nightly maintenance at 03:00, logged for review
+0 3 * * * cd ~/project && coi run --prompt-name nightly-maintenance >> ~/coi-nightly.log 2>&1
+```
+
+---
+
+# `coi tool spec` — launch spec for an external orchestrator
+
 ## Synopsis
 
 ```

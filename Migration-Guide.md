@@ -15,6 +15,9 @@ coi version         # confirm 0.12.0
 
 ## New in 0.12 (opt-in, no action needed)
 
+- **Switch AI tools in one persistent container** — point two profiles at the same `[container] session_name` (both `persistent = true`) and each re-enters that same box under its own `[tool] name`; the new tool's credentials are seeded on first switch. See [Running a different AI tool in the same container](Container-Lifecycle-and-Sessions#running-a-different-ai-tool-in-the-same-container-v012).
+- **Headless "fire and forget" prompt runs** — `coi run --prompt` / `--prompt-file` / `--prompt-name` runs the agent to completion on a predefined prompt and exits with its status code; register reusable prompts in a `[prompts]` table. See [Headless Orchestration](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt).
+- **Config/profile symmetry** — a `[mounts]` block works in both the flat `[[mounts]]` and nested `[[mounts.default]]` form in **either** top-level config or a profile (copy it between them verbatim), and `env_command_timeout` is now settable at a [profile](Profiles)'s root.
 - **[`coi tool spec`](Headless-Orchestration)** — print a tool's launch command + env for an external orchestrator to run (with `--continue` / `--resume-id` / `--resume`).
 - **[`coi top`](Resource-Usage)** — live per-container and per-process CPU / memory / disk / network usage.
 - **New tools**: [Codex CLI](Supported-Tools#codex-cli) (`[tool] name = "codex"`) and [omp (Oh My Pi)](Supported-Tools#omp-oh-my-pi) (`[tool] name = "omp"`) — both opt-in at image build via `[container.build] agents`.

@@ -88,7 +88,8 @@ Any section from the full config is valid in a project config:
 | `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
 | `[ports]` | Publish container TCP ports on the host — `pool` + `[[ports.map]]` (gated behind `coi trust`; see [Port Publishing](Port-Publishing)) |
 | `[[credentials]]` | Copy credential files from host into the container (ad-hoc entries gated behind `coi trust`) |
-| `[defaults.env_commands]` | Mint env vars from host commands — **trusted-scope config only** (ignored from project config) |
+| `[defaults.env_commands]` (+ `env_command_timeout`) | Mint env vars from host commands, and the duration bounding each invocation — **trusted-scope config only** (ignored from project config) |
+| `[prompts]` | Named prompts for headless `coi run --prompt-name` — **trusted-scope config only** (ignored from project config) |
 | `[git]` | Git hooks write access |
 | `[ssh]` | SSH agent forwarding |
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
@@ -135,9 +136,19 @@ storage_pool = ""              # empty = Incus default pool
 # trimmed stdout as the value — for minting short-lived secrets per session.
 # Honored ONLY from trusted-scope config (~/.coi/config.toml / $COI_CONFIG);
 # ignored (with a warning) from an untrusted project ./.coi/config.toml.
+# [defaults]
+# env_command_timeout = "30s"   # bounds each [env_commands] invocation (default 30s);
+#                               # trusted-scope only. Also settable at a profile's root (see Profiles).
 # [defaults.env_commands]
 # AWS_BEARER_TOKEN_BEDROCK = "~/bin/mint-bedrock-key.sh"
-# env_command_timeout = "30s"   # per-command timeout (default 30s)
+
+# Named prompts for headless `coi run --prompt-name <name>` (see Headless
+# Orchestration). Each value is an inline string OR a { file = "..." } table
+# whose path resolves relative to this config file. TRUSTED-SCOPE ONLY: a
+# [prompts] table in an untrusted project ./.coi/config.toml is stripped at load.
+# [prompts]
+# tidy = "Run the formatter and linter, commit any fixes."
+# nightly-maintenance = { file = "prompts/nightly.md" }
 
 [tool]
 name = "claude"              # AI coding tool: "claude", "opencode", "pi"
@@ -175,7 +186,7 @@ logs_dir = "~/.coi/logs"
 # preserve_workspace_path = true  # Mount at same path as host instead of /workspace
 
 [incus]
-project = "default"
+project = "default"          # Incus project for COI containers/images; `coi build` works in any project, not just "default"
 group = "incus-admin"
 code_uid = 1000
 code_user = "code"
@@ -391,7 +402,7 @@ See the **[Sandbox Context](Sandbox-Context)** wiki page for full details on aut
 
 ## Mounting Additional Files
 
-Use `[[mounts.default]]` to bring additional host directories into the container.
+Use `[[mounts.default]]` to bring additional host directories into the container. Either TOML shape works in either scope: the nested `[[mounts.default]]` form shown here and the flat `[[mounts]]` form (same `host`/`container`/`readonly` keys) are both accepted in top-level config **and** in a profile's `config.toml`, so a mount block can be copied between them verbatim.
 
 > **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with COI's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/skills` or `~/.config/opencode/agents` instead.
 

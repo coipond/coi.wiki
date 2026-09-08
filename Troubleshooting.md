@@ -194,6 +194,16 @@ Before starting a new session:
 
 ---
 
+## "missing or unsuitable terminal" under kitty (and foot/rio/contour/st)
+
+**Symptom:** `coi shell` fails immediately with a "missing or unsuitable terminal" error in a terminal that exports a non-standard `TERM` — kitty (`TERM=xterm-kitty`), plus `foot`, `rio`, `contour`, and `st-*` terminals.
+
+**Cause:** These terminals advertise a `TERM` value that isn't present in the container's terminfo database, so tmux refused to start the session.
+
+**Fix:** Handled automatically now — COI maps these `TERM` values to `xterm-256color` inside the container. Update to the latest version and run `coi shell` normally. The old workaround `env TERM=xterm-256color coi shell` is no longer needed.
+
+---
+
 ## "Permission denied" or "I have no name!" in Container
 
 **Symptom:** You see `I have no name!` as your shell prompt, or get `Permission denied` errors when accessing files like `.bashrc` inside the container.

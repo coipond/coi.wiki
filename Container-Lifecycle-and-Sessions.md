@@ -284,6 +284,40 @@ Notes:
 - If the name-carrying profile is selected via `--profile` or an alias (rather than `[defaults] profile`), repeat that flag on operational commands (`coi attach`/`monitor`/`snapshot`) so they resolve the same identity.
 - An explicit `coi shell --container <name>` bypasses both the running-workspace refusal and the workspace remount: naming a container means "enter it as it is", with its existing mounts.
 
+### Running a different AI tool in the same container (v0.12)
+
+Because a named session's identity is a hash of **workspace + `session_name`** — not the tool — two profiles that share one `session_name` (with `persistent = true`) resolve to the **same container**. Each profile sets its own `[tool] name`, so you can re-enter one persistent box under a different assistant while keeping its code, installed packages, and running services:
+
+```toml
+# ~/.coi/profiles/box-claude/config.toml
+[container]
+persistent = true
+session_name = "box"
+
+[tool]
+name = "claude"
+```
+
+```toml
+# ~/.coi/profiles/box-codex/config.toml
+[container]
+persistent = true
+session_name = "box"
+
+[tool]
+name = "codex"
+```
+
+```bash
+coi shell --profile box-claude   # creates/enters "box", running Claude Code
+# ... install tools, build things, then exit (the container is kept) ...
+coi shell --profile box-codex    # re-enters the SAME box, now running Codex
+```
+
+There is **no `--tool` flag** — the tool is chosen entirely by which profile you launch. Both profiles must set the same `session_name` with `persistent = true`, and both must live in trusted scope (see the trusted-scope note above).
+
+**Credentials are seeded on first switch (#708).** The first time a newly-selected tool runs in a reused container, coi seeds that tool's CLI config and credentials into it, so the tool you just switched to is authenticated even though it was never used in this container before. coi does **not** re-copy the original tool's config, and it never touches conversation history — history is per-tool, so each assistant keeps its own transcripts across switches.
+
 Limitations (by design in v0.11.1):
 
 - Two truly concurrent launches of one name from different workspaces can race the workspace remount.
