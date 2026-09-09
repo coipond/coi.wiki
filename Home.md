@@ -31,6 +31,7 @@ Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI cod
 - **[Resource Usage (`coi top`)](Resource-Usage)** - Live CPU, memory, disk, and network usage per container and process
 
 ### Security
+- **[Threat Model: Containment Limits](Threat-Model-Containment-Limits)** - What the shared-kernel boundary does and doesn't contain, and the kernel attack-surface hardening flags
 - **[Security Monitoring](Security-Monitoring)** - Real-time threat detection and automated response (the detection engine)
 - **[Audit Log](Audit-Log)** - On-disk audit log format, field reference, and `coi audit` live streaming
 - **[Session Logs](Session-Logs)** - COI operational logs and `coi logs` command

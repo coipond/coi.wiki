@@ -27,6 +27,7 @@
 - [Resource Usage (coi top)](Resource-Usage)
 
 **Security**
+- [Threat Model: Containment Limits](Threat-Model-Containment-Limits)
 - [Security Monitoring](Security-Monitoring)
   - [nftables Monitoring Internals](nftables-Monitoring-Internals)
 - [Audit Log](Audit-Log)

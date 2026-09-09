@@ -1,0 +1,60 @@
+# Threat model: containment limits
+
+COI isolates AI coding agents in **unprivileged Incus system containers**. That boundary is strong against the common failure modes (credential theft, workspace tampering, network exfiltration) — but it is a *shared-kernel* boundary, and it's important to be honest about what that means.
+
+## The shared-kernel residual risk
+
+Every COI container runs on the host's kernel. A kernel vulnerability reachable from inside the container defeats **every** container-level control at once — protected paths, secret masks, network rules, monitoring.
+
+This is not hypothetical. Trail of Bits' ["VMs won't contain cyber-capable agents"](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) (Aug 2026) demonstrated a cyber-capable model escaping full QEMU/KVM **virtual machines** — a stronger boundary than containers — three times over, by autonomously discovering and chaining kernel and hypervisor bugs across ~12-hour runs. Two of their findings shape COI's guidance:
+
+1. **Attack surface is the escape surface.** Every kernel feature reachable from inside the sandbox is a potential way out. Disable what you don't use.
+2. **Distribution lag is a vulnerability.** Patches land upstream faster than stable distributions backport them. An "old but supported" kernel means months of publicly-known, unpatched bugs.
+
+## What `reduce_kernel_surface` does — and doesn't
+
+```toml
+[security]
+reduce_kernel_surface = true   # trusted scope only (~/.coi/config.toml)
+```
+
+When enabled (it's on in the built-in `hardened` profile):
+
+- **Docker/nesting support is turned off** — `security.nesting`, the mknod/setxattr syscall interceptions, and the unprivileged low-port sysctl are all removed. Docker-in-container will not work; that's the point.
+- **High-risk syscall families are denied** via `security.syscalls.deny`: `io_uring_setup/enter/register`, `bpf`, `userfaultfd`, `keyctl/add_key/request_key`. These are the families behind the majority of recent Linux privilege-escalation and container-escape chains. Denied syscalls return `EPERM`; normal agent work is unaffected (Node/libuv detects the io_uring denial and falls back to its thread pool — the same set Docker's default seccomp profile has blocked for years).
+
+If you only want Docker off without the deny list:
+
+```toml
+[container]
+docker = false    # honored from any scope (it only tightens)
+```
+
+**What it does NOT do:** it does not make the kernel boundary safe against a determined, cyber-capable agent. It shrinks the reachable surface; hundreds of syscalls remain, and any one kernel 0-day among them is game over for containment. Treat it as risk reduction, not risk elimination.
+
+An untrusted (project-scoped) `.coi/config.toml` can set `docker = false` but can never set `docker = true` or flip `reduce_kernel_surface` — a cloned repo must not widen the kernel surface your trusted config narrowed.
+
+## Freshness: run `coi health`
+
+`coi health` now reports distribution-lag signals:
+
+- **Kernel build age** — warns when the running kernel was built more than 6 months ago.
+- **Distro support** — warns when the host distribution is past (or within 6 months of) its standard-support end.
+- **Incus version** — warns below the recommended release (hard minimum stays 6.1).
+- **Image age** — warns when the coi base image is over 30 days old; rebuild with `coi build --force`.
+
+Practical guidance:
+
+- Keep the **host kernel current** — it is the isolation boundary. Prefer distributions/kernels that track upstream closely (Ubuntu HWE kernels, current releases) over aging LTS kernels.
+- Update **Incus** from the [Zabbly repository](https://github.com/zabbly/incus) rather than distribution backports.
+- **Rebuild the base image regularly** and prefer **ephemeral containers** (the default): every session starts pristine, so nothing an agent planted survives.
+- Set `[limits.runtime] max_duration` for unattended runs — the Trail of Bits escapes took hours of uninterrupted autonomy.
+
+## When a container is not enough
+
+If your threat model includes a frontier-capability agent actively trying to escape — running untrusted agents on hardware that also holds valuable secrets, or agent workloads specifically aimed at security research — a shared-kernel container is the wrong tool regardless of hardening. Use:
+
+- a **dedicated VM** with a minimal device surface (the article found Firecracker-class microVMs held where QEMU fell), or
+- a **dedicated/disposable host** with nothing else on it.
+
+COI's sweet spot is containing *misbehavior* — prompt-injected agents, supply-chain-compromised tooling, overeager automation — with excellent ergonomics. For containing *adversaries*, put a hardware or hypervisor boundary underneath it.
