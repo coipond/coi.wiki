@@ -25,6 +25,9 @@ Code on Incus Health Check
 SYSTEM:
   [OK]   Operating system  : Ubuntu 24.04.4 LTS (amd64)
   [OK]   Kernel version    : Kernel 6.17.0-19-generic (>= 5.15)
+  [OK]   Kernel build age  : Kernel built 42 days ago
+  [OK]   Kernel mitigations: CPU mitigations enabled (no disable flags on the kernel command line)
+  [OK]   Distro support    : ubuntu 24.04 supported until 2029-05-31
 
 CRITICAL:
   [OK]   Incus             : Running (version 6.21)
@@ -85,8 +88,8 @@ All 27 checks passed
 
 | Category | Checks |
 |----------|--------|
-| **System** | OS info and Colima/Lima detection, kernel version (warns if < 5.15) |
-| **Critical** | Incus availability and version (>= 6.1 required), group permissions, default image, image age, privileged profile detection (`security.privileged=true`), security posture (seccomp + AppArmor verification) |
+| **System** | OS info and Colima/Lima detection, kernel version (warns if < 5.15), kernel build age (warns when built >6 months ago — distribution lag means unpatched kernel bugs), kernel mitigations (warns when CPU side-channel mitigations are disabled on the kernel command line, e.g. `mitigations=off`), distro support (warns past or within 6 months of the distribution's standard-support EOL) |
+| **Critical** | Incus availability and version (>= 6.1 required, 6.7+ recommended as an advisory note), group permissions, default image, image age, privileged profile detection (`security.privileged=true`), security posture (seccomp + AppArmor verification) |
 | **Networking** | Network bridge, IP forwarding, nft (mode-aware, with masquerade check), bridge forward rules (warns if FORWARD policy is DROP without bridge ACCEPT rules), iptables sudo, ufw conflict (warns if ufw's FORWARD DROP could block container traffic), Docker FORWARD policy (warns if Docker sets FORWARD to DROP), firewalld veth bloat (warns when dead veth registrations accumulate in firewalld zones — the ruleset grows quadratically; see [Troubleshooting](Troubleshooting#firewall-ruleset-grows-huge-firewalld--networkmanager)) |
 | **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pools (per-pool stats and **driver**; warns if <5GB free or >80% used, fails if <2GB free or >90% used; **warns on `dir`-driver pools** — every launch re-unpacks the whole image, ~5-6s per unpacked GB; recreate the pool with zfs/btrfs, e.g. by re-running `install.sh`) |
 | **Configuration** | Config files, network mode, tool |

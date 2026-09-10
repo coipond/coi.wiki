@@ -259,7 +259,7 @@ Applies to the session-launching commands (`coi shell`, `coi run`).
 
 ### Built-in `hardened` profile (safe-open for untrusted repos)
 
-COI also ships a built-in **`hardened`** profile — a hardened, one-flag preset for inspecting code you don't trust (a freshly-cloned repo). It bundles COI's strongest *existing* controls (no new enforcement, no in-shell command policing):
+COI also ships a built-in **`hardened`** profile — a hardened, one-flag preset for inspecting code you don't trust (a freshly-cloned repo). It bundles COI's strongest controls (no in-shell command policing):
 
 ```bash
 coi shell --profile hardened        # open an untrusted repo safely
@@ -275,10 +275,12 @@ coi profile info hardened           # see exactly what it locks down
 | `container.persistent` | `false` | ephemeral — nothing from the session persists |
 | `ssh.forward_agent` | `false` | never hand an untrusted repo your SSH agent |
 | `monitoring` (+ nft) | enabled, auto-pause/kill | catch in-container exfil / reverse shells |
+| `security.reduce_kernel_surface` | `true` | no Docker/nesting, and the syscall families behind most recent kernel escape chains denied (io_uring, bpf, userfaultfd, keyring) — shrink the shared-kernel escape surface |
+| `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy |
 
 It is a **fixed baseline that overrides a weaker base config** (a global `mode = "open"` still becomes `restricted` under `--profile hardened`), ships built-in (no setup), and can be overridden by a same-named disk profile (`~/.coi/profiles/hardened/` or `.coi/profiles/hardened/`).
 
-**Limitations** (additive slice merges): the preset cannot *subtract* a `forward_env` you configured globally, nor re-enable protections if you globally set `disable_protection = true`. It hardens network egress, secrets, immutability, ephemerality, SSH-agent forwarding, and monitoring. `secret_paths` is a sensible default set, not exhaustive — add repo-specific paths via your own config if needed.
+**Limitations** (additive slice merges): the preset cannot *subtract* a `forward_env` you configured globally, nor re-enable protections if you globally set `disable_protection = true`. It hardens network egress, secrets, immutability, ephemerality, SSH-agent forwarding, monitoring, the kernel attack surface, and session duration. `secret_paths` is a sensible default set, not exhaustive — add repo-specific paths via your own config if needed.
 
 ### Show Profile Details
 

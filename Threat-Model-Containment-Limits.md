@@ -23,6 +23,8 @@ When enabled (it's on in the built-in `hardened` profile):
 - **Docker/nesting support is turned off** — `security.nesting`, the mknod/setxattr syscall interceptions, and the unprivileged low-port sysctl are all removed. Docker-in-container will not work; that's the point.
 - **High-risk syscall families are denied** via `security.syscalls.deny`: `io_uring_setup/enter/register`, `bpf`, `userfaultfd`, `keyctl/add_key/request_key`. These are the families behind the majority of recent Linux privilege-escalation and container-escape chains. Denied syscalls return `EPERM`; normal agent work is unaffected (Node/libuv detects the io_uring denial and falls back to its thread pool — the same set Docker's default seccomp profile has blocked for years).
 
+The policy is applied **fail-closed**: it is set before the container's first boot, re-converged whenever a persistent container restarts, and verified against the *effective* (profile-inherited) Incus config. If an attached Incus profile pins a key the policy needs off — the classic Docker-in-Incus recipe of `security.nesting=true` on the default profile — COI refuses to launch rather than silently booting with the hardening defeated; the error names the pinned key and the remedy.
+
 If you only want Docker off without the deny list:
 
 ```toml
@@ -39,8 +41,9 @@ An untrusted (project-scoped) `.coi/config.toml` can set `docker = false` but ca
 `coi health` now reports distribution-lag signals:
 
 - **Kernel build age** — warns when the running kernel was built more than 6 months ago.
+- **Kernel mitigations** — warns when CPU side-channel mitigations are disabled on the kernel command line (`mitigations=off` or per-vulnerability disables like `nopti`, `mds=off`). The Trail of Bits escape host ran exactly `mitigations=off` — on a shared kernel, those flags hand sandboxed code hardware privilege-escalation surface that no amount of patching can fix.
 - **Distro support** — warns when the host distribution is past (or within 6 months of) its standard-support end.
-- **Incus version** — warns below the recommended release (hard minimum stays 6.1).
+- **Incus version** — adds an advisory note below the recommended release (stays OK, never flips the exit code; hard minimum stays 6.1).
 - **Image age** — warns when the coi base image is over 30 days old; rebuild with `coi build --force`.
 
 Practical guidance:
@@ -48,7 +51,7 @@ Practical guidance:
 - Keep the **host kernel current** — it is the isolation boundary. Prefer distributions/kernels that track upstream closely (Ubuntu HWE kernels, current releases) over aging LTS kernels.
 - Update **Incus** from the [Zabbly repository](https://github.com/zabbly/incus) rather than distribution backports.
 - **Rebuild the base image regularly** and prefer **ephemeral containers** (the default): every session starts pristine, so nothing an agent planted survives.
-- Set `[limits.runtime] max_duration` for unattended runs — the Trail of Bits escapes took hours of uninterrupted autonomy.
+- Set `[limits.runtime] max_duration` for unattended runs — the Trail of Bits escapes took 12+ hours of uninterrupted autonomy. The `hardened` profile caps sessions at **4h** by default.
 
 ## When a container is not enough
 
