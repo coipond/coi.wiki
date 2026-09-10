@@ -103,6 +103,39 @@ coi unfreeze
 
 **Note:** Only containers in the Frozen state can be unfrozen. Review the audit log before unfreezing to understand what triggered the pause.
 
+### Preserving a killed container for forensics (`forensics_on_kill`)
+
+An auto-kill fires exactly when the container's state is most worth
+investigating — but by default the killed (ephemeral) container is deleted, so
+only the audit log survives. Set `forensics_on_kill = true` to keep the
+evidence:
+
+```toml
+[monitoring]
+auto_kill_on_critical = true
+forensics_on_kill = true    # opt-in; default false
+```
+
+When enabled, the responder copies the still-running container to a stopped,
+non-ephemeral `<container>-forensics-<timestamp>` **before** the kill, so the
+on-disk state at the moment of the threat survives the response ("snapshot
+state for investigation before deactivating", per Trail of Bits'
+[VMs won't contain cyber-capable agents](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/)).
+Inspect or revive it with ordinary Incus commands, and dispose when done:
+
+```bash
+incus list <container>-forensics-*        # find the preserved copy
+incus file pull <name>/path/to/file ./    # pull artifacts out
+incus start <name> && incus exec <name> -- sh   # or boot it read/inspect
+incus delete --force <name>               # dispose when finished
+```
+
+At most 3 copies are kept per container (oldest pruned) so repeated incidents
+can't fill the pool; on a btrfs/zfs pool each copy is a near-instant COW
+reflink. It is **off by default** because preserving a container on every kill
+would otherwise accumulate stopped containers — enable it deliberately when you
+want post-incident forensics.
+
 ## Configuration
 
 Full configuration options for `~/.coi/config.toml`:
@@ -113,6 +146,7 @@ enabled = true                    # Enable security monitoring
 poll_interval_sec = 2             # How often to check (seconds)
 auto_pause_on_high = true         # Pause container on HIGH threats
 auto_kill_on_critical = true      # Kill container on CRITICAL threats
+forensics_on_kill = false         # Keep a *-forensics-* copy before an auto-kill (opt-in)
 
 # File I/O thresholds
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
