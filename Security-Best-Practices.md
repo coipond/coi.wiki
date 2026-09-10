@@ -182,6 +182,17 @@ When no identity was seeded (the host has none configured, or seeding is disable
 
 This ensures commits always carry the real developer's identity, not a fabricated one.
 
+### Clean commit authorship (`strip_attribution`)
+
+AI agents commonly auto-inject attribution into commit messages — a `Co-Authored-By: <tool bot>` trailer and/or a "Generated with …" footer. Git has no setting that forbids a trailer, and per-tool opt-outs are easy to miss, so COI enforces clean authorship tool-agnostically (**on by default**, `[git] strip_attribution = false` to opt out):
+
+- A **global `commit-msg` hook** (`core.hooksPath` → `/etc/coi/git-hooks`, root-owned so the sandboxed agent cannot rewrite its own policy) strips matching lines from **every** commit message, whichever tool made the commit. It **strips, never rejects** — an autonomous session can't break over a cosmetic trailer — and then delegates to the repository's own hooks, so husky/lint pre-commit flows keep working (a repo hook's rejection still rejects).
+- For **Claude Code** the policy is additionally enforced at the source: `includeCoAuthoredBy = false` in the managed-settings tier that no in-session setting can override.
+- The default patterns cover Claude/Codex/Copilot/Gemini/aider/Cursor trailers, `[bot]`/noreply identities, and "Generated with/by" footers — a human `Co-Authored-By: Jane Doe <jane@corp.example>` is untouched. `strip_attribution_patterns` replaces the list wholesale (grep -E, matched per line).
+- Trusted-scope only, in **both** directions: a cloned repo can neither re-enable attribution you strip nor choose arbitrary line-deletion patterns for your commit messages.
+
+**Known limitations** (accepted and pinned by an integration test): a repo whose **local** git config sets `core.hooksPath` — husky writes `core.hooksPath = .husky` into `.git/config` — overrides the global hook (local beats global in git's config precedence), so the strip does not run in such repos; and `git commit --no-verify` skips `commit-msg` hooks entirely. Both cases are still covered for Claude Code by the managed-settings layer.
+
 ## Symlink Security
 
 COI rejects symlinked protected paths to prevent attacks where a symlink could trick COI into mounting arbitrary host paths as read-only (or failing to protect the real path).

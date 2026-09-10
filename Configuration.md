@@ -303,6 +303,10 @@ writable_hooks = false  # Allow container to write .git/hooks
 # seed_host_identity = true           # default: copy host `git config --global` user.name/email
 #                                     # into the container. Set false to keep only the fail-closed guard.
 # readonly = true                     # LOCK the identity: mount ~/.gitconfig read-only
+# strip_attribution = true            # default: a global commit-msg hook strips auto-injected AI
+#                                     # attribution (Co-Authored-By trailers, "Generated with" footers)
+#                                     # from every commit. Set false to keep tool attribution.
+# strip_attribution_patterns = ["^X-Bot:"]  # replace the default strip patterns (grep -E, per line)
 
 [security]
 # host_immutable = true        # Apply chattr +i to protected paths (default: true)
