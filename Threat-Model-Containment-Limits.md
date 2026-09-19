@@ -25,6 +25,15 @@ When enabled (it's on in the built-in `hardened` profile):
 
 The policy is applied **fail-closed**: it is set before the container's first boot, re-converged whenever a persistent container restarts, and verified against the *effective* (profile-inherited) Incus config. If an attached Incus profile pins a key the policy needs off — the classic Docker-in-Incus recipe of `security.nesting=true` on the default profile — COI refuses to launch rather than silently booting with the hardening defeated; the error names the pinned key and the remedy.
 
+### Strict tier: also deny `perf_event_open`
+
+```toml
+[security]
+reduce_kernel_surface_strict = true   # implies reduce_kernel_surface
+```
+
+The strict tier adds `perf_event_open` — another long-standing kernel-LPE vector — to the deny list. It is a **separate** opt-in because, unlike the base families (which have transparent in-container fallbacks), denying `perf_event_open` removes real capability: kernel-level profiling (`perf`, the JVM async-profiler's perf mode) stops working. It still degrades gracefully — the syscall returns `EPERM`, it does not crash the process — and ordinary agent work is unaffected (git, Node `--prof`, py-spy, and Go pprof do not use it). Enabling strict implies the base tier.
+
 If you only want Docker off without the deny list:
 
 ```toml

@@ -302,7 +302,12 @@ writable_hooks = false  # Allow container to write .git/hooks
 # email = "jane@corp.example"         # ...both name+email required to take effect
 # seed_host_identity = true           # default: copy host `git config --global` user.name/email
 #                                     # into the container. Set false to keep only the fail-closed guard.
-# readonly = true                     # LOCK the identity: mount ~/.gitconfig read-only
+# readonly = true                     # LOCK the identity so the agent cannot commit as anyone
+#                                     # else: mounts ~/.gitconfig read-only AND pins GIT_AUTHOR_*/
+#                                     # GIT_COMMITTER_* env (beats `git -c user.*`) AND installs a
+#                                     # root-owned post-commit hook that re-stamps any commit whose
+#                                     # author/committer differs (corrects `--author=`, survives
+#                                     # `--no-verify`). Needs a resolvable name/email; default off.
 # strip_attribution = true            # default: a global commit-msg hook strips auto-injected AI
 #                                     # attribution (Co-Authored-By trailers, "Generated with" footers)
 #                                     # from every commit. Set false to keep tool attribution.
@@ -313,6 +318,14 @@ writable_hooks = false  # Allow container to write .git/hooks
 # protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".husky", ".vscode", ".coi", ".claude/settings.json", ".claude/settings.local.json"]
 # additional_protected_paths = [".idea", "Makefile"]
 # disable_protection = false
+# reduce_kernel_surface = false        # opt-in kernel attack-surface hardening: deny the syscall
+#                                      # families behind recent kernel escape chains (io_uring, bpf,
+#                                      # userfaultfd, keyring) via security.syscalls.deny, and turn
+#                                      # off Docker/nesting. Denied syscalls return EPERM. Default off;
+#                                      # enabled by the built-in "hardened" profile. Trusted scope only.
+# reduce_kernel_surface_strict = false # STRICT tier: also deny perf_event_open (a kernel-LPE vector).
+#                                      # Implies reduce_kernel_surface. Removes kernel profiling (perf,
+#                                      # async-profiler) but degrades gracefully. Trusted scope only.
 
 [timezone]
 mode = "host"              # "host" (inherit from host, default), "fixed", or "utc"

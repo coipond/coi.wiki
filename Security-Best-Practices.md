@@ -167,11 +167,18 @@ Containers set `git config --global user.useConfigOnly true` during setup, which
 
 COI then seeds a real identity up front: it reads the host's **global** `git config --global user.name` / `user.email` (never project-local config) and writes that identity into the container's global git config. This is configurable via the `[git]` block — `name` / `email` pin an explicit container identity that overrides the host git config, and `seed_host_identity = false` disables the seeding (keeping only the fail-closed guard). All these keys are **trusted-scope only** — they are stripped from a project's `.coi/config.toml`, so an untrusted checkout cannot choose the commit author.
 
-**Locking the identity (`readonly = true`).** The seeded identity lives in the container's global `~/.gitconfig`, which is writable - so an in-container agent can `git config --global user.name …` right over it. Set `[git] readonly = true` to instead mount the identity **read-only** at `~/.gitconfig`, so `git config --global` fails on a read-only filesystem (a rename over a mount point can't replace it - which is how `git config`'s lock-file + rename write is blocked). Notes:
+**Locking the identity (`readonly = true`).** The seeded identity lives in the container's writable `~/.gitconfig`, and a config file alone loses to three override paths: rewriting the file (`git config --global`), `git -c user.name=… commit` / `git commit --author=…`, and an agent exporting its own `GIT_AUTHOR_*`. So `readonly = true` locks the identity with **three layers**:
+
+- **Read-only mount** — the identity is mounted read-only at `~/.gitconfig`, so `git config --global` fails (a rename over a mount point can't replace it — which is how `git config`'s lock-file + rename write is blocked).
+- **Pinned environment** — `GIT_AUTHOR_*`/`GIT_COMMITTER_*` are set as container-level env, which takes precedence over `user.*` config and so defeats `git -c user.*`.
+- **Post-commit re-stamp** — a root-owned `post-commit` hook rewrites any commit whose author or committer name/email isn't the locked identity, correcting `git commit --author=…` and agent-exported `GIT_*`. Being a post-commit hook (not a verify hook), it also survives `git commit --no-verify`.
+
+Notes:
 
 - It locks the **whole** global gitconfig, so *any* `git config --global …` fails; use per-repo `--local` config for other settings.
 - Only takes effect with a resolvable identity (explicit `name`/`email`, or a seeded host identity). If it can't be applied, the session **fails closed** rather than silently falling back to a writable identity.
 - Trusted-scope only, like the rest of `[git]`; default `false`.
+- **Residual gaps** (documented, accepted): a repo whose *local* config sets `core.hooksPath` (e.g. husky) replaces the global hooks dir, so the re-stamp doesn't run there; and an agent that exports `GIT_CONFIG_GLOBAL` bypasses the mounted gitconfig entirely (the env layer still forces the committer). Full enforcement against a deliberately adversarial agent isn't achievable in-container.
 
 When no identity was seeded (the host has none configured, or seeding is disabled), the sandbox context file (`~/SANDBOX_CONTEXT.md`) tells the AI tool to first check whether COI already configured `user.name`/`user.email`, and only then fall back to a priority-ordered discovery sequence:
 
