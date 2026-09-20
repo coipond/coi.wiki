@@ -227,6 +227,9 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # host = "~/.aws"
 # container = "/home/code/.aws"
 # readonly = false              # Set to true for read-only mount
+# shift = true                  # Override UID/GID shifting for this mount (default: inherit
+#                               # the session decision). Use shift = true when a writable mount
+#                               # shows up owned by nobody:nogroup instead of the `code` user.
 
 # See "Mounting Additional Files" section below for common mount patterns
 
@@ -419,7 +422,16 @@ See the **[Sandbox Context](Sandbox-Context)** wiki page for full details on aut
 
 ## Mounting Additional Files
 
-Use `[[mounts.default]]` to bring additional host directories into the container. Either TOML shape works in either scope: the nested `[[mounts.default]]` form shown here and the flat `[[mounts]]` form (same `host`/`container`/`readonly` keys) are both accepted in top-level config **and** in a profile's `config.toml`, so a mount block can be copied between them verbatim.
+Use `[[mounts.default]]` to bring additional host directories into the container. Either TOML shape works in either scope: the nested `[[mounts.default]]` form shown here and the flat `[[mounts]]` form (same `host`/`container`/`readonly`/`shift` keys) are both accepted in top-level config **and** in a profile's `config.toml`, so a mount block can be copied between them verbatim.
+
+Each mount entry accepts these fields:
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `host` | string | *(required)* | Host path to mount (supports `~` expansion) |
+| `container` | string | *(required)* | Absolute path inside the container |
+| `readonly` | bool | `false` | Mount the path read-only |
+| `shift` | bool | *(inherit)* | Override UID/GID shifting for this mount (see [Per-mount UID/GID shifting](#per-mount-uidgid-shifting) below) |
 
 > **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with COI's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/skills` or `~/.config/opencode/agents` instead.
 
@@ -463,6 +475,32 @@ readonly = true
 | Shared coding standards | `~/my-standards` | `/home/code/standards` |
 
 **Do not mount** the entire `~/.config/opencode` or `~/.claude` directory - COI manages those automatically and mounting over them will cause config files to be wiped on both host and container.
+
+### Per-mount UID/GID shifting
+
+By default COI decides UID/GID shifting once per session and applies the same decision to the workspace and every configured mount, so files usually appear owned by the container's `code` user. On some setups a mount can instead show up owned by `nobody:nogroup` (UID 65534) — readable and executable, but **not writable** by `code`. This happens when the mount is attached without idmap shifting, e.g. a writable directory a downstream tool expects to write into:
+
+```
+$ stat /coipond
+Access: (0775/drwxrwxr-x)  Uid: (65534/nobody)   Gid: (65534/nogroup)
+$ date +%s > /coipond/stops.log
+/bin/sh: cannot create /coipond/stops.log: Permission denied
+```
+
+The `shift` field overrides the shifting decision for a single mount, mapping directly to `incus config device add … shift=<value>`:
+
+```toml
+[[mounts.default]]
+host = "/home/user/some/host/path"
+container = "/some/container/path"
+shift = true      # force an idmapped mount → host files show up owned by `code`
+```
+
+- **`shift = true`** — force an idmapped mount so host files appear owned by the container `code` user instead of `nobody:nogroup`.
+- **`shift = false`** — opt this mount out of shifting.
+- **unset** (default) — inherit the session-wide decision the workspace uses. Leave it unset unless you have a specific reason; the default is correct for the vast majority of mounts.
+
+**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When COI maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, a Colima/Lima guest that maps UIDs itself, `disable_shift = true`, or a source filesystem that can't do idmapped mounts (FUSE-family, 9p) — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is **ignored, with a warning**. In those environments the mount is already writable by `code` without any override.
 
 ## Profiles
 
