@@ -112,6 +112,59 @@ coi shell
 
 COI will validate your setup and provide clear error messages if anything is missing or misconfigured.
 
+## Claude auth on macOS (Keychain)
+
+If `coi shell` drops you into a **brand-new Claude Code session** — the theme/onboarding prompt and a login flow — even though you're already signed in on your Mac, this is expected and fixable. Two things combine on macOS:
+
+1. **coi runs inside the Linux VM.** `coi` is installed and runs inside the Colima/Lima/OrbStack guest, so from its point of view "home" is the VM's home (e.g. `/home/lima`), not your Mac home. Your Mac home is shared into the VM under `/Users`. As of COI v0.12+, coi automatically reads your tool config from the shared Mac home (`/Users/<you>/.claude`) when the VM home has none — so settings and the `~/.claude.json` onboarding state come across on their own.
+
+2. **The login token is in the macOS Keychain, not a file.** Claude Code on macOS stores its OAuth token in the login **Keychain** (item `Claude Code-credentials`), *not* in `~/.claude/.credentials.json` (the Linux location coi seeds from). coi runs in the Linux VM and cannot read the Mac Keychain, so there's no credential file to bring across — hence the login flow.
+
+When coi detects this situation it prints a hint with the exact command. To fix it, **materialize the token into a file on your Mac**, then start coi again:
+
+```bash
+# Run these on the Mac (Terminal.app), NOT inside Colima/Lima.
+# Confirm the Keychain item exists (name can vary by Claude Code version):
+security find-generic-password -s "Claude Code-credentials"
+# If the name differs: security dump-keychain | grep -i claude
+
+# Write it to the file coi seeds from:
+security find-generic-password -s "Claude Code-credentials" -w > ~/.claude/.credentials.json
+head -c1 ~/.claude/.credentials.json   # sanity: should print "{"
+```
+
+Then run `coi shell` again. coi picks up `~/.claude/.credentials.json` (plus your settings and `~/.claude.json`) from the shared Mac home and you land in an authenticated session.
+
+> The token refreshes periodically, so if you get logged out again just re-run the `security … > ~/.claude/.credentials.json` command.
+
+### Alternative: use an API key
+
+If you'd rather not touch the Keychain, forward an API key instead — this sidesteps OAuth entirely:
+
+```bash
+# ~/.coi/config.toml
+[env]
+forward_env = ["ANTHROPIC_API_KEY"]
+```
+
+Then `export ANTHROPIC_API_KEY=…` on the Mac (or inside the VM) before starting coi. Note that API-key usage bills separately from a Pro/Max subscription, so subscription users usually prefer the Keychain approach above.
+
+### Older layouts / whole-`/Users` shares
+
+If the automatic shared-home pickup doesn't fire (e.g. a custom mount that shares all of `/Users`, or a non-standard home path), point coi at the file explicitly with a credential entry:
+
+```toml
+# ~/.coi/config.toml (inside the VM)
+[[credentials]]
+host = "/Users/<you>/.claude/.credentials.json"
+container = "/home/code/.claude/.credentials.json"
+mode = "0600"
+
+[[credentials]]
+host = "/Users/<you>/.claude.json"
+container = "/home/code/.claude.json"
+```
+
 ## Setup Instructions
 
 > **Note: Ubuntu Template Assumed**
