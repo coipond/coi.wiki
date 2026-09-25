@@ -41,8 +41,8 @@ Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI cod
   - **[nftables Setup](nftables-Setup)** - Installing nftables + the sudoers rule for restricted/allowlist modes
 
 ### Maintenance
-- **[System Health Check](System-Health-Check)** - Diagnose setup issues, verify configuration, and update COI
-- **[Self-Update](Self-Update)** - Keep COI current with `coi update`
+- **[Updating COI](Updating-COI)** - Keep COI current with `coi update` (binary + detection databases)
+- **[System Health Check](System-Health-Check)** - Diagnose setup issues and verify configuration
 - **[Migration Guide](Migration-Guide)** - Breaking changes and upgrade steps between versions ([Upgrading from 0.11 to 0.12](Migration-Guide#upgrading-from-011-to-012), [Upgrading from 0.10.1 to 0.11.0](Migration-Guide#upgrading-from-0101-to-0110), [Upgrading from 0.9 to 0.10](Migration-Guide#upgrading-from-09-to-010), [Upgrading from 0.8 to 0.9](Migration-Guide#upgrading-from-08-to-09))
 
 ### Help and Reference

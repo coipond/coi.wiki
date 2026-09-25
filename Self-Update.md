@@ -1,18 +1,19 @@
 # Self-Update
 
-The `coi update` command and its documentation have moved to [System Health Check](System-Health-Check#updating-coi).
+Update documentation now lives on a dedicated page: **[Updating COI](Updating-COI)**.
 
 ```bash
-coi update          # update to the latest release
-coi update core --check  # check for updates without installing
-coi update --force  # skip confirmation prompt
+coi update            # update the binary AND the detection databases
+coi update core       # update the binary only
+coi update patterns   # update the GTFOBins + Sigma databases only
 ```
 
-For full details on how the update works, checksum verification, and what to do after updating, see [System Health Check - Updating COI](System-Health-Check#updating-coi).
+See [Updating COI](Updating-COI) for how the update works, checksum verification, updating the detection databases, and what to do after updating.
 
 ---
 
 ## See Also
 
-- [System Health Check](System-Health-Check) - Health verification and updating COI
-- [Image Management](Image-Management) - Rebuilding the container image after COI updates
+- [Updating COI](Updating-COI) — the full update guide
+- [System Health Check](System-Health-Check) — health verification
+- [Image Management](Image-Management) — rebuilding the container image after COI updates

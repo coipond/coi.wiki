@@ -38,8 +38,8 @@
   - [nftables Setup](nftables-Setup)
 
 **Maintenance**
+- [Updating COI](Updating-COI)
 - [System Health Check](System-Health-Check)
-- [Self-Update](Self-Update)
 - [Migration Guide](Migration-Guide)
   - [Upgrading 0.11 → 0.12](Migration-Guide#upgrading-from-011-to-012)
   - [Upgrading 0.10.1 → 0.11.0](Migration-Guide#upgrading-from-0101-to-0110)

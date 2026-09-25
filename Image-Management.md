@@ -349,4 +349,4 @@ Release notes indicate when `coi build --force` is needed after an update.
 - [Configuration](Configuration) - Image selection and build configuration
 - [Profiles](Profiles) - Per-profile image settings
 - [System Health Check](System-Health-Check) - Verifying your environment after image changes
-- [Self-Update](Self-Update) - Keeping COI itself up to date
+- [Updating COI](Updating-COI) - Keeping COI itself up to date

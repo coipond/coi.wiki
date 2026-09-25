@@ -163,53 +163,18 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 
 ## Updating COI
 
-```bash
-# Update to the latest release
-coi update
-
-# Check for updates without installing
-coi update core --check
-
-# Skip confirmation prompt
-coi update --force
-```
-
-### How It Works
-
-1. Queries the GitHub releases API for the latest release
-2. Compares the current version against the latest semantic version
-3. Downloads the platform-appropriate binary (e.g., `coi-linux-amd64`)
-4. Verifies the SHA256 checksum against the published `checksums.txt`
-5. Atomically replaces the current binary (temp file + rename)
-
-**Checksum verification** — Downloaded binary is verified against the SHA256 checksum before replacing the current binary.
-
-**Symlink-aware** — If `coi` is a symlink, the symlink is resolved before replacing so existing symlinks continue working.
-
-**Sudo auto-escalation** — When the binary directory is not writable by the current user (e.g., `/usr/local/bin`), COI automatically re-executes with `sudo`.
-
-**Dev build safety** — Development builds (no version tag) print a warning and require `--force` to update.
-
-### After Updating
-
-After a `coi update`, run a health check to verify the environment is still correctly configured:
+Updating `coi` (and its GTFOBins + Sigma detection databases) has moved to its own page: **[Updating COI](Updating-COI)**.
 
 ```bash
-coi health
+coi update          # update the binary AND the detection databases
+coi update core --check  # check for a newer release without installing
 ```
 
-If the release notes mention image changes, rebuild the container image:
-
-```bash
-coi build --force
-```
-
----
-
-> **Known issue fixed in v0.11.1:** release binaries of v0.11.0 printed a doubled version prefix (`coi vv0.11.0`) and `coi update` wrongly reported "already on the latest version" even when a newer release existed. If you're on an affected binary, update once via `install.sh` (or download the release binary directly); from v0.11.1 on, version comparison is normalized and `coi --version` matches `coi version`.
+After updating, re-run `coi health` (this page) to confirm the environment is still correctly configured, and `coi build --force` if the release notes mention image changes.
 
 ## See Also
 
+- [Updating COI](Updating-COI) - Updating the binary and detection databases
 - [Troubleshooting](Troubleshooting) - Detailed diagnosis steps for specific issues
 - [Image Management](Image-Management) - Rebuilding images to fix environment issues
 - [Security Monitoring](Security-Monitoring) - Verifying monitoring is active and healthy
