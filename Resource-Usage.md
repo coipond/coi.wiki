@@ -82,4 +82,4 @@ sudo kill <PID>          # kill it on the host
 - [Resource and Time Limits](Resource-and-Time-Limits) - Cap what a container may consume
 - [Security Monitoring](Security-Monitoring) - Real-time threat detection and automated response
 - [Container Operations](Container-Operations) - Manage containers and sessions
-- [System Health Check](System-Health-Check) - Diagnose your COI/Incus setup
+- [System Health Check](System-Health-Check) - Diagnose your Coi/Incus setup

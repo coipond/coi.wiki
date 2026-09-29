@@ -105,17 +105,17 @@ coi info <session-id>
 ### Version
 
 ```bash
-# Show COI version
+# Show Coi version
 coi version
 ```
 
 
 ## Running Sessions Non-Interactively (`coi run`)
 
-`coi run` starts a COI session container like `coi shell`, but is designed for non-interactive use — CI pipelines, scripts, and automated workflows where there is no TTY.
+`coi run` starts a Coi session container like `coi shell`, but is designed for non-interactive use — CI pipelines, scripts, and automated workflows where there is no TTY.
 
 ```bash
-# Run a command non-interactively inside a COI container
+# Run a command non-interactively inside a Coi container
 coi run -- <command> [args...]
 
 # Examples
@@ -187,7 +187,7 @@ coi container launch coi-default my-container
 coi container launch coi-default my-container --ephemeral
 ```
 
-**Note:** COI uses a three-step launch sequence (`incus init` → configure → `incus start`) to ensure Docker support flags and other configuration are applied before the container starts. This guarantees Docker and Docker Compose work correctly inside session containers.
+**Note:** Coi uses a three-step launch sequence (`incus init` → configure → `incus start`) to ensure Docker support flags and other configuration are applied before the container starts. This guarantees Docker and Docker Compose work correctly inside session containers.
 
 ### Start/Stop/Delete
 
@@ -298,7 +298,7 @@ container = "/config"
 readonly = true
 ```
 
-**UID/GID Remapping:** When the `code_uid` config differs from the image default (1000), COI automatically remaps the container user's UID/GID and re-owns home directory files. This prevents "Permission denied" errors and `I have no name!` shell prompts.
+**UID/GID Remapping:** When the `code_uid` config differs from the image default (1000), Coi automatically remaps the container user's UID/GID and re-owns home directory files. This prevents "Permission denied" errors and `I have no name!` shell prompts.
 
 ### Manage `/etc/hosts` at Runtime (`coi hosts`)
 

@@ -1,6 +1,6 @@
 # Security Monitoring
 
-COI includes a built-in security monitoring system that actively watches AI tool behavior and responds to potential threats in real-time.
+Coi includes a built-in security monitoring system that actively watches AI tool behavior and responds to potential threats in real-time.
 
 ## Overview
 
@@ -29,7 +29,7 @@ enabled = true
 enabled = true
 ```
 
-`[monitoring] enabled = true` activates process-level and filesystem-level threat detection — it watches spawned processes and file I/O rates. It requires no additional system privileges beyond what COI already has.
+`[monitoring] enabled = true` activates process-level and filesystem-level threat detection — it watches spawned processes and file I/O rates. It requires no additional system privileges beyond what Coi already has.
 
 `[monitoring.nft] enabled = true` activates kernel-level network monitoring via nftables, which logs packet metadata to systemd-journal. This subsystem requires `nftables`, `libsystemd`, and the current user to be in the `systemd-journal` group (see Setup below). Run `coi health --verbose` to verify all prerequisites are met before enabling it.
 
@@ -97,7 +97,7 @@ coi list
 # Unfreeze a specific container
 coi unfreeze <container-name>
 
-# Unfreeze all frozen COI containers
+# Unfreeze all frozen Coi containers
 coi unfreeze
 ```
 
@@ -176,7 +176,7 @@ filtering, tuning).
 
 ## nftables Network Monitoring
 
-For complete network visibility, COI uses nftables kernel-level packet filtering:
+For complete network visibility, Coi uses nftables kernel-level packet filtering:
 
 ### Setup
 
@@ -202,7 +202,7 @@ Or use the provided setup script:
 
 ### How It Works
 
-1. COI injects nftables rules that log packet metadata to systemd-journal
+1. Coi injects nftables rules that log packet metadata to systemd-journal
 2. The monitoring daemon streams logs from journald in real-time
 3. Suspicious patterns trigger alerts based on destination IPs and ports
 4. All events are recorded to the audit log
@@ -227,7 +227,7 @@ Under heavy network traffic, the event channel may fill up. The NFT monitor trac
 
 ### Orphan Rule Cleanup
 
-If containers are killed without proper cleanup (e.g., force-kill, crash), nftables rules can accumulate. COI handles this automatically:
+If containers are killed without proper cleanup (e.g., force-kill, crash), nftables rules can accumulate. Coi handles this automatically:
 
 - `coi clean --orphans` detects and removes orphaned nftables rules and chains
 - Chain existence is verified before rule operations to prevent errors
@@ -357,7 +357,7 @@ coi clean --orphans
 
 - [nftables Monitoring Internals](nftables-Monitoring-Internals) - Technical deep-dive: LOG-rule layout, kernel log format, detection pipeline, and threat model
 - [Audit Log](Audit-Log) - On-disk audit log format, field reference, and the `coi audit` command
-- [Session Logs](Session-Logs) - COI operational logs (`coi logs`)
+- [Session Logs](Session-Logs) - Coi operational logs (`coi logs`)
 - [Security Best Practices](Security-Best-Practices) - Recommended configuration for different threat levels
 - [Network Isolation](Network-Isolation) - Network-layer threat filtering
 - [Troubleshooting](Troubleshooting) - Diagnosing false positives and monitoring issues

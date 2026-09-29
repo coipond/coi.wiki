@@ -26,7 +26,7 @@ Profile directories are scanned at two config levels:
 | 1 (lowest) | `~/.coi/profiles/NAME/config.toml` (user) |
 | 2 (highest) | `./.coi/profiles/NAME/config.toml` (project) |
 
-Profiles from all discovered locations are merged into a single namespace. If the same profile name is defined in more than one location, COI **refuses to start** and asks you to rename one so it's always unambiguous which profile is being applied. Operational CLI flags (`--slot`, `--workspace`, `--resume`) are per-invocation choices, not configuration, and never conflict with profile settings.
+Profiles from all discovered locations are merged into a single namespace. If the same profile name is defined in more than one location, Coi **refuses to start** and asks you to rename one so it's always unambiguous which profile is being applied. Operational CLI flags (`--slot`, `--workspace`, `--resume`) are per-invocation choices, not configuration, and never conflict with profile settings.
 
 ## Profile Config Reference
 
@@ -156,7 +156,7 @@ When `coi shell --profile python-ml` is used:
 1. The context file path is resolved relative to the profile directory (absolute and `~` paths also work)
 2. The file is validated - if it doesn't exist, the session fails with a clear error
 3. The content is appended to `~/SANDBOX_CONTEXT.md` under a `# User-Provided Profile Context` heading
-4. The content is also rendered into tool-native auto-context files (e.g., `~/.claude/CLAUDE.md` for Claude Code) as part of COI's single marker-delimited managed block, which is replaced — not appended — each session
+4. The content is also rendered into tool-native auto-context files (e.g., `~/.claude/CLAUDE.md` for Claude Code) as part of Coi's single marker-delimited managed block, which is replaced — not appended — each session
 
 This means the AI agent automatically receives your profile-specific instructions on top of the standard sandbox environment info - no manual setup needed.
 
@@ -259,7 +259,7 @@ Applies to the session-launching commands (`coi shell`, `coi run`).
 
 ### Built-in `hardened` profile (safe-open for untrusted repos)
 
-COI also ships a built-in **`hardened`** profile — a hardened, one-flag preset for inspecting code you don't trust (a freshly-cloned repo). It bundles COI's strongest controls (no in-shell command policing):
+Coi also ships a built-in **`hardened`** profile — a hardened, one-flag preset for inspecting code you don't trust (a freshly-cloned repo). It bundles Coi's strongest controls (no in-shell command policing):
 
 ```bash
 coi shell --profile hardened        # open an untrusted repo safely
@@ -433,7 +433,7 @@ limit = "2GiB"
 
 ## JSON Schema
 
-COI ships a JSON Schema 2020-12 document that describes every field accepted by a profile `config.toml`. External tools — a web UI, an editor plugin, a CI validator — can consume it to validate profile data without duplicating COI's validation logic.
+Coi ships a JSON Schema 2020-12 document that describes every field accepted by a profile `config.toml`. External tools — a web UI, an editor plugin, a CI validator — can consume it to validate profile data without duplicating Coi's validation logic.
 
 ```bash
 # Print the schema
@@ -455,7 +455,7 @@ Any JSON Schema 2020-12 validator can use it — for example the Ruby [`json_sch
 
 3. **Check profiles into the project repo** - Project-level profiles (`.coi/profiles/NAME/`) should be committed to the repo. This makes the development environment reproducible for all contributors without per-machine setup.
 
-4. **Name context files clearly** - `CONTEXT.md` is conventional but `AI_GUIDELINES.md` or `AGENT_CONTEXT.md` are more self-explanatory for contributors who don't know COI. The filename doesn't affect behavior.
+4. **Name context files clearly** - `CONTEXT.md` is conventional but `AI_GUIDELINES.md` or `AGENT_CONTEXT.md` are more self-explanatory for contributors who don't know Coi. The filename doesn't affect behavior.
 
 5. **Validate profile paths with `coi profile info`** - After creating or editing a profile, run `coi profile info <name>` to verify that build script and context file paths resolve correctly before using the profile in a session.
 

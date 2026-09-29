@@ -2,7 +2,7 @@
 
 ## Configuration Files
 
-COI uses TOML configuration files. The primary user config lives at:
+Coi uses TOML configuration files. The primary user config lives at:
 
 ```
 ~/.coi/config.toml
@@ -27,7 +27,7 @@ Each layer only overrides the fields it explicitly sets. Unset fields inherit fr
 
 ## Per-Repository Configuration
 
-Place a `.coi/config.toml` file in any repository root to auto-configure COI for that project. When you run `coi shell` from that directory, the project config is automatically loaded.
+Place a `.coi/config.toml` file in any repository root to auto-configure Coi for that project. When you run `coi shell` from that directory, the project config is automatically loaded.
 
 **Key points:**
 - Only the fields you set are overridden - everything else inherits from your user and system defaults
@@ -35,7 +35,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure COI for
 - The `.coi/` directory can also contain build scripts, profile directories, and other project assets
 - Useful for teams: commit `.coi/` to the repo so every developer gets the same container image, environment, and resource limits without touching their personal config
 
-> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. COI will refuse to start if a `.coi.toml` file is detected, displaying the migration command: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
+> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. Coi will refuse to start if a `.coi.toml` file is detected, displaying the migration command: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
 
 ### Example `.coi/config.toml`
 
@@ -186,12 +186,12 @@ logs_dir = "~/.coi/logs"
 # preserve_workspace_path = true  # Mount at same path as host instead of /workspace
 
 [incus]
-project = "default"          # Incus project for COI containers/images; `coi build` works in any project, not just "default"
+project = "default"          # Incus project for Coi containers/images; `coi build` works in any project, not just "default"
 group = "incus-admin"
 code_uid = 1000
 code_user = "code"
 # disable_shift = false      # Force UID shifting off; raw.idmap is used instead. Rarely
-                             # needed as of v0.11.1: COI checks the workspace/mount source
+                             # needed as of v0.11.1: Coi checks the workspace/mount source
                              # filesystems itself and skips shift for FUSE-family/9p sources
                              # (OrbStack/Colima/Lima host shares), with an automatic
                              # raw.idmap fallback when an idmapped-mount start fails anyway.
@@ -262,14 +262,14 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # v0.10.0) — for tools that read credentials from disk rather than an env var
 # or a socket. Files are pushed (not mounted), chowned to the container user,
 # and optionally chmod'd; a missing host file is skipped with a log line.
-# Reference a named bundle from COI's built-in catalog (the same catalog
+# Reference a named bundle from Coi's built-in catalog (the same catalog
 # claude/opencode/pi use for their own credentials):
 # [[credentials]]
 # bundle = "ollama"              # copies ~/.ollama/id_ed25519, mode 0600
 # ...or declare an ad-hoc host/container pair for anything not yet cataloged.
 # Ad-hoc entries from an untrusted project ./.coi/config.toml are gated
 # behind `coi trust` (bundle references are never gated — the host path comes
-# from COI's own catalog, not the referencing config):
+# from Coi's own catalog, not the referencing config):
 # [[credentials]]
 # host = "~/.config/some-tool/token.json"            # host file (~ expanded)
 # container = "/home/code/.config/some-tool/token.json" # absolute in-container path
@@ -416,7 +416,7 @@ coi shell --container NAME # Target specific container
 
 ## Sandbox Context File
 
-COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
+Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
 
 See the **[Sandbox Context](Sandbox-Context)** wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom (or JSON) context file.
 
@@ -433,7 +433,7 @@ Each mount entry accepts these fields:
 | `readonly` | bool | `false` | Mount the path read-only |
 | `shift` | bool | *(inherit)* | Override UID/GID shifting for this mount (see [Per-mount UID/GID shifting](#per-mount-uidgid-shifting) below) |
 
-> **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with COI's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/skills` or `~/.config/opencode/agents` instead.
+> **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with Coi's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/skills` or `~/.config/opencode/agents` instead.
 
 ```toml
 # Mount specific subdirectories - NOT the parent config dir
@@ -445,7 +445,7 @@ readonly = true
 
 **Mounting Claude Code skills, commands, and plugins:**
 
-COI copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `skills`, `commands`, and `plugins` are not included by default. Mount them individually as read-only for security:
+Coi copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `skills`, `commands`, and `plugins` are not included by default. Mount them individually as read-only for security:
 
 ```toml
 [[mounts.default]]
@@ -474,11 +474,11 @@ readonly = true
 | opencode global AGENTS.md | `~/.config/opencode/AGENTS.md` | `/home/code/.config/opencode/AGENTS.md` |
 | Shared coding standards | `~/my-standards` | `/home/code/standards` |
 
-**Do not mount** the entire `~/.config/opencode` or `~/.claude` directory - COI manages those automatically and mounting over them will cause config files to be wiped on both host and container.
+**Do not mount** the entire `~/.config/opencode` or `~/.claude` directory - Coi manages those automatically and mounting over them will cause config files to be wiped on both host and container.
 
 ### Per-mount UID/GID shifting
 
-By default COI decides UID/GID shifting once per session and applies the same decision to the workspace and every configured mount, so files usually appear owned by the container's `code` user. On some setups a mount can instead show up owned by `nobody:nogroup` (UID 65534) — readable and executable, but **not writable** by `code`. This happens when the mount is attached without idmap shifting, e.g. a writable directory a downstream tool expects to write into:
+By default Coi decides UID/GID shifting once per session and applies the same decision to the workspace and every configured mount, so files usually appear owned by the container's `code` user. On some setups a mount can instead show up owned by `nobody:nogroup` (UID 65534) — readable and executable, but **not writable** by `code`. This happens when the mount is attached without idmap shifting, e.g. a writable directory a downstream tool expects to write into:
 
 ```
 $ stat /coipond
@@ -500,7 +500,7 @@ shift = true      # force an idmapped mount → host files show up owned by `cod
 - **`shift = false`** — opt this mount out of shifting.
 - **unset** (default) — inherit the session-wide decision the workspace uses. Leave it unset unless you have a specific reason; the default is correct for the vast majority of mounts.
 
-**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When COI maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, a Colima/Lima guest that maps UIDs itself, `disable_shift = true`, or a source filesystem that can't do idmapped mounts (FUSE-family, 9p) — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is **ignored, with a warning**. In those environments the mount is already writable by `code` without any override.
+**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When Coi maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, a Colima/Lima guest that maps UIDs itself, `disable_shift = true`, or a source filesystem that can't do idmapped mounts (FUSE-family, 9p) — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is **ignored, with a warning**. In those environments the mount is already writable by `code` without any override.
 
 ## Profiles
 

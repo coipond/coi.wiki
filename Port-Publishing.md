@@ -1,6 +1,6 @@
 # Port Publishing
 
-Every COI container has its own IP, so a service running inside was always reachable at `<container-ip>:<port>` — but nothing gave you `localhost` semantics, and nothing told the agent which ports you can actually reach. The `[ports]` config section (v0.10.1, #558) fixes both: it publishes container TCP ports on the host via Incus **proxy devices**, exports the mapping to the session environment, and instructs the agent (through the sandbox context file) to bind its servers to ports you can open directly.
+Every Coi container has its own IP, so a service running inside was always reachable at `<container-ip>:<port>` — but nothing gave you `localhost` semantics, and nothing told the agent which ports you can actually reach. The `[ports]` config section (v0.10.1, #558) fixes both: it publishes container TCP ports on the host via Incus **proxy devices**, exports the mapping to the session environment, and instructs the agent (through the sandbox context file) to bind its servers to ports you can open directly.
 
 Typical use case: you ask a coding agent to build a web app, it starts a dev server, and you open `http://localhost:23410` on your machine — no `incus list` for IPs, no manual forwarding.
 
@@ -60,7 +60,7 @@ At most 10 auto-allocated ports per slot (pool + unpinned map entries); pin `hos
 
 ### The preflight
 
-Before any container is created, COI bind-probes every planned port on the host:
+Before any container is created, Coi bind-probes every planned port on the host:
 
 - A taken **pinned** port is a hard error — the session aborts with `host port 15432 (ports.map "postgres") is already in use — free it or change the pin`, and no container is launched. A pin means pin.
 - A busy **auto/pool** port is silently skipped forward within the slot's 10-port block. The real numbers are announced every session via the env vars, the startup log, and the context file, so exactness is a nicety, not a contract.
@@ -94,7 +94,7 @@ The proxy device connects to **container-localhost**, so a dev server bound to `
 
 - **Loopback by default.** Published ports listen on the host's `127.0.0.1`. A map entry can opt into LAN exposure with `listen = "0.0.0.0"` (or a specific interface IP); the pool is always loopback-only.
 - **Untrusted project configs are gated.** A cloned repo's `.coi/config.toml` declaring `[ports]` must be approved with `coi trust` first (same per-source fingerprint as out-of-workspace mounts, forwarded sockets, and ad-hoc credentials, and re-approval is required if the config later changes). Without approval the entries are dropped with a warning. The attack this blocks: a malicious repo squatting a well-known localhost port — e.g. a fake postgres on `127.0.0.1:5432` capturing credentials from your host's own local connections. If a repo's untrusted `pool` overrode a pool you configured yourself in trusted scope, your own value is restored, not dropped to zero.
-- **Isolation-neutral.** Publishing uses Incus's userspace `forkproxy` (`bind=host`), NOT NAT rules — COI's [nftables network isolation](Network-Isolation) is untouched, and the container gains no new outbound capability.
+- **Isolation-neutral.** Publishing uses Incus's userspace `forkproxy` (`bind=host`), NOT NAT rules — Coi's [nftables network isolation](Network-Isolation) is untouched, and the container gains no new outbound capability.
 
 ## Persistent Containers
 
@@ -120,7 +120,7 @@ When the same map entry `name` appears in multiple scopes (global config, profil
 
 | Symptom | Cause / fix |
 |---------|-------------|
-| `port preflight failed: host port N ... is already in use` | Another process holds a **pinned** port. Free it, change the pin, or drop `host =` to let COI auto-allocate. |
+| `port preflight failed: host port N ... is already in use` | Another process holds a **pinned** port. Free it, change the pin, or drop `host =` to let Coi auto-allocate. |
 | `no free port left in this slot's block` | All 10 ports of this slot's block are busy on the host (rare; usually another app squatting the 2xxxx range). Reduce the pool or pin entries elsewhere. |
 | Port listed in `COI_PORTS` but `localhost:<port>` refuses | Nothing inside bound that port yet — check the agent actually started the server, and on the number from `COI_PORTS` (see also `coi list`). |
 | `[ports] declares N auto-allocated ports; at most 10 per slot` | pool + unpinned map entries exceed the block. Pin `host =` for some entries or shrink the pool. |

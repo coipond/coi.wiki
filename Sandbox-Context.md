@@ -1,6 +1,6 @@
 # Sandbox Context File
 
-COI automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, describing the sandbox environment to AI tools. This is part of COI's isolation model — tools receive accurate information about what they can and cannot do without needing host configuration. See [Architecture and Security Model](Architecture-and-Security-Model) for how this fits into the broader security design. This includes:
+Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, describing the sandbox environment to AI tools. This is part of Coi's isolation model — tools receive accurate information about what they can and cannot do without needing host configuration. See [Architecture and Security Model](Architecture-and-Security-Model) for how this fits into the broader security design. This includes:
 
 - Workspace path and home directory
 - OS and architecture
@@ -15,7 +15,7 @@ The file is rendered from a built-in template with session-specific values and r
 
 ## Auto-Context Injection
 
-By default, COI also injects the sandbox context into each tool's native context-loading mechanism (`auto_context = true`):
+By default, Coi also injects the sandbox context into each tool's native context-loading mechanism (`auto_context = true`):
 
 - **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved: the sandbox context is written as a single marker-delimited managed block (`# BEGIN COI Sandbox Context (managed by coi - do not edit this block)` … `# END COI Sandbox Context (managed by coi)`), and injection is idempotent — each session replaces the managed block with one fresh copy, healing any duplicated pre-v0.11.1 copies, while non-managed content is left untouched.
 - **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`.
@@ -36,11 +36,11 @@ auto_context = false
 context_file = "~/my-sandbox-context.md"
 ```
 
-When `context_file` is set, COI uses your custom file instead of the built-in template. Supports `~` expansion.
+When `context_file` is set, Coi uses your custom file instead of the built-in template. Supports `~` expansion.
 
 **Machine-readable companion (`~/SANDBOX_CONTEXT.json`):**
 
-For programmatic consumers, COI can also emit a structured, versioned JSON
+For programmatic consumers, Coi can also emit a structured, versioned JSON
 companion to the Markdown context. Enable it with `context_json`:
 
 ```toml

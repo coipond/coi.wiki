@@ -1,4 +1,4 @@
-# Updating COI
+# Updating Coi
 
 `coi update` keeps two things current: the **`coi` binary** and the **threat-detection databases** (GTFOBins + Sigma) that the monitoring daemon reads. Running it with no subcommand does both, in sequence.
 
@@ -35,7 +35,7 @@ coi update patterns --dry-run  # print the git commands without running them
 
 **Symlink-aware** — if `coi` is a symlink, the symlink target is resolved before replacement so existing symlinks keep working.
 
-**Sudo auto-escalation** — when the binary directory is not writable by the current user (e.g. `/usr/local/bin`), COI re-executes itself with `sudo`.
+**Sudo auto-escalation** — when the binary directory is not writable by the current user (e.g. `/usr/local/bin`), Coi re-executes itself with `sudo`.
 
 **Dev build safety** — development builds (no version tag) can't be version-compared. `coi update core` refuses to proceed and prints a warning; pass `--force` to install the latest release anyway.
 
@@ -76,7 +76,7 @@ coi build --force
 
 ### `git pull` fails when updating patterns (GTFOBins or Sigma)
 
-`coi update patterns` uses `git pull --ff-only` against the existing clone, so it fails if the local database repo has diverged, has a broken/partial checkout, or was interrupted mid-clone. The fix is to remove the affected clone and let COI re-clone it fresh:
+`coi update patterns` uses `git pull --ff-only` against the existing clone, so it fails if the local database repo has diverged, has a broken/partial checkout, or was interrupted mid-clone. The fix is to remove the affected clone and let Coi re-clone it fresh:
 
 ```bash
 # For Sigma (adjust the path if you customized sigma_dir):
@@ -88,7 +88,7 @@ rm -rf ~/.coi/gtfobins
 coi update patterns
 ```
 
-If the directory exists but isn't a git repository, COI reports exactly that and asks you to remove it and re-run — the same fix applies. Restart the monitoring daemon once the clone succeeds.
+If the directory exists but isn't a git repository, Coi reports exactly that and asks you to remove it and re-run — the same fix applies. Restart the monitoring daemon once the clone succeeds.
 
 ### `coi update core` says "already on the latest version" when it isn't
 
@@ -97,6 +97,6 @@ If the directory exists but isn't a git repository, COI reports exactly that and
 ## See Also
 
 - [System Health Check](System-Health-Check) — verify the environment after updating
-- [Image Management](Image-Management) — rebuilding the container image after a COI update
+- [Image Management](Image-Management) — rebuilding the container image after a Coi update
 - [Security Monitoring](Security-Monitoring) — the daemon that consumes the GTFOBins + Sigma databases
 - [Migration Guide](Migration-Guide) — version-to-version upgrade notes

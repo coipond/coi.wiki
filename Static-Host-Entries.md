@@ -30,7 +30,7 @@ This is the piece the global `allowed_ports` can't provide (it caps *every* dest
 
 ## Mode-aware reachability
 
-Writing a name into `/etc/hosts` only makes it *resolve* — the firewall still decides whether the address is *reachable*. COI reconciles the two per mode, and **refuses** any entry that could never be reached (so you never get a dead name), aborting before it changes `/etc/hosts` or the firewall:
+Writing a name into `/etc/hosts` only makes it *resolve* — the firewall still decides whether the address is *reachable*. Coi reconciles the two per mode, and **refuses** any entry that could never be reached (so you never get a dead name), aborting before it changes `/etc/hosts` or the firewall:
 
 | Network mode | Public IP | Private IP (RFC1918) | Metadata / link-local (169.254.0.0/16) |
 |--------------|-----------|----------------------|----------------------------------------|

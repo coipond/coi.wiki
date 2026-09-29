@@ -50,7 +50,7 @@ MONITORING:
   [OK]   libsystemd        : Installed
 
 STORAGE:
-  [OK]   COI directory     : ~/.coi (writable)
+  [OK]   Coi directory     : ~/.coi (writable)
   [OK]   Sessions dir      : ~/.coi/sessions-claude (writable)
   [OK]   Disk space        : 455.0 GB available
   [OK]   Incus storage pools: default (zfs): 26.1 GiB free of 50.0 GiB (48% used)
@@ -91,7 +91,7 @@ All 27 checks passed
 | **System** | OS info and Colima/Lima detection, kernel version (warns if < 5.15), kernel build age (warns when built >6 months ago — distribution lag means unpatched kernel bugs), kernel mitigations (warns when CPU side-channel mitigations are disabled on the kernel command line, e.g. `mitigations=off`), distro support (warns past or within 6 months of the distribution's standard-support EOL) |
 | **Critical** | Incus availability and version (>= 6.1 required, 6.7+ recommended as an advisory note), group permissions, default image, image age, privileged profile detection (`security.privileged=true`), security posture (seccomp + AppArmor verification) |
 | **Networking** | Network bridge, IP forwarding, nft (mode-aware, with masquerade check), bridge forward rules (warns if FORWARD policy is DROP without bridge ACCEPT rules), iptables sudo, ufw conflict (warns if ufw's FORWARD DROP could block container traffic), Docker FORWARD policy (warns if Docker sets FORWARD to DROP), firewalld veth bloat (warns when dead veth registrations accumulate in firewalld zones — the ruleset grows quadratically; see [Troubleshooting](Troubleshooting#firewall-ruleset-grows-huge-firewalld--networkmanager)) |
-| **Storage** | COI directory, sessions directory, disk space (warns if <5GB), Incus storage pools (per-pool stats and **driver**; warns if <5GB free or >80% used, fails if <2GB free or >90% used; **warns on `dir`-driver pools** — every launch re-unpacks the whole image, ~5-6s per unpacked GB; recreate the pool with zfs/btrfs, e.g. by re-running `install.sh`) |
+| **Storage** | Coi directory, sessions directory, disk space (warns if <5GB), Incus storage pools (per-pool stats and **driver**; warns if <5GB free or >80% used, fails if <2GB free or >90% used; **warns on `dir`-driver pools** — every launch re-unpacks the whole image, ~5-6s per unpacked GB; recreate the pool with zfs/btrfs, e.g. by re-running `install.sh`) |
 | **Configuration** | Config files, network mode, tool |
 | **Status** | Running containers, saved sessions, orphaned resources (veth interfaces, nft rules/chains, iptables bridge rules) |
 | **Monitoring** | nftables availability (when NFT monitoring enabled), systemd-journal access, libsystemd, monitoring config, audit log directory, cgroup availability |
@@ -113,7 +113,7 @@ JSON output (`--format json`) includes detailed fields: `seccomp`, `apparmor`, `
 
 ### Version Checks
 
-COI enforces minimum versions for critical dependencies:
+Coi enforces minimum versions for critical dependencies:
 
 - **Incus >= 6.1** - Required for UID mapping support. `coi health` warns; `coi shell`/`coi run`/`coi build` fail with an actionable error and a link to install from the Zabbly repository.
 - **nftables >= 0.9.0** - Required for network monitoring features. `coi health` warns if below minimum.
@@ -161,9 +161,9 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 **Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks will fail. Fix with: `incus profile unset default security.privileged`
 
 
-## Updating COI
+## Updating Coi
 
-Updating `coi` (and its GTFOBins + Sigma detection databases) has moved to its own page: **[Updating COI](Updating-COI)**.
+Updating `coi` (and its GTFOBins + Sigma detection databases) has moved to its own page: **[Updating Coi](Updating-Coi)**.
 
 ```bash
 coi update          # update the binary AND the detection databases
@@ -174,7 +174,7 @@ After updating, re-run `coi health` (this page) to confirm the environment is st
 
 ## See Also
 
-- [Updating COI](Updating-COI) - Updating the binary and detection databases
+- [Updating Coi](Updating-Coi) - Updating the binary and detection databases
 - [Troubleshooting](Troubleshooting) - Detailed diagnosis steps for specific issues
 - [Image Management](Image-Management) - Rebuilding images to fix environment issues
 - [Security Monitoring](Security-Monitoring) - Verifying monitoring is active and healthy

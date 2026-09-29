@@ -6,9 +6,9 @@ Browse by category or use the troubleshooting quick links below.
 
 | Category | Questions | Description |
 |----------|-----------|-------------|
-| [Platform Comparisons](FAQ-Platform-Comparisons) | 5 | How COI differs from Docker, DevContainers, Distrobox, plain VMs, and Docker Sandboxes |
-| [Security and Trust](FAQ-Security-and-Trust) | 5 | What COI protects against, credential handling, prompt injection, and trustworthiness |
-| [Setup and Operation](FAQ-Setup-and-Operation) | 9 | Platform support, configuration, Docker-in-COI, local AI models, and daily use |
+| [Platform Comparisons](FAQ-Platform-Comparisons) | 5 | How Coi differs from Docker, DevContainers, Distrobox, plain VMs, and Docker Sandboxes |
+| [Security and Trust](FAQ-Security-and-Trust) | 5 | What Coi protects against, credential handling, prompt injection, and trustworthiness |
+| [Setup and Operation](FAQ-Setup-and-Operation) | 9 | Platform support, configuration, Docker-in-Coi, local AI models, and daily use |
 
 ## Troubleshooting Quick Links
 
@@ -18,23 +18,23 @@ Browse by category or use the troubleshooting quick links below.
 
 **Container killed unexpectedly** - The security monitor detected a CRITICAL event (reverse shell, metadata endpoint access). See [Container Killed by Security Monitoring](Troubleshooting#container-killed-by-security-monitoring).
 
-**coi shell fails with "security.privileged=true"** - Remove privileged mode from the Incus default profile. See [COI Refuses to Start](Troubleshooting#coi-refuses-to-start-securityprivilegedtrue).
+**coi shell fails with "security.privileged=true"** - Remove privileged mode from the Incus default profile. See [Coi Refuses to Start](Troubleshooting#coi-refuses-to-start-securityprivilegedtrue).
 
-**Docker Compose fails inside the container** - Update COI to get the three-step launch fix. See [Docker Compose Fails Inside Session Containers](Troubleshooting#docker-compose-fails-inside-session-containers).
+**Docker Compose fails inside the container** - Update Coi to get the three-step launch fix. See [Docker Compose Fails Inside Session Containers](Troubleshooting#docker-compose-fails-inside-session-containers).
 
-**DNS fails during `coi build`** - systemd-resolved issue on Ubuntu. COI auto-fixes this; see [DNS Issues During Build](Troubleshooting#dns-issues-during-build) for permanent fix.
+**DNS fails during `coi build`** - systemd-resolved issue on Ubuntu. Coi auto-fixes this; see [DNS Issues During Build](Troubleshooting#dns-issues-during-build) for permanent fix.
 
 **Many orphaned firewall (nftables) rules** - Usually caused by Docker running on the host. Run `coi clean --orphans`. See [Firewall Rules Accumulating](Troubleshooting#firewall-rules-accumulating-thousands-of-rules).
 
 ## More Questions?
 
-[Join the COI community on Slack](https://slack.karafka.io) for live discussion and support.
+[Join the Coi community on Slack](https://slack.karafka.io) for live discussion and support.
 
 ---
 
 ## See Also
 
 - [Troubleshooting](Troubleshooting) - Diagnosis steps for common operational issues
-- [Security Monitoring](Security-Monitoring) - How COI detects and responds to threats
-- [Architecture and Security Model](Architecture-and-Security-Model) - How COI's defense layers work
-- [Getting Started](Getting-Started) - New to COI? Start here
+- [Security Monitoring](Security-Monitoring) - How Coi detects and responds to threats
+- [Architecture and Security Model](Architecture-and-Security-Model) - How Coi's defense layers work
+- [Getting Started](Getting-Started) - New to Coi? Start here

@@ -1,6 +1,6 @@
 # Architecture and Security Model
 
-COI is a session manager for AI coding tools built on Incus system containers. It combines container isolation with an active security monitoring layer to address the specific risks that arise when giving an AI agent broad system access to a development environment. This page explains the threat model COI was designed for, how its defense layers work, and where its boundaries are.
+Coi is a session manager for AI coding tools built on Incus system containers. It combines container isolation with an active security monitoring layer to address the specific risks that arise when giving an AI agent broad system access to a development environment. This page explains the threat model Coi was designed for, how its defense layers work, and where its boundaries are.
 
 ## The Problem
 
@@ -13,11 +13,11 @@ Running an AI tool directly on your host exposes:
 - **Supply chain** - Git hooks, VS Code extension configs, and other tooling that executes automatically during normal development workflows
 - **Persistent state** - Any file the AI can write, it can also corrupt or exfiltrate
 
-COI's design goal is to give AI tools everything they need to be useful (your workspace, your project's tools, internet access) while containing the blast radius if something goes wrong.
+Coi's design goal is to give AI tools everything they need to be useful (your workspace, your project's tools, internet access) while containing the blast radius if something goes wrong.
 
 ## Threat Model
 
-COI is designed to limit damage from these specific threat categories:
+Coi is designed to limit damage from these specific threat categories:
 
 **Credential exposure** - An AI tool operating in a compromised codebase, or tricked via prompt injection, may attempt to read SSH keys, environment variables, or cloud credentials and send them out over the network.
 
@@ -33,7 +33,7 @@ COI is designed to limit damage from these specific threat categories:
 
 ## Defense Layers
 
-COI addresses these threats through multiple independent layers. No single layer is sufficient on its own.
+Coi addresses these threats through multiple independent layers. No single layer is sufficient on its own.
 
 ### Container Isolation
 
@@ -51,14 +51,14 @@ What is **not** accessible inside the container by default:
 - Your shell environment variables (must be explicitly forwarded via `forward_env`)
 - Any other host filesystem path
 
-File ownership is handled automatically: COI selects per container between Incus idmapped (`shift=true`) mounts and a `raw.idmap` mapping, checking each mount source's filesystem before start (FUSE-family/9p sources get `raw.idmap`) and falling back automatically when a kernel or filesystem can't do idmapped mounts. Either way the AI tool sees files owned by its `code` user without any manual `chown` or privilege escalation. On macOS VM hosts (Colima/Lima/OrbStack) see the [macOS Setup Guide](macOS-Setup-Guide) for the mechanism details.
+File ownership is handled automatically: Coi selects per container between Incus idmapped (`shift=true`) mounts and a `raw.idmap` mapping, checking each mount source's filesystem before start (FUSE-family/9p sources get `raw.idmap`) and falling back automatically when a kernel or filesystem can't do idmapped mounts. Either way the AI tool sees files owned by its `code` user without any manual `chown` or privilege escalation. On macOS VM hosts (Colima/Lima/OrbStack) see the [macOS Setup Guide](macOS-Setup-Guide) for the mechanism details.
 
 ### Credential Isolation
 
-COI copies AI tool credentials (e.g., `~/.claude/credentials`) into the container at session start rather than bind-mounting live config directories. This means:
+Coi copies AI tool credentials (e.g., `~/.claude/credentials`) into the container at session start rather than bind-mounting live config directories. This means:
 
 - The AI tool can authenticate, but the credentials are a point-in-time copy, not a live window into your home directory
-- No arbitrary credential files are reachable - only what COI explicitly copies
+- No arbitrary credential files are reachable - only what Coi explicitly copies
 - SSH keys are never copied unless you explicitly enable SSH agent forwarding (`[ssh] forward_agent = true`), which forwards via a socket proxy rather than copying key material
 
 ### Network Isolation
@@ -88,7 +88,7 @@ These paths are write-protected from inside the container regardless of the netw
 
 ### Security Monitoring
 
-COI runs an active monitoring process that watches AI tool behavior in real time and responds automatically to detected threats. Monitoring operates at three levels:
+Coi runs an active monitoring process that watches AI tool behavior in real time and responds automatically to detected threats. Monitoring operates at three levels:
 
 **Process monitoring** - Watches all processes spawned inside the container for patterns associated with reverse shells (outbound connections on non-standard ports, common shell-over-network tools), credential scanning (access to known credential file patterns), and suspicious process trees.
 
@@ -138,27 +138,27 @@ Host machine
 │   ├── Filesystem watcher
 │   └── Network watcher → ~/.coi/audit/<name>.jsonl
 │
-└── nftables (COI-managed rules in the host FORWARD chain)
+└── nftables (Coi-managed rules in the host FORWARD chain)
     └── rules applied per container IP
 ```
 
-## What COI Does Not Protect Against
+## What Coi Does Not Protect Against
 
-COI contains the blast radius of AI tool compromise. It does not prevent the AI from being tricked in the first place.
+Coi contains the blast radius of AI tool compromise. It does not prevent the AI from being tricked in the first place.
 
-**Prompt injection** - Malicious content in files the AI reads (README, source code, web pages) can instruct the AI to take actions it otherwise would not. COI limits what those actions can accomplish, but it cannot detect that an instruction is malicious.
+**Prompt injection** - Malicious content in files the AI reads (README, source code, web pages) can instruct the AI to take actions it otherwise would not. Coi limits what those actions can accomplish, but it cannot detect that an instruction is malicious.
 
-**API key misuse** - If you give the AI an API key to use (e.g., AWS credentials to deploy something), a prompted AI can send those credentials to an attacker. COI isolation only protects credentials that are not explicitly given to the AI.
+**API key misuse** - If you give the AI an API key to use (e.g., AWS credentials to deploy something), a prompted AI can send those credentials to an attacker. Coi isolation only protects credentials that are not explicitly given to the AI.
 
-**Insecure code generation** - COI has no visibility into the quality or security of code the AI writes. Generated code may contain SQL injection, XSS, hardcoded secrets, or other vulnerabilities.
+**Insecure code generation** - Coi has no visibility into the quality or security of code the AI writes. Generated code may contain SQL injection, XSS, hardcoded secrets, or other vulnerabilities.
 
-**Workspace file exfiltration** - The workspace is mounted read-write and the AI can read any file in it. In `restricted` and `allowlist` network modes, what the AI can do with those files externally is limited, but COI does not prevent the AI from reading your source code.
+**Workspace file exfiltration** - The workspace is mounted read-write and the AI can read any file in it. In `restricted` and `allowlist` network modes, what the AI can do with those files externally is limited, but Coi does not prevent the AI from reading your source code.
 
-For a full picture of what COI protects and does not protect, see [Does COI prevent prompt injection attacks?](FAQ-Security-and-Trust#does-coi-prevent-prompt-injection-attacks) in the FAQ.
+For a full picture of what Coi protects and does not protect, see [Does Coi prevent prompt injection attacks?](FAQ-Security-and-Trust#does-coi-prevent-prompt-injection-attacks) in the FAQ.
 
-## When COI Is the Right Tool
+## When Coi Is the Right Tool
 
-COI is well-suited when:
+Coi is well-suited when:
 
 - You are running an AI tool with broad shell access (Claude Code, opencode, Aider)
 - You are working in a codebase you did not write and have not fully audited
@@ -166,7 +166,7 @@ COI is well-suited when:
 - You run multiple AI sessions in parallel across different projects
 - You want forensic logs of what an AI tool did during a session
 
-COI is probably overkill when:
+Coi is probably overkill when:
 
 - You are running a purely generative AI (no tool use, no shell access)
 - You fully trust the codebase and have no sensitive credentials on your machine
@@ -180,4 +180,4 @@ COI is probably overkill when:
 - [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, and open network modes
 - [Security Best Practices](Security-Best-Practices) - Recommended settings for different risk levels
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How ephemeral and persistent sessions work
-- [FAQ](FAQ) - Common questions about COI's security model and comparisons with other tools
+- [FAQ](FAQ) - Common questions about Coi's security model and comparisons with other tools

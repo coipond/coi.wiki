@@ -1,6 +1,6 @@
 # Container Lifecycle and Sessions
 
-Understanding how containers and sessions work in COI.
+Understanding how containers and sessions work in Coi.
 
 ## How It Works Internally
 
@@ -73,7 +73,7 @@ Forward your host's SSH agent into the container so git-over-SSH works without c
 forward_agent = true
 ```
 
-The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock` via an Incus proxy device. COI automatically sets `SSH_AUTH_SOCK` inside the container and includes retry logic to handle an Incus race condition where proxy devices on freshly-launched containers may not create the listen socket immediately.
+The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock` via an Incus proxy device. Coi automatically sets `SSH_AUTH_SOCK` inside the container and includes retry logic to handle an Incus race condition where proxy devices on freshly-launched containers may not create the listen socket immediately.
 
 **Key points:**
 - Disabled by default (opt-in for security)
@@ -109,7 +109,7 @@ NODE_ENV = "development"
 
 - `exit` in bash → exits bash but keeps container running (use for temporary shell exit)
 - `Ctrl+b d` → detaches from tmux, container stays running
-- `close` or `sudo poweroff` → stops container, session is saved, then container is deleted (or kept in persistent mode). The `close` command is a safe alias for `poweroff` that only exists inside COI containers, preventing accidental host shutdowns if typed outside the container.
+- `close` or `sudo poweroff` → stops container, session is saved, then container is deleted (or kept in persistent mode). The `close` command is a safe alias for `poweroff` that only exists inside Coi containers, preventing accidental host shutdowns if typed outside the container.
 
 ### From Outside (Host)
 
@@ -130,7 +130,7 @@ A **slot** is a numbered container instance tied to the same workspace. Slots le
 
 ### Container Naming
 
-COI derives a short hash from your workspace path (or from `[container] session_name`, when set) and uses it in the container name:
+Coi derives a short hash from your workspace path (or from `[container] session_name`, when set) and uses it in the container name:
 
 ```
 coi-abc12345-1    # first slot

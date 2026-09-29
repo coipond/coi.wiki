@@ -1,11 +1,11 @@
 # Image Management
 
-Advanced image operations for creating and managing custom COI images.
+Advanced image operations for creating and managing custom Coi images.
 
 ## List Images
 
 ```bash
-# List COI images
+# List Coi images
 coi image list
 
 # List all local images
@@ -34,7 +34,7 @@ coi image publish my-container my-custom-image --description "Custom build with 
 coi image publish my-container my-custom-image --compression none
 
 # Create image from container with installed tools
-coi image publish coi-workspace-1 coi-rust --description "COI with Rust toolchain"
+coi image publish coi-workspace-1 coi-rust --description "Coi with Rust toolchain"
 ```
 
 ## Delete Images
@@ -212,7 +212,7 @@ script = "build.sh"             # Path to build script (relative to config file)
 When `container.image` is set to a custom name and `[container.build]` is configured:
 - `coi build` builds the custom image automatically
 
-**Interactive build prompt:** When `coi shell` or `coi run` is invoked from a terminal and the required image does not exist, COI prompts:
+**Interactive build prompt:** When `coi shell` or `coi run` is invoked from a terminal and the required image does not exist, Coi prompts:
 
 ```
 Image 'coi-default' not found. Build it now? (~5 min) [y/N]:
@@ -277,7 +277,7 @@ coi build --profile my-profile
 coi image exists coi-default
 ```
 
-If running in a terminal, COI prompts interactively and will build on confirmation. In non-interactive environments (CI, piped scripts), the error is returned immediately.
+If running in a terminal, Coi prompts interactively and will build on confirmation. In non-interactive environments (CI, piped scripts), the error is returned immediately.
 
 ### Build Fails Mid-Way
 
@@ -314,11 +314,11 @@ coi image list
 coi build --profile your-profile
 ```
 
-### Old Image After COI Update
+### Old Image After Coi Update
 
 **Symptom:** After running `coi update`, sessions start with a stale environment (missing new tools, old mise version, etc.).
 
-**Cause:** `coi update` updates the COI binary but does not rebuild the container image. Image changes included in a release require a manual rebuild.
+**Cause:** `coi update` updates the Coi binary but does not rebuild the container image. Image changes included in a release require a manual rebuild.
 
 **Fix:**
 
@@ -332,7 +332,7 @@ Release notes indicate when `coi build --force` is needed after an update.
 
 ## Best Practices
 
-1. **Rebuild after COI updates that include image changes** - Run `coi build --force` after updates that mention image changes in the release notes. The binary and the image are versioned independently.
+1. **Rebuild after Coi updates that include image changes** - Run `coi build --force` after updates that mention image changes in the release notes. The binary and the image are versioned independently.
 
 2. **Use descriptive image names with versions** - Prefer `myproject-v1.2` over `myproject-latest` so you can roll back if a new image breaks something
 
@@ -349,4 +349,4 @@ Release notes indicate when `coi build --force` is needed after an update.
 - [Configuration](Configuration) - Image selection and build configuration
 - [Profiles](Profiles) - Per-profile image settings
 - [System Health Check](System-Health-Check) - Verifying your environment after image changes
-- [Updating COI](Updating-COI) - Keeping COI itself up to date
+- [Updating Coi](Updating-Coi) - Keeping Coi itself up to date

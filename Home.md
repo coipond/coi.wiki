@@ -1,16 +1,16 @@
-Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI coding tools (Claude Code, opencode, Codex, pi, omp, and more) inside isolated Incus system containers — with credential protection, network controls, and real-time security monitoring built in.
+Welcome to the **Coi** (Code on Incus) wiki. Coi is a session manager that runs AI coding tools (Claude Code, opencode, Codex, pi, omp, and more) inside isolated Incus system containers — with credential protection, network controls, and real-time security monitoring built in.
 
-> **New to COI?** Start with [Getting Started](Getting-Started) for a step-by-step walkthrough, then read [Architecture and Security Model](Architecture-and-Security-Model) to understand what COI protects against and how.
+> **New to Coi?** Start with [Getting Started](Getting-Started) for a step-by-step walkthrough, then read [Architecture and Security Model](Architecture-and-Security-Model) to understand what Coi protects against and how.
 
 ## Documentation
 
 ### Getting Started
 - **[Getting Started](Getting-Started)** - Step-by-step setup and first session walkthrough
-- **[Architecture and Security Model](Architecture-and-Security-Model)** - What COI protects against and how its defense layers work
+- **[Architecture and Security Model](Architecture-and-Security-Model)** - What Coi protects against and how its defense layers work
 
 ### Setup and Installation
 - **[Linux Setup Guide](Linux-Setup-Guide)** - Distro-specific setup (Arch, Fedora, openSUSE, Ubuntu)
-- **[macOS Setup Guide](macOS-Setup-Guide)** - Running COI on macOS with Colima/Lima
+- **[macOS Setup Guide](macOS-Setup-Guide)** - Running Coi on macOS with Colima/Lima
 
 ### Configuration and Usage
 - **[Best Practices](Best-Practices)** - Session modes, network selection, team workflows, and storage management
@@ -34,20 +34,20 @@ Welcome to the **Code on Incus** wiki. COI is a session manager that runs AI cod
 - **[Threat Model: Containment Limits](Threat-Model-Containment-Limits)** - What the shared-kernel boundary does and doesn't contain, and the kernel attack-surface hardening flags
 - **[Security Monitoring](Security-Monitoring)** - Real-time threat detection and automated response (the detection engine)
 - **[Audit Log](Audit-Log)** - On-disk audit log format, field reference, and `coi audit` live streaming
-- **[Session Logs](Session-Logs)** - COI operational logs and `coi logs` command
+- **[Session Logs](Session-Logs)** - Coi operational logs and `coi logs` command
 - **[Security Best Practices](Security-Best-Practices)** - Git hooks protection, path security, and safe commit practices
 - **[Network Isolation](Network-Isolation)** - Network security modes and egress hardening
   - **[Static Host Entries](Static-Host-Entries)** - Custom `/etc/hosts` name→IP mappings with mode-aware firewall reachability
   - **[nftables Setup](nftables-Setup)** - Installing nftables + the sudoers rule for restricted/allowlist modes
 
 ### Maintenance
-- **[Updating COI](Updating-COI)** - Keep COI current with `coi update` (binary + detection databases)
+- **[Updating Coi](Updating-Coi)** - Keep Coi current with `coi update` (binary + detection databases)
 - **[System Health Check](System-Health-Check)** - Diagnose setup issues and verify configuration
 - **[Migration Guide](Migration-Guide)** - Breaking changes and upgrade steps between versions ([Upgrading from 0.11 to 0.12](Migration-Guide#upgrading-from-011-to-012), [Upgrading from 0.10.1 to 0.11.0](Migration-Guide#upgrading-from-0101-to-0110), [Upgrading from 0.9 to 0.10](Migration-Guide#upgrading-from-09-to-010), [Upgrading from 0.8 to 0.9](Migration-Guide#upgrading-from-08-to-09))
 
 ### Help and Reference
-- **[FAQ](FAQ)** - Frequently Asked Questions about COI
-- **[FAQ: Platform Comparisons](FAQ-Platform-Comparisons)** - How COI differs from Docker, DevContainers, Distrobox, and VMs
+- **[FAQ](FAQ)** - Frequently Asked Questions about Coi
+- **[FAQ: Platform Comparisons](FAQ-Platform-Comparisons)** - How Coi differs from Docker, DevContainers, Distrobox, and VMs
 - **[FAQ: Security and Trust](FAQ-Security-and-Trust)** - Credential handling, threat model, and trustworthiness
-- **[FAQ: Setup and Operation](FAQ-Setup-and-Operation)** - Platform support, Docker-in-COI, local AI models
+- **[FAQ: Setup and Operation](FAQ-Setup-and-Operation)** - Platform support, Docker-in-Coi, local AI models
 - **[Troubleshooting](Troubleshooting)** - Common issues and solutions

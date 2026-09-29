@@ -1,6 +1,6 @@
 # Audit Log
 
-COI records security events to a structured, host-side **audit log** (JSON Lines), and exposes them live with the **`coi audit`** command. The log is the forensic record of what the security monitor saw during a session — it lives on the host, persists after the container is gone, and is queryable with standard tools (`jq`, `grep`).
+Coi records security events to a structured, host-side **audit log** (JSON Lines), and exposes them live with the **`coi audit`** command. The log is the forensic record of what the security monitor saw during a session — it lives on the host, persists after the container is gone, and is queryable with standard tools (`jq`, `grep`).
 
 For the detection engine that *produces* these events (threat levels, automated pause/kill, nftables monitoring), see [Security Monitoring](Security-Monitoring).
 
@@ -192,7 +192,7 @@ incus config set coi-abc123-1 environment.COI_AUDIT_PROC_INTERVAL=1
 coi audit coi-abc123-1 --follow
 ```
 
-Note that COI's own env plumbing (`[defaults] environment` / `forward_env`) applies to the AI-tool session it launches, not to the separate `incus exec` that runs the audit collector.
+Note that Coi's own env plumbing (`[defaults] environment` / `forward_env`) applies to the AI-tool session it launches, not to the separate `incus exec` that runs the audit collector.
 
 ### Resource Overhead
 
@@ -203,5 +203,5 @@ The in-container collector has negligible overhead: ~4.5 MB RSS and ~0.0% CPU wh
 ## See Also
 
 - [Security Monitoring](Security-Monitoring) — the detection engine that produces these events (threat levels, automated response, nftables monitoring)
-- [Session Logs](Session-Logs) — COI's own operational logs (`coi logs`), distinct from security audit events
+- [Session Logs](Session-Logs) — Coi's own operational logs (`coi logs`), distinct from security audit events
 - [Architecture and Security Model](Architecture-and-Security-Model) — where audit logging fits in the defense layers

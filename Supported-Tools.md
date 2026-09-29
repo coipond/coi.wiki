@@ -1,6 +1,6 @@
 # Supported AI Coding Tools
 
-COI supports multiple AI coding assistants through a pluggable tool abstraction.
+Coi supports multiple AI coding assistants through a pluggable tool abstraction.
 
 ## Currently Supported
 
@@ -36,7 +36,7 @@ name = "claude"
 effort_level = "medium"  # "low", "medium", "high", "xhigh", "max", or "auto"
 ```
 
-The `effort_level` setting controls Claude's response thoroughness. By default it is unset, leaving the user in control of the effort level interactively inside Claude; when set, COI injects the configured level into the session. Either way, COI suppresses the interactive effort selection prompt during autonomous shell sessions.
+The `effort_level` setting controls Claude's response thoroughness. By default it is unset, leaving the user in control of the effort level interactively inside Claude; when set, Coi injects the configured level into the session. Either way, Coi suppresses the interactive effort selection prompt during autonomous shell sessions.
 
 **Requirements:**
 - Claude account (shows login screen if not authenticated)
@@ -211,7 +211,7 @@ name = "opencode"
 
 ## Tool Credentials and Third-Party Providers
 
-The credential files each built-in tool needs (listed under "Configuration" above) come from COI's embedded **credential catalog** and are copied into fresh containers automatically — pushed, chowned to the container user, never bind-mounted. As of v0.10.0 the same catalog serves tools that *aren't* COI-managed AI tools: a profile or config can reference a named bundle, or declare an ad-hoc file, via `[[credentials]]`:
+The credential files each built-in tool needs (listed under "Configuration" above) come from Coi's embedded **credential catalog** and are copied into fresh containers automatically — pushed, chowned to the container user, never bind-mounted. As of v0.10.0 the same catalog serves tools that *aren't* Coi-managed AI tools: a profile or config can reference a named bundle, or declare an ad-hoc file, via `[[credentials]]`:
 
 ```toml
 # e.g. a profile that runs Claude through Ollama Cloud
@@ -223,7 +223,7 @@ See [Configuration](Configuration) for the ad-hoc form and the trust model (ad-h
 
 ## Permission Mode
 
-By default, COI bypasses all permission prompts inside containers so tools run autonomously. If you prefer a **human-in-the-loop** workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
+By default, Coi bypasses all permission prompts inside containers so tools run autonomously. If you prefer a **human-in-the-loop** workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
 
 ```toml
 # .coi/config.toml or ~/.coi/config.toml
@@ -244,13 +244,13 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 
 ## Adding New Tools
 
-COI's tool abstraction (the `Tool` interface plus optional capability interfaces) makes it straightforward to add a new AI coding assistant.
+Coi's tool abstraction (the `Tool` interface plus optional capability interfaces) makes it straightforward to add a new AI coding assistant.
 
 **→ See [Adding New Tools](Adding-New-Tools)** for the interfaces to implement and worked examples.
 
 ## Sandbox Context File
 
-COI injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONTEXT.json`) describing the sandbox to the tool, and by default wires it into each tool's native context system.
+Coi injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONTEXT.json`) describing the sandbox to the tool, and by default wires it into each tool's native context system.
 
 **→ See [Sandbox Context](Sandbox-Context)** for what it includes, auto-context injection per tool, disabling it, and custom / JSON context files.
 

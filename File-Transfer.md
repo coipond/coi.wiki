@@ -72,7 +72,7 @@ coi file push ./temp.json my-container-2:/workspace/data.json
 
 ### File Ownership and UID Shifting
 
-COI containers use Incus UID mapping — idmapped (`shift=true`) mounts or a per-instance `raw.idmap`, selected automatically per host/filesystem — so that files owned by your host user appear as the `code` user (UID 1000) inside the container. When pushing files, the ownership is shifted automatically — you do not need to `chown` files after pushing.
+Coi containers use Incus UID mapping — idmapped (`shift=true`) mounts or a per-instance `raw.idmap`, selected automatically per host/filesystem — so that files owned by your host user appear as the `code` user (UID 1000) inside the container. When pushing files, the ownership is shifted automatically — you do not need to `chown` files after pushing.
 
 When pulling files, the reverse shift applies: files owned by `code` inside the container appear owned by your host user on the filesystem.
 

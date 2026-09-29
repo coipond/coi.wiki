@@ -1,6 +1,6 @@
 # Adding New Tools
 
-COI's tool abstraction makes it straightforward to add new AI coding assistants. Each tool implements the `Tool` interface:
+Coi's tool abstraction makes it straightforward to add new AI coding assistants. Each tool implements the `Tool` interface:
 
 ```go
 type Tool interface {
@@ -14,7 +14,7 @@ type Tool interface {
 }
 ```
 
-Tools that use a config directory (most tools) should also implement `ToolWithConfigDirFiles`, which tells COI which files to copy from the host and where to inject sandbox settings:
+Tools that use a config directory (most tools) should also implement `ToolWithConfigDirFiles`, which tells Coi which files to copy from the host and where to inject sandbox settings:
 
 ```go
 type ToolWithConfigDirFiles interface {
@@ -68,7 +68,7 @@ See `internal/tool/tool.go` and `internal/tool/opencode.go` for complete example
 
 ## See Also
 
-- [Supported Tools](Supported-Tools) - the tools COI ships with today
+- [Supported Tools](Supported-Tools) - the tools Coi ships with today
 - [Sandbox Context](Sandbox-Context) - the context a new tool inherits and can auto-load
 - [Headless Orchestration](Headless-Orchestration) - the `ToolWithPrompt` / `ToolWithContainerEnv` capabilities `coi tool spec` uses
 - [Architecture and Security Model](Architecture-and-Security-Model) - the isolation model a new tool runs inside

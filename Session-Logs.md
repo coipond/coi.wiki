@@ -1,8 +1,8 @@
 # Session Logs
 
-COI records operational messages from each shell session to log files on the host. The `coi logs` command reads those files, making it easy to review what happened in a session after it ends or to tail output in real time.
+Coi records operational messages from each shell session to log files on the host. The `coi logs` command reads those files, making it easy to review what happened in a session after it ends or to tail output in real time.
 
-> **Note:** Session logs contain COI's own setup and housekeeping messages — things like "Setting up claude config…" or network-refresh notices. They are distinct from security audit events, which are written to `~/.coi/audit/<container>.jsonl` and accessed via [`coi audit`](Audit-Log).
+> **Note:** Session logs contain Coi's own setup and housekeeping messages — things like "Setting up claude config…" or network-refresh notices. They are distinct from security audit events, which are written to `~/.coi/audit/<container>.jsonl` and accessed via [`coi audit`](Audit-Log).
 
 ## Log File Locations
 

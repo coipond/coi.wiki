@@ -1,8 +1,8 @@
 # Network Isolation
 
-COI provides network isolation to protect your host and private networks from container access.
+Coi provides network isolation to protect your host and private networks from container access.
 
-**Requirements:** Network isolation (restricted/allowlist modes) requires **nftables** (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). COI uses nftables rules to filter container traffic in the FORWARD chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
+**Requirements:** Network isolation (restricted/allowlist modes) requires **nftables** (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
 
 ## Network Modes
 
@@ -44,7 +44,7 @@ mode = "open"
 
 ## Running without sudo (`use_sudo = false`)
 
-Restricted/allowlist enforcement requires COI to run `nft` via passwordless
+Restricted/allowlist enforcement requires Coi to run `nft` via passwordless
 sudo (the installer adds `/etc/sudoers.d/coi-nft`). If you decline that sudoers
 rule, set:
 
@@ -54,19 +54,19 @@ mode = "open"
 use_sudo = false
 ```
 
-With `use_sudo = false`, COI **never invokes `sudo`** for network operations:
+With `use_sudo = false`, Coi **never invokes `sudo`** for network operations:
 
 - **`open` mode** runs normally (no privileged rules are needed).
 - **`restricted` / `allowlist`** modes **fail fast with a clear error** — they
-  cannot be enforced without sudo, and COI will **not** silently downgrade to
+  cannot be enforced without sudo, and Coi will **not** silently downgrade to
   open (fail-closed). Switch to `mode = "open"` to proceed.
 - **`coi health`** reports the nft check as **OK** in open mode and as a
   **warning** (not a hard failure) if you pair `use_sudo = false` with a mode
   that needs nft — so a no-sudoers setup gets a clean health report.
 - **nft network monitoring** is skipped (it requires `sudo nft`).
 
-The setting can only make COI do *less* — it never weakens isolation — so it is
-safe to set from any config scope. It is the supported way to run COI with **no
+The setting can only make Coi do *less* — it never weakens isolation — so it is
+safe to set from any config scope. It is the supported way to run Coi with **no
 sudoers modification at all**.
 
 ## Configuration
@@ -90,9 +90,9 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 
 ### Important for Allowlist Mode
 
-- **Gateway IP is auto-detected and excluded from RFC1918 checks** - COI automatically detects your network gateway IP and exempts it from private network blocking. This prevents false-positive alerts on routine DNS/NTP traffic that routes through the Incus bridge gateway. You don't need to add it manually.
+- **Gateway IP is auto-detected and excluded from RFC1918 checks** - Coi automatically detects your network gateway IP and exempts it from private network blocking. This prevents false-positive alerts on routine DNS/NTP traffic that routes through the Incus bridge gateway. You don't need to add it manually.
 - **Public DNS servers required** - `8.8.8.8` and `1.1.1.1` must be in the allowlist for DNS resolution to work.
-- **Firewall rule ordering** - COI adds ALLOW rules first (for gateway, allowed domains/IPs), then REJECT rules (for RFC1918 ranges), then a default REJECT rule for allowlist mode.
+- **Firewall rule ordering** - Coi adds ALLOW rules first (for gateway, allowed domains/IPs), then REJECT rules (for RFC1918 ranges), then a default REJECT rule for allowlist mode.
 - Supports both domain names (`github.com`) and raw IPv4 addresses (`8.8.8.8`)
 - Subdomains must be listed explicitly (`github.com` ≠ `api.github.com`)
 - Domains behind CDNs may have many IPs that change frequently
@@ -112,10 +112,10 @@ mode        = "restricted"
 dns_servers = ["192.168.1.2"]   # e.g. your Pi-hole
 ```
 
-COI accepts `:53` only to the listed IPv4 addresses and rejects every other off-box DNS query. The bridge's own resolver (the container's normal DHCP-provided DNS) travels a different path and is left untouched, so ordinary resolution keeps working with no `resolv.conf` changes. A pinned LAN resolver stays reachable on `:53` even when private networks are otherwise blocked - but on port 53 only.
+Coi accepts `:53` only to the listed IPv4 addresses and rejects every other off-box DNS query. The bridge's own resolver (the container's normal DHCP-provided DNS) travels a different path and is left untouched, so ordinary resolution keeps working with no `resolv.conf` changes. A pinned LAN resolver stays reachable on `:53` even when private networks are otherwise blocked - but on port 53 only.
 
 - IPv4 addresses only.
-- **Not valid in allowlist mode** (which blocks all DNS by design and resolves via `/etc/hosts`); COI fails closed if you set both.
+- **Not valid in allowlist mode** (which blocks all DNS by design and resolves via `/etc/hosts`); Coi fails closed if you set both.
 - **Caveat:** pinning `:53` only bites when port 443 is also constrained (allowlist mode, or `allowed_ports`), otherwise malware can still tunnel DNS-over-HTTPS on 443.
 
 ### Egress port allowlist (`allowed_ports`)
@@ -168,7 +168,7 @@ ports     = [443]
 
 ### Accessing Services from the Host
 
-By default, COI allows the **host machine** to access services running in containers. This works by adding an allow rule for the gateway IP (which represents the host) **before** the RFC1918 block rules. Since the COI-managed nftables rules order the gateway allow rule before the RFC1918 reject rules, the gateway IP is allowed while other private IPs are still blocked.
+By default, Coi allows the **host machine** to access services running in containers. This works by adding an allow rule for the gateway IP (which represents the host) **before** the RFC1918 block rules. Since the Coi-managed nftables rules order the gateway allow rule before the RFC1918 reject rules, the gateway IP is allowed while other private IPs are still blocked.
 
 For example, if a web server runs on port 3000 in the container:
 

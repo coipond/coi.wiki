@@ -1,12 +1,12 @@
 # Threat model: containment limits
 
-COI isolates AI coding agents in **unprivileged Incus system containers**. That boundary is strong against the common failure modes (credential theft, workspace tampering, network exfiltration) — but it is a *shared-kernel* boundary, and it's important to be honest about what that means.
+Coi isolates AI coding agents in **unprivileged Incus system containers**. That boundary is strong against the common failure modes (credential theft, workspace tampering, network exfiltration) — but it is a *shared-kernel* boundary, and it's important to be honest about what that means.
 
 ## The shared-kernel residual risk
 
-Every COI container runs on the host's kernel. A kernel vulnerability reachable from inside the container defeats **every** container-level control at once — protected paths, secret masks, network rules, monitoring.
+Every Coi container runs on the host's kernel. A kernel vulnerability reachable from inside the container defeats **every** container-level control at once — protected paths, secret masks, network rules, monitoring.
 
-This is not hypothetical. Trail of Bits' ["VMs won't contain cyber-capable agents"](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) (Aug 2026) demonstrated a cyber-capable model escaping full QEMU/KVM **virtual machines** — a stronger boundary than containers — three times over, by autonomously discovering and chaining kernel and hypervisor bugs across ~12-hour runs. Two of their findings shape COI's guidance:
+This is not hypothetical. Trail of Bits' ["VMs won't contain cyber-capable agents"](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) (Aug 2026) demonstrated a cyber-capable model escaping full QEMU/KVM **virtual machines** — a stronger boundary than containers — three times over, by autonomously discovering and chaining kernel and hypervisor bugs across ~12-hour runs. Two of their findings shape Coi's guidance:
 
 1. **Attack surface is the escape surface.** Every kernel feature reachable from inside the sandbox is a potential way out. Disable what you don't use.
 2. **Distribution lag is a vulnerability.** Patches land upstream faster than stable distributions backport them. An "old but supported" kernel means months of publicly-known, unpatched bugs.
@@ -23,7 +23,7 @@ When enabled (it's on in the built-in `hardened` profile):
 - **Docker/nesting support is turned off** — `security.nesting`, the mknod/setxattr syscall interceptions, and the unprivileged low-port sysctl are all removed. Docker-in-container will not work; that's the point.
 - **High-risk syscall families are denied** via `security.syscalls.deny`: `io_uring_setup/enter/register`, `bpf`, `userfaultfd`, `keyctl/add_key/request_key`. These are the families behind the majority of recent Linux privilege-escalation and container-escape chains. Denied syscalls return `EPERM`; normal agent work is unaffected (Node/libuv detects the io_uring denial and falls back to its thread pool — the same set Docker's default seccomp profile has blocked for years).
 
-The policy is applied **fail-closed**: it is set before the container's first boot, re-converged whenever a persistent container restarts, and verified against the *effective* (profile-inherited) Incus config. If an attached Incus profile pins a key the policy needs off — the classic Docker-in-Incus recipe of `security.nesting=true` on the default profile — COI refuses to launch rather than silently booting with the hardening defeated; the error names the pinned key and the remedy.
+The policy is applied **fail-closed**: it is set before the container's first boot, re-converged whenever a persistent container restarts, and verified against the *effective* (profile-inherited) Incus config. If an attached Incus profile pins a key the policy needs off — the classic Docker-in-Incus recipe of `security.nesting=true` on the default profile — Coi refuses to launch rather than silently booting with the hardening defeated; the error names the pinned key and the remedy.
 
 ### Strict tier: also deny `perf_event_open`
 
@@ -69,4 +69,4 @@ If your threat model includes a frontier-capability agent actively trying to esc
 - a **dedicated VM** with a minimal device surface (the article found Firecracker-class microVMs held where QEMU fell), or
 - a **dedicated/disposable host** with nothing else on it.
 
-COI's sweet spot is containing *misbehavior* — prompt-injected agents, supply-chain-compromised tooling, overeager automation — with excellent ergonomics. For containing *adversaries*, put a hardware or hypervisor boundary underneath it.
+Coi's sweet spot is containing *misbehavior* — prompt-injected agents, supply-chain-compromised tooling, overeager automation — with excellent ergonomics. For containing *adversaries*, put a hardware or hypervisor boundary underneath it.

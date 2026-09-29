@@ -51,7 +51,7 @@ mkdir -p "$TMPDIR"
 
 Note: `/workspace/.tmp` is on your host filesystem, so files persist after the session - add it to `.gitignore` and clean it up periodically.
 
-**COI's built-in protection (since v0.7.0):**
+**Coi's built-in protection (since v0.7.0):**
 - `/tmp` defaults to the container's root virtual disk - no RAM cap, shares the storage pool
 - `/etc/tmpfiles.d/coi-tmp-cleanup.conf` in the base image removes files not accessed for 1 hour
 - `systemd-tmpfiles-clean.timer` overridden to run every 15 minutes so abandoned artefacts are reclaimed automatically
@@ -65,7 +65,7 @@ Note: `/workspace/.tmp` is on your host filesystem, so files persist after the s
 
 **Cause:** On Ubuntu systems with systemd-resolved, containers may receive `127.0.0.53` as their DNS server via DHCP. This is the host's stub resolver which only works on the host, not inside containers.
 
-**Automatic Fix:** COI automatically detects and fixes this issue during build by:
+**Automatic Fix:** Coi automatically detects and fixes this issue during build by:
 1. Detecting if DNS resolution fails but IP connectivity works
 2. Injecting public DNS servers (8.8.8.8, 8.8.4.4, 1.1.1.1) into the container
 3. The resulting image uses static DNS configuration
@@ -84,17 +84,17 @@ After applying either fix, future containers will have working DNS automatically
 
 **Note:** The automatic fix only affects the built image. Other Incus containers on your system may still experience DNS issues until you apply the permanent fix.
 
-**Why doesn't COI automatically run `incus network set` for me?**
+**Why doesn't Coi automatically run `incus network set` for me?**
 
-COI deliberately uses an in-container fix rather than modifying your Incus network configuration:
+Coi deliberately uses an in-container fix rather than modifying your Incus network configuration:
 
-1. **System-level impact** - Changing Incus network settings affects all containers on that bridge, not just COI containers
+1. **System-level impact** - Changing Incus network settings affects all containers on that bridge, not just Coi containers
 2. **Network name varies** - The bridge might not be named `incusbr0` on all systems
 3. **Permissions** - Users running `coi build` might not have permission to modify Incus network settings
 4. **Intentional configurations** - Some users have custom DNS configurations for their other containers
 5. **Principle of least surprise** - Modifying system-level Incus config without explicit consent could break other setups
 
-The in-container approach is self-contained and only affects COI images, leaving your Incus configuration untouched.
+The in-container approach is self-contained and only affects Coi images, leaving your Incus configuration untouched.
 
 ---
 
@@ -127,7 +127,7 @@ If the activity was legitimate (e.g., you asked the AI to analyze a large codeba
 # Unfreeze the specific container
 coi unfreeze <container-name>
 
-# Or unfreeze all frozen COI containers
+# Or unfreeze all frozen Coi containers
 coi unfreeze
 ```
 
@@ -190,7 +190,7 @@ Before starting a new session:
 
 **Cause:** Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) were not being set on session containers. This was a race condition where `incus launch` started the container before the configuration was applied.
 
-**Fix:** This was fixed in COI. The container launch now uses a three-step sequence: `incus init` → configure flags → `incus start`, ensuring Docker support flags are always applied before the container starts. Update to the latest version of COI.
+**Fix:** This was fixed in Coi. The container launch now uses a three-step sequence: `incus init` → configure flags → `incus start`, ensuring Docker support flags are always applied before the container starts. Update to the latest version of Coi.
 
 ---
 
@@ -200,7 +200,7 @@ Before starting a new session:
 
 **Cause:** These terminals advertise a `TERM` value that isn't present in the container's terminfo database, so tmux refused to start the session.
 
-**Fix:** Handled automatically now — COI maps these `TERM` values to `xterm-256color` inside the container. Update to the latest version and run `coi shell` normally. The old workaround `env TERM=xterm-256color coi shell` is no longer needed.
+**Fix:** Handled automatically now — Coi maps these `TERM` values to `xterm-256color` inside the container. Update to the latest version and run `coi shell` normally. The old workaround `env TERM=xterm-256color coi shell` is no longer needed.
 
 ---
 
@@ -210,7 +210,7 @@ Before starting a new session:
 
 **Cause:** The container's `code` user has a default UID/GID of 1000 baked into the base image, but your `code_uid` config is set to a different value. The mismatch means files owned by UID 1000 are inaccessible to the new UID.
 
-**Fix:** COI now automatically remaps the container user's UID/GID when `code_uid` differs from the image default, running `groupmod`, `usermod`, and `chown` during session setup. Update to the latest version.
+**Fix:** Coi now automatically remaps the container user's UID/GID when `code_uid` differs from the image default, running `groupmod`, `usermod`, and `chown` during session setup. Update to the latest version.
 
 If you need to fix this manually for a persistent container:
 
@@ -246,7 +246,7 @@ Look for the Monitoring section to confirm `auto_pause=true` and other security 
 
 **Cause:** This could happen when containers were killed via signals, `coi shutdown` was used without proper cleanup, or containers crashed. Older versions had paths where deferred firewall cleanup was skipped.
 
-**Fix:** COI now cleans up firewall rules on all termination paths (normal exit, shutdown, kill, security responder auto-kill). To clean up existing stale rules:
+**Fix:** Coi now cleans up firewall rules on all termination paths (normal exit, shutdown, kill, security responder auto-kill). To clean up existing stale rules:
 
 ```bash
 # Dry run - see what would be cleaned
@@ -266,7 +266,7 @@ coi clean --orphans
 
 **Cause:** Older versions would overwrite the entire settings file with sandbox permissions rather than merging.
 
-**Fix:** COI now performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
+**Fix:** Coi now performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
 
 If your settings were already lost, restore from backup or recreate them. Going forward, updates should preserve your configuration.
 
@@ -274,11 +274,11 @@ If your settings were already lost, restore from backup or recreate them. Going 
 
 ## Sandbox Context Duplicated in ~/.claude/CLAUDE.md
 
-**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container keeps growing — the COI sandbox context appears multiple times — and Claude Code eventually warns the file exceeds its 40k-character limit.
+**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container keeps growing — the Coi sandbox context appears multiple times — and Claude Code eventually warns the file exceeds its 40k-character limit.
 
 **Cause:** Versions before v0.11.1 appended the sandbox context block on every session without checking for a prior copy, so a persistent container reused across many sessions accumulated one copy per session (one report hit 16 copies / 108k characters).
 
-**Fix:** As of v0.11.1 the block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — old unmarked copies are removed. Just update COI and start a session; no manual cleanup needed.
+**Fix:** As of v0.11.1 the block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — old unmarked copies are removed. Just update Coi and start a session; no manual cleanup needed.
 
 ---
 
@@ -286,15 +286,15 @@ If your settings were already lost, restore from backup or recreate them. Going 
 
 **Symptom:** Session save fails with `EXDEV` (cross-device link) error, typically when `/tmp` and the session storage directory are on different filesystems or mount points.
 
-**Fix:** COI now uses a recursive copy with proper symlink handling as a fallback when `os.Rename` fails with `EXDEV`. Update to the latest version.
+**Fix:** Coi now uses a recursive copy with proper symlink handling as a fallback when `os.Rename` fails with `EXDEV`. Update to the latest version.
 
 ---
 
-## COI Refuses to Start: "security.privileged=true"
+## Coi Refuses to Start: "security.privileged=true"
 
 **Symptom:** `coi shell`, `coi run`, or `coi build` fails immediately with an error about `security.privileged=true` being detected.
 
-**Cause:** The default Incus profile (or the container config) has `security.privileged=true` set. Privileged containers disable all container isolation - seccomp, AppArmor, and UID mapping are all bypassed. COI refuses to run in this configuration because it defeats the entire security model.
+**Cause:** The default Incus profile (or the container config) has `security.privileged=true` set. Privileged containers disable all container isolation - seccomp, AppArmor, and UID mapping are all bypassed. Coi refuses to run in this configuration because it defeats the entire security model.
 
 **Fix:**
 
@@ -316,7 +316,7 @@ coi health
 #   [OK]   Security posture  : Full isolation - unprivileged containers with seccomp and AppArmor
 ```
 
-**Note:** Incus containers are unprivileged by default. This setting is only present if someone explicitly set it. If you need privileged containers for other (non-COI) workloads, use a separate Incus profile rather than changing the default.
+**Note:** Incus containers are unprivileged by default. This setting is only present if someone explicitly set it. If you need privileged containers for other (non-Coi) workloads, use a separate Incus profile rather than changing the default.
 
 ---
 
@@ -324,12 +324,12 @@ coi health
 
 **Symptom:** `coi shell`, `coi run`, or `coi build` prints a warning on stderr about the host kernel being below 5.15.
 
-**Cause:** Kernels older than 5.15 may lack security features (user namespaces, seccomp improvements, cgroup v2) that Incus relies on for safe container isolation. COI warns but does not block - containers will still start.
+**Cause:** Kernels older than 5.15 may lack security features (user namespaces, seccomp improvements, cgroup v2) that Incus relies on for safe container isolation. Coi warns but does not block - containers will still start.
 
 **What to do:**
 - If your system is running a recent distribution (Ubuntu 22.04+, Fedora 36+, Debian 12+), you likely already have kernel >= 5.15
 - If you see this warning, consider upgrading your kernel or distribution
-- The warning is informational - COI will continue to work, but isolation may be weaker on very old kernels
+- The warning is informational - Coi will continue to work, but isolation may be weaker on very old kernels
 
 **Verification:**
 
@@ -376,7 +376,7 @@ The instrumentation lives permanently on the hot paths but records nothing unles
 
 **Symptom:** `sudo nft list ruleset` shows tens of thousands of rules in `table inet firewalld` — one report reached 101,888 rules — even with only a few containers running.
 
-**Cause:** NetworkManager enrolls each container's host-side `veth*` interface into firewalld's default zone. When the container is deleted the veth vanishes, but the zone registration leaks — and firewalld generates its FORWARD policy rules as the **cross product** of zone interfaces, so the ruleset grows with the *square* of leaked veths (145 dead veths ≈ 145² × 4 rule shapes ≈ 100k rules). This is a NetworkManager/firewalld interaction, not a COI rule leak: COI's own `ip coi` tables stay small.
+**Cause:** NetworkManager enrolls each container's host-side `veth*` interface into firewalld's default zone. When the container is deleted the veth vanishes, but the zone registration leaks — and firewalld generates its FORWARD policy rules as the **cross product** of zone interfaces, so the ruleset grows with the *square* of leaked veths (145 dead veths ≈ 145² × 4 rule shapes ≈ 100k rules). This is a NetworkManager/firewalld interaction, not a Coi rule leak: Coi's own `ip coi` tables stay small.
 
 **Diagnose:**
 
@@ -410,7 +410,7 @@ unmanaged-devices+=interface-name:veth*
 EOF2
 sudo systemctl reload NetworkManager
 
-# 4. Sweep COI's own orphaned rules while you're at it:
+# 4. Sweep Coi's own orphaned rules while you're at it:
 coi clean --orphans
 ```
 

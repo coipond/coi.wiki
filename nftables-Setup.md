@@ -12,7 +12,7 @@ Network isolation (restricted/allowlist modes) requires nftables. If you see the
 mode = "open"
 ```
 
-This disables egress filtering but allows you to work immediately. If you also want COI to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](Network-Isolation#running-without-sudo-use_sudo--false)).
+This disables egress filtering but allows you to work immediately. If you also want Coi to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](Network-Isolation#running-without-sudo-use_sudo--false)).
 
 ## Option 2: Install and Configure Nftables (Recommended)
 
@@ -22,7 +22,7 @@ Nftables provides the FORWARD chain filtering needed for network isolation. Re-r
 # 1. Install nftables (Ubuntu/Debian)
 sudo apt install nftables
 
-# 2. Allow COI to manage firewall rules (passwordless sudo for nft)
+# 2. Allow Coi to manage firewall rules (passwordless sudo for nft)
 echo "$USER ALL=(ALL) NOPASSWD: /usr/sbin/nft" | sudo tee /etc/sudoers.d/coi-nft
 sudo chmod 0440 /etc/sudoers.d/coi-nft
 ```
@@ -32,21 +32,21 @@ sudo chmod 0440 /etc/sudoers.d/coi-nft
 ## Key Points
 
 - nftables plus passwordless sudo for `nft` must be available for network isolation to work
-- COI adds nftables rules to the FORWARD chain to filter container traffic
+- Coi adds nftables rules to the FORWARD chain to filter container traffic
 - Rules are scoped by container IP address for precise filtering
 - Rules are removed when containers are stopped/deleted
 
 ## How It Works
 
-- COI gets the container's IP address from Incus
+- Coi gets the container's IP address from Incus
 - Nftables rules are applied per container IP, with allow rules ordered before reject rules
 - Restricted mode: Allow gateway, block RFC1918, allow all else
 - Allowlist mode: Allow gateway, allow specific IPs, block RFC1918, block all else
-- If `nft` is unavailable and the host's FORWARD policy is DROP, COI falls back to iptables bridge rules so container traffic can still be forwarded
+- If `nft` is unavailable and the host's FORWARD policy is DROP, Coi falls back to iptables bridge rules so container traffic can still be forwarded
 
 ## Automatic Cleanup
 
-COI automatically manages firewall resources to prevent accumulation of stale configurations:
+Coi automatically manages firewall resources to prevent accumulation of stale configurations:
 
 - **Cleanup on all termination paths**: Firewall rules are cleaned up during normal exit, `coi shutdown`, `coi kill`, and when the security responder auto-kills a container
 - **Orphaned resource detection**: `coi clean --orphans` scans for and removes:
@@ -54,7 +54,7 @@ COI automatically manages firewall resources to prevent accumulation of stale co
   - Orphaned nft rules (for non-existent container IPs)
   - Orphaned IPv6 block rules (for containers no longer running)
   - Orphaned nftables monitoring rules and chains (when nftables monitoring is enabled)
-  - Orphaned iptables bridge rules (coi-bridge-forward rules with no COI containers running)
+  - Orphaned iptables bridge rules (coi-bridge-forward rules with no Coi containers running)
 
 This prevents nftables from accumulating stale rules over time, which could otherwise cause configuration bloat and potential conflicts.
 

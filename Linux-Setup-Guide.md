@@ -1,16 +1,16 @@
 # Linux Setup Guide
 
-COI's install script (`install.sh`) works across Linux distributions, but Incus itself requires some distro-specific setup. This guide covers what you need beyond the standard install.
+Coi's install script (`install.sh`) works across Linux distributions, but Incus itself requires some distro-specific setup. This guide covers what you need beyond the standard install.
 
 ## Universal Steps
 
 These apply to all distributions:
 
 ```bash
-# 1. Install COI
+# 1. Install Coi
 curl -fsSL https://raw.githubusercontent.com/mensfeld/code-on-incus/master/install.sh | bash
 
-# 2. Build the COI image
+# 2. Build the Coi image
 coi build
 
 # 3. Start coding
@@ -41,7 +41,7 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You **must** log out and back in for the group change to take effect. COI runs `incus` directly and requires the `incus-admin` group to be active in your session. Alternatively, run `newgrp incus-admin` to activate the group in your current shell without logging out. You can verify with: `groups | grep incus-admin`.
+> **Important:** You **must** log out and back in for the group change to take effect. Coi runs `incus` directly and requires the `incus-admin` group to be active in your session. Alternatively, run `newgrp incus-admin` to activate the group in your current shell without logging out. You can verify with: `groups | grep incus-admin`.
 
 **Note:** Some Arch-based distributions may also require the `incus` group (in addition to `incus-admin`). If you get permission errors, try: `sudo usermod -aG incus,incus-admin $USER`.
 
@@ -76,16 +76,16 @@ echo "root:1000000:1000000000" | sudo tee -a /etc/subgid
 sudo systemctl restart incus.service
 ```
 
-The COI install script detects and offers to fix this automatically.
+The Coi install script detects and offers to fix this automatically.
 
 ### Set Up Nftables
 
-Nftables (`nft`) plus passwordless sudo for it is required for COI's network isolation modes (`restricted`, `allowlist`). Without it, only `mode = "open"` works.
+Nftables (`nft`) plus passwordless sudo for it is required for Coi's network isolation modes (`restricted`, `allowlist`). Without it, only `mode = "open"` works.
 
 ```bash
 sudo pacman -S nftables
 
-# Allow COI to manage firewall rules (passwordless sudo for nft)
+# Allow Coi to manage firewall rules (passwordless sudo for nft)
 echo "$USER ALL=(ALL) NOPASSWD: $(command -v nft)" | sudo tee /etc/sudoers.d/coi-nft
 sudo chmod 0440 /etc/sudoers.d/coi-nft
 ```
@@ -118,7 +118,7 @@ sudo incus admin init --auto
 
 ### Nftables and Firewalld
 
-COI's network isolation needs `nft` with passwordless sudo (`nft` is already present on Fedora; the install script or the sudoers rule from the Arch section above sets up the rest).
+Coi's network isolation needs `nft` with passwordless sudo (`nft` is already present on Fedora; the install script or the sudoers rule from the Arch section above sets up the rest).
 
 Fedora also ships with firewalld enabled by default, which can block traffic on the Incus bridge. If containers can't get IP addresses or reach the internet, add the bridge to the trusted zone:
 
@@ -164,7 +164,7 @@ sudo usermod -aG incus-admin $USER
 sudo incus admin init --auto
 ```
 
-COI's network isolation needs `nft` with passwordless sudo (see the Arch section above, or re-run `install.sh`).
+Coi's network isolation needs `nft` with passwordless sudo (see the Arch section above, or re-run `install.sh`).
 
 Firewalld is the default firewall on openSUSE and can block traffic on the Incus bridge. If containers can't get IP addresses, add the bridge to the trusted zone:
 
@@ -188,9 +188,9 @@ sudo systemctl reload NetworkManager
 
 ## Ubuntu / Debian
 
-Ubuntu and Debian are the primary target for COI. The install script handles everything automatically.
+Ubuntu and Debian are the primary target for Coi. The install script handles everything automatically.
 
-**Note:** Ubuntu ships Incus 6.0.x in its main repository. COI recommends Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) for full idmapped-mount support. Since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — COI converts the container to `raw.idmap` and retries automatically on every start path — so an older Incus degrades gracefully rather than fatally.
+**Note:** Ubuntu ships Incus 6.0.x in its main repository. Coi recommends Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) for full idmapped-mount support. Since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — Coi converts the container to `raw.idmap` and retries automatically on every start path — so an older Incus degrades gracefully rather than fatally.
 
 ```bash
 sudo apt install -y incus
@@ -204,7 +204,7 @@ sudo usermod -aG incus-admin $USER
 sudo incus admin init --auto
 ```
 
-The install script installs nftables and sets up the passwordless-sudo `nft` rule that COI requires for network isolation. ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case COI adds iptables bridge rules automatically.
+The install script installs nftables and sets up the passwordless-sudo `nft` rule that Coi requires for network isolation. ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case Coi adds iptables bridge rules automatically.
 
 ## Common Issues Across Distros
 
@@ -249,7 +249,7 @@ echo "$USER ALL=(ALL) NOPASSWD: $(command -v nft)" | sudo tee /etc/sudoers.d/coi
 sudo chmod 0440 /etc/sudoers.d/coi-nft
 ```
 
-Or use open network mode (add `use_sudo = false` if you want COI to never invoke sudo):
+Or use open network mode (add `use_sudo = false` if you want Coi to never invoke sudo):
 
 ```toml
 # ~/.coi/config.toml

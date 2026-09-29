@@ -1,13 +1,13 @@
 # nftables Monitoring Internals
 
-> **Technical deep-dive.** This page documents the internals of COI's nftables
+> **Technical deep-dive.** This page documents the internals of Coi's nftables
 > network monitoring — the LOG-rule layout, kernel log format, detection
 > pipeline, and threat model. For user-facing setup and configuration, see
 > **[Security Monitoring](Security-Monitoring)**.
 
 ## Overview
 
-COI's nftables-based network monitoring provides **event-driven, kernel-level visibility** into all container network activity. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures **every network event** at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
+Coi's nftables-based network monitoring provides **event-driven, kernel-level visibility** into all container network activity. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures **every network event** at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
 
 ## Architecture
 
@@ -86,7 +86,7 @@ sudo -n nft list ruleset
 
 | Package | Purpose | Required For |
 |---------|---------|--------------|
-| `libsystemd-dev` | systemd development headers | Building COI with NFT support |
+| `libsystemd-dev` | systemd development headers | Building Coi with NFT support |
 | `nftables` | Kernel packet filtering | Runtime network monitoring |
 | `systemd-journal` group | Read kernel logs without sudo | Runtime log access |
 | Passwordless sudo (via `/etc/sudoers.d/coi-nft`) | Manage nft rules without prompts | Rule creation/deletion |
@@ -128,7 +128,7 @@ This ensures critical threats are never missed while preventing performance impa
 
 ### nftables LOG Rules
 
-When a container starts, COI **inserts** LOG rules at the top of the `ip filter FORWARD` chain (nftables has no per-rule priority — only chains carry one; `nft insert` places these ahead of any later verdict rules):
+When a container starts, Coi **inserts** LOG rules at the top of the `ip filter FORWARD` chain (nftables has no per-rule priority — only chains carry one; `nft insert` places these ahead of any later verdict rules):
 
 ```bash
 # Rule 1: Always log suspicious destinations (no rate limit)
@@ -303,7 +303,7 @@ coi health --format=json | jq '.checks | {nftables, systemd_journal, libsystemd}
 4. **libsystemd-dev missing**
    ```bash
    sudo apt-get install -y libsystemd-dev
-   # Rebuild COI: go build ./...
+   # Rebuild Coi: go build ./...
    ```
 
 ### Rules Not Cleaning Up
@@ -428,4 +428,4 @@ Potential future improvements:
 - [nftables Wiki](https://wiki.nftables.org/)
 - [systemd Journal Documentation](https://www.freedesktop.org/software/systemd/man/systemd.journal-fields.html)
 - [go-systemd Library](https://github.com/coreos/go-systemd)
-- [COI Security Monitoring](https://github.com/mensfeld/code-on-incus/wiki/Security-Monitoring)
+- [Coi Security Monitoring](https://github.com/mensfeld/code-on-incus/wiki/Security-Monitoring)

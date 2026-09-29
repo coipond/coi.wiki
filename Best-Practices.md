@@ -1,6 +1,6 @@
 # Best Practices
 
-Recommended patterns for getting the most out of COI safely and efficiently, drawn from common workflows and operational experience.
+Recommended patterns for getting the most out of Coi safely and efficiently, drawn from common workflows and operational experience.
 
 ## Choosing a Session Mode
 
@@ -93,7 +93,7 @@ Note that `[limits.disk]` settings (`read`, `write`, `max`) are I/O **rate** lim
 git -c core.hooksPath=/dev/null commit --no-verify -m "ai: your message"
 ```
 
-- **Review before committing** — `git diff` is your friend. COI limits what the AI can do outside your workspace, but it cannot review code quality.
+- **Review before committing** — `git diff` is your friend. Coi limits what the AI can do outside your workspace, but it cannot review code quality.
 - **Use `allowlist` mode for commit-triggering workflows** — If your git hooks push to external services, allowlist mode limits which services they can reach.
 
 ## Storage and Cleanup

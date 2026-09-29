@@ -1,4 +1,4 @@
-### [Code on Incus](Home)
+### [Coi](Home)
 
 **Getting Started**
 - [Getting Started](Getting-Started)
@@ -38,7 +38,7 @@
   - [nftables Setup](nftables-Setup)
 
 **Maintenance**
-- [Updating COI](Updating-COI)
+- [Updating Coi](Updating-Coi)
 - [System Health Check](System-Health-Check)
 - [Migration Guide](Migration-Guide)
   - [Upgrading 0.11 → 0.12](Migration-Guide#upgrading-from-011-to-012)

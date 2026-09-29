@@ -1,27 +1,27 @@
 # macOS Setup Guide
 
-COI can run on macOS by using Incus inside a [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) Linux VM. All three provide Linux VMs on macOS that can run Incus.
+Coi can run on macOS by using Incus inside a [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) Linux VM. All three provide Linux VMs on macOS that can run Incus.
 
-**Automatic Environment Detection**: COI automatically detects when running inside a Colima, Lima, or OrbStack VM and adjusts its UID-mapping configuration accordingly. No manual configuration needed — including when your Mac user's UID isn't 1000. (Colima/Lima handling accurate as of v0.10.0; OrbStack as of v0.11.1.)
+**Automatic Environment Detection**: Coi automatically detects when running inside a Colima, Lima, or OrbStack VM and adjusts its UID-mapping configuration accordingly. No manual configuration needed — including when your Mac user's UID isn't 1000. (Colima/Lima handling accurate as of v0.10.0; OrbStack as of v0.11.1.)
 
 ## How It Works
 
-COI has two independent mechanisms that make workspace ownership come out right on a Mac VM, both automatic:
+Coi has two independent mechanisms that make workspace ownership come out right on a Mac VM, both automatic:
 
-1. **The filesystem check (v0.11.1)** - Before starting a container, COI `statfs`'s the host source of every disk device it will mount — the workspace, any configured `[[mount]]`s, and a git worktree's external git dir. A source on a FUSE-family filesystem (what OrbStack's macOS share reports) or 9p (Lima's `mountType: 9p`) can't be relied on for Incus's idmapped (`shift=true`) mounts, so COI skips shift for that container and applies a `raw.idmap` UID mapping instead — decided before first boot, no error, no config. A path that doesn't exist yet is judged by its nearest existing ancestor (that's the filesystem it would be created on).
-2. **VM detection (Colima/Lima)** - COI also detects Colima/Lima guests (virtiofs mounts in `/proc/mounts`, the `lima` user). These VMs map UIDs at the VM level themselves, so COI disables shifting and lets the VM's own mapping stand.
-3. **Mismatched UIDs are remapped automatically** - When the VM-side user's UID differs from the container's `code` user (e.g. your Mac's primary user is UID 501), COI applies a `raw.idmap` mapping at container creation, before first boot — so workspace files stay writable on both sides with no config.
-4. **A reactive backstop underneath** - If a container start still fails with `idmapping abilities are required but aren't supported on system` (a kernel/filesystem that can't do idmapped mounts and that the checks above didn't catch), COI converts the container to `raw.idmap` and retries automatically — on every start path, including reused persistent containers.
+1. **The filesystem check (v0.11.1)** - Before starting a container, Coi `statfs`'s the host source of every disk device it will mount — the workspace, any configured `[[mount]]`s, and a git worktree's external git dir. A source on a FUSE-family filesystem (what OrbStack's macOS share reports) or 9p (Lima's `mountType: 9p`) can't be relied on for Incus's idmapped (`shift=true`) mounts, so Coi skips shift for that container and applies a `raw.idmap` UID mapping instead — decided before first boot, no error, no config. A path that doesn't exist yet is judged by its nearest existing ancestor (that's the filesystem it would be created on).
+2. **VM detection (Colima/Lima)** - Coi also detects Colima/Lima guests (virtiofs mounts in `/proc/mounts`, the `lima` user). These VMs map UIDs at the VM level themselves, so Coi disables shifting and lets the VM's own mapping stand.
+3. **Mismatched UIDs are remapped automatically** - When the VM-side user's UID differs from the container's `code` user (e.g. your Mac's primary user is UID 501), Coi applies a `raw.idmap` mapping at container creation, before first boot — so workspace files stay writable on both sides with no config.
+4. **A reactive backstop underneath** - If a container start still fails with `idmapping abilities are required but aren't supported on system` (a kernel/filesystem that can't do idmapped mounts and that the checks above didn't catch), Coi converts the container to `raw.idmap` and retries automatically — on every start path, including reused persistent containers.
 
 > **Note:** If you added the old `[incus] code_uid = <your uid>` workaround from before v0.10.0, you can remove it — the `raw.idmap` handling made it unnecessary.
 >
-> This environment shape is continuously verified in CI: every PR runs a **lima-smoke** lane (COI inside a Lima VM, virtiofs mount, non-1000 guest UID).
+> This environment shape is continuously verified in CI: every PR runs a **lima-smoke** lane (Coi inside a Lima VM, virtiofs mount, non-1000 guest UID).
 
 ## Network Mode on macOS
 
 Network isolation modes (`restricted`, `allowlist`) work inside Colima/Lima/OrbStack VMs (accurate as of v0.10.0): they are enforced with **nftables**, and `nft` is a standard Incus dependency on common VM images — no extra setup. Verified on an OrbStack Ubuntu 24.04 VM with Incus from the Zabbly repo: `restricted` mode blocks private networks while still allowing internet out.
 
-> Older versions of this guide said these modes require firewalld and recommended `mode = "open"` — that predates COI's migration to nftables and is no longer true. Prefer keeping `restricted` (the safer default) unless it demonstrably fails on your image.
+> Older versions of this guide said these modes require firewalld and recommended `mode = "open"` — that predates Coi's migration to nftables and is no longer true. Prefer keeping `restricted` (the safer default) unless it demonstrably fails on your image.
 
 To confirm enforcement works on your VM image (kernel netfilter modules can vary by base image):
 
@@ -39,7 +39,7 @@ mode = "open"
 
 ## AWS Bedrock on macOS/Colima
 
-If you're using Claude via AWS Bedrock, COI will automatically validate your setup when running in Colima/Lima and prevent startup with helpful error messages if anything is misconfigured.
+If you're using Claude via AWS Bedrock, Coi will automatically validate your setup when running in Colima/Lima and prevent startup with helpful error messages if anything is misconfigured.
 
 ### Common Issues and Fixes
 
@@ -104,19 +104,19 @@ host = "/Users/<yourname>/.aws"
 container = "/home/code/.aws"
 ```
 
-4. Launch COI:
+4. Launch Coi:
 ```bash
 colima ssh
 coi shell
 ```
 
-COI will validate your setup and provide clear error messages if anything is missing or misconfigured.
+Coi will validate your setup and provide clear error messages if anything is missing or misconfigured.
 
 ## Claude auth on macOS (Keychain)
 
 If `coi shell` drops you into a **brand-new Claude Code session** — the theme/onboarding prompt and a login flow — even though you're already signed in on your Mac, this is expected and fixable. Two things combine on macOS:
 
-1. **coi runs inside the Linux VM.** `coi` is installed and runs inside the Colima/Lima/OrbStack guest, so from its point of view "home" is the VM's home (e.g. `/home/lima`), not your Mac home. Your Mac home is shared into the VM under `/Users`. As of COI v0.12+, coi automatically reads your tool config from the shared Mac home (`/Users/<you>/.claude`) when the VM home has none — so settings and the `~/.claude.json` onboarding state come across on their own.
+1. **coi runs inside the Linux VM.** `coi` is installed and runs inside the Colima/Lima/OrbStack guest, so from its point of view "home" is the VM's home (e.g. `/home/lima`), not your Mac home. Your Mac home is shared into the VM under `/Users`. As of Coi v0.12+, coi automatically reads your tool config from the shared Mac home (`/Users/<you>/.claude`) when the VM home has none — so settings and the `~/.claude.json` onboarding state come across on their own.
 
 2. **The login token is in the macOS Keychain, not a file.** Claude Code on macOS stores its OAuth token in the login **Keychain** (item `Claude Code-credentials`), *not* in `~/.claude/.credentials.json` (the Linux location coi seeds from). coi runs in the Linux VM and cannot read the Mac Keychain, so there's no credential file to bring across — hence the login flow.
 
@@ -168,7 +168,7 @@ container = "/home/code/.claude.json"
 ## Setup Instructions
 
 > **Note: Ubuntu Template Assumed**
-> The commands below use `apt` and assume the default Colima/Lima Ubuntu template. If you started Colima with a different distro (e.g., `colima start --image debian`), substitute your distro's package manager. The Ubuntu template is recommended for COI — it is the most tested and matches the base image COI builds on.
+> The commands below use `apt` and assume the default Colima/Lima Ubuntu template. If you started Colima with a different distro (e.g., `colima start --image debian`), substitute your distro's package manager. The Ubuntu template is recommended for Coi — it is the most tested and matches the base image Coi builds on.
 
 ```bash
 # Install Colima (example)
@@ -181,14 +181,14 @@ colima start --cpu 4 --memory 8 --disk 50
 colima ssh
 
 # Inside the VM, install Incus from the Zabbly repository
-# (Ubuntu's own repo ships Incus 6.0.x, below COI's required >= 6.1;
+# (Ubuntu's own repo ships Incus 6.0.x, below Coi's required >= 6.1;
 #  follow the repo setup at https://github.com/zabbly/incus, then:)
 sudo apt update && sudo apt install -y incus
 sudo incus admin init --auto
 sudo usermod -aG incus-admin $USER
 newgrp incus-admin
 
-# Install COI
+# Install Coi
 curl -fsSL https://raw.githubusercontent.com/mensfeld/code-on-incus/master/install.sh | bash
 
 # Build image and start a session
@@ -198,7 +198,7 @@ coi shell
 
 ## OrbStack
 
-[OrbStack](https://orbstack.dev) is a popular fast alternative to Colima/Lima and is fully supported as of v0.11.1. Create an Ubuntu machine, install Incus in it, and run COI inside — your macOS files are available in the machine under `/mnt/mac`.
+[OrbStack](https://orbstack.dev) is a popular fast alternative to Colima/Lima and is fully supported as of v0.11.1. Create an Ubuntu machine, install Incus in it, and run Coi inside — your macOS files are available in the machine under `/mnt/mac`.
 
 ```bash
 # On the Mac
@@ -213,28 +213,28 @@ sudo incus admin init --auto
 sudo usermod -aG incus-admin $USER
 newgrp incus-admin
 
-# Install COI, build the image, start a session
+# Install Coi, build the image, start a session
 curl -fsSL https://raw.githubusercontent.com/mensfeld/code-on-incus/master/install.sh | bash
 coi build
 coi shell
 ```
 
-### How COI handles OrbStack's macOS share
+### How Coi handles OrbStack's macOS share
 
 Unlike Colima/Lima, OrbStack's VM does **not** map UIDs at the VM level, and its macOS share (a FUSE filesystem — `fuseblk`) can't be relied on for Incus's idmapped (`shift=true`) mounts:
 
 - On OrbStack versions **before 2.2.2**, asking for a shift mount on the share failed the container start outright.
 - On OrbStack **2.2.2 and later**, the share *accepts* idmapped mounts but maps ownership wrongly — the container starts clean and every write into `/workspace` fails with `Permission denied`, with nothing explaining why. (Root cause is upstream: [orbstack/orbstack#2530](https://github.com/orbstack/orbstack/issues/2530).)
 
-As of v0.11.1 COI handles both cases automatically: it detects the FUSE-backed source before start and uses a `raw.idmap` UID mapping instead of shift — for the workspace, any `[[mount]]`s from the share, and a git worktree whose main repository lives on the share. No `disable_shift` configuration is needed anymore (it remains available as a manual override). Persistent containers created by an older COI are healed on their next reuse: the mapping is re-decided and creation-time shift devices are converted.
+As of v0.11.1 Coi handles both cases automatically: it detects the FUSE-backed source before start and uses a `raw.idmap` UID mapping instead of shift — for the workspace, any `[[mount]]`s from the share, and a git worktree whose main repository lives on the share. No `disable_shift` configuration is needed anymore (it remains available as a manual override). Persistent containers created by an older Coi are healed on their next reuse: the mapping is re-decided and creation-time shift devices are converted.
 
 ### Storage on OrbStack
 
-The OrbStack VM kernel has no ZFS tooling, so COI's installer sets up a **btrfs** storage pool instead (still copy-on-write, still fast). If your pool was created before that (e.g. by a plain `incus admin init`), it may be on the slow `dir` driver — every session then re-unpacks the whole container image (~5-6s per unpacked GB). `coi health` warns about this; the fix is recreating the pool with btrfs (re-running `install.sh` sets one up).
+The OrbStack VM kernel has no ZFS tooling, so Coi's installer sets up a **btrfs** storage pool instead (still copy-on-write, still fast). If your pool was created before that (e.g. by a plain `incus admin init`), it may be on the slow `dir` driver — every session then re-unpacks the whole container image (~5-6s per unpacked GB). `coi health` warns about this; the fix is recreating the pool with btrfs (re-running `install.sh` sets one up).
 
 ### Keep your workspace where you like
 
-Both locations work: a workspace on the guest's own disk (fastest) or on the macOS share under `/mnt/mac` (convenient for editing from the Mac side). COI decides the right UID mapping per container based on where the workspace and mounts actually live.
+Both locations work: a workspace on the guest's own disk (fastest) or on the macOS share under `/mnt/mac` (convenient for editing from the Mac side). Coi decides the right UID mapping per container based on where the workspace and mounts actually live.
 
 ## Manual Override
 

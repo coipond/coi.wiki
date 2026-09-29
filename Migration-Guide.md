@@ -1,6 +1,6 @@
 # Migration Guide
 
-This page documents breaking changes between COI versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
+This page documents breaking changes between Coi versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
 ---
 
@@ -189,7 +189,7 @@ IPv6 egress is now blocked **host-side** (previously a container-reversible sysc
 
 ## Config File Location: `.coi.toml` → `.coi/config.toml`
 
-In earlier versions of COI, the project config file was `.coi.toml` at the project root. This has been replaced by `.coi/config.toml` in a directory.
+In earlier versions of Coi, the project config file was `.coi.toml` at the project root. This has been replaced by `.coi/config.toml` in a directory.
 
 **Before:**
 
@@ -231,7 +231,7 @@ mv .coi.toml .coi/config.toml
 
 4. Profile directories also move: `~/.coi-profiles/` → `~/.coi/profiles/` (user-level) and `.coi-profiles/` → `.coi/profiles/` (project-level). Move your profile directories accordingly.
 
-COI will warn on startup if it detects a `.coi.toml` at the project root and no `.coi/config.toml`, so you will not silently lose configuration.
+Coi will warn on startup if it detects a `.coi.toml` at the project root and no `.coi/config.toml`, so you will not silently lose configuration.
 
 ## Mount Syntax: `[[mounts]]` vs `[[mounts.default]]`
 
@@ -280,7 +280,7 @@ Compare against the [releases page](https://github.com/mensfeld/code-on-incus/re
 
 **Cause:** The multi-layer config merge (global → project → profile → CLI) used plain `bool` fields. When a higher-priority config omitted a boolean field, it defaulted to `false` and silently overwrote the `true` value from a lower-priority file.
 
-**Fix:** 13 boolean config fields were converted to pointer types (`*bool`). Omitted fields are now `nil` (no override) rather than `false`. Update COI and verify your security settings are applied:
+**Fix:** 13 boolean config fields were converted to pointer types (`*bool`). Omitted fields are now `nil` (no override) rather than `false`. Update Coi and verify your security settings are applied:
 
 ```bash
 coi update
@@ -292,9 +292,9 @@ No config changes needed — the fix is transparent once you update the binary.
 
 ## Claude Settings.json Deep Merge
 
-**Symptom:** `~/.claude/settings.json` was overwritten with COI's sandbox/bypass settings after `coi shell`. Custom settings (AWS Bedrock credentials, `env` variables, `allowedTools`) were lost.
+**Symptom:** `~/.claude/settings.json` was overwritten with Coi's sandbox/bypass settings after `coi shell`. Custom settings (AWS Bedrock credentials, `env` variables, `allowedTools`) were lost.
 
-**Fix:** COI now performs a deep merge rather than replacing the file. Existing fields are preserved; COI only adds the sandbox permissions it needs. If your settings were already overwritten, recreate them — going forward the merge is safe.
+**Fix:** Coi now performs a deep merge rather than replacing the file. Existing fields are preserved; Coi only adds the sandbox permissions it needs. If your settings were already overwritten, recreate them — going forward the merge is safe.
 
 ## Docker Compose Support: Three-Step Launch
 
@@ -302,19 +302,19 @@ No config changes needed — the fix is transparent once you update the binary.
 
 **Cause:** A race condition where `incus launch` started the container before Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) were applied.
 
-**Fix:** Container launch now uses a three-step sequence: `incus init` → apply flags → `incus start`. Update COI to get this fix; no config changes needed.
+**Fix:** Container launch now uses a three-step sequence: `incus init` → apply flags → `incus start`. Update Coi to get this fix; no config changes needed.
 
 ## Session Save: Cross-Device Link (EXDEV) Error
 
 **Symptom:** Session save failed with an `EXDEV` (cross-device link) error when `/tmp` and the session storage directory were on different filesystems.
 
-**Fix:** COI now falls back to a recursive copy when `os.Rename` fails with `EXDEV`. Update COI to get this fix.
+**Fix:** Coi now falls back to a recursive copy when `os.Rename` fails with `EXDEV`. Update Coi to get this fix.
 
 ## UID/GID Remapping for Non-Default code_uid
 
 **Symptom:** `I have no name!` shell prompt, or `Permission denied` errors on `/home/code` files, when `code_uid` in config was set to a value other than 1000.
 
-**Fix:** COI now automatically remaps the container user's UID/GID during session setup when `code_uid` differs from the image default. Update COI. If you have an existing persistent container with broken ownership, fix manually:
+**Fix:** Coi now automatically remaps the container user's UID/GID during session setup when `code_uid` differs from the image default. Update Coi. If you have an existing persistent container with broken ownership, fix manually:
 
 ```bash
 incus exec <container-name> -- usermod -u <your-uid> code

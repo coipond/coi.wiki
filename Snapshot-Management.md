@@ -36,7 +36,7 @@ coi snapshot list
 # Specific container
 coi snapshot list -c coi-abc-1
 
-# All COI containers
+# All Coi containers
 coi snapshot list --all
 
 # JSON output
@@ -84,7 +84,7 @@ coi snapshot info checkpoint-1 --format json
 
 ## Container Resolution
 
-When you don't specify a container, COI resolves it in this order:
+When you don't specify a container, Coi resolves it in this order:
 
 1. Uses `--container` flag if provided
 2. Falls back to `COI_CONTAINER` environment variable
