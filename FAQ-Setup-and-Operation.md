@@ -107,7 +107,7 @@ Coming soon:
 
 See [Supported Tools](Supported-Tools) for the full list and configuration details.
 
-Adding support for other tools (including those backed by local models like Ollama) is possible by implementing the tool interface. If you'd like to see a specific tool supported, [open an issue](https://github.com/mensfeld/code-on-incus/issues).
+Adding support for other tools (including those backed by local models like Ollama) is possible by implementing the tool interface. If you'd like to see a specific tool supported, [open an issue](https://github.com/mensfeld/coi/issues).
 
 ## More Questions?
 

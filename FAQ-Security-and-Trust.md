@@ -48,7 +48,7 @@ What Coi **doesn't** protect against:
 
 Fair question. Here's what makes Coi trustworthy:
 
-**Open Source** - Full source code at [github.com/mensfeld/code-on-incus](https://github.com/mensfeld/code-on-incus) (MIT license):
+**Open Source** - Full source code at [github.com/mensfeld/coi](https://github.com/mensfeld/coi) (MIT license):
 
 - Review the code yourself
 - Community can audit and contribute

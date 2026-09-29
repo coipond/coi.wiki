@@ -1,1 +1,1 @@
-[Home](Home) · [Getting Started](Getting-Started) · [Configuration](Configuration) · [Migration Guide](Migration-Guide) · [GitHub](https://github.com/mensfeld/code-on-incus) · [Issues](https://github.com/mensfeld/code-on-incus/issues)
+[Home](Home) · [Getting Started](Getting-Started) · [Configuration](Configuration) · [Migration Guide](Migration-Guide) · [GitHub](https://github.com/mensfeld/coi) · [Issues](https://github.com/mensfeld/coi/issues)

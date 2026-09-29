@@ -464,7 +464,7 @@ container = "/home/code/.claude/plugins"
 readonly = true
 ```
 
-**Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/mensfeld/code-on-incus/issues/260) for background on this pattern.
+**Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/mensfeld/coi/issues/260) for background on this pattern.
 
 **Common use cases:**
 

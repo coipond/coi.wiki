@@ -8,7 +8,7 @@ These apply to all distributions:
 
 ```bash
 # 1. Install Coi
-curl -fsSL https://raw.githubusercontent.com/mensfeld/code-on-incus/master/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/mensfeld/coi/master/install.sh | bash
 
 # 2. Build the Coi image
 coi build
@@ -127,7 +127,7 @@ sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
 
-On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/code-on-incus/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
 
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
@@ -173,7 +173,7 @@ sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
 
-On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/code-on-incus/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
 
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
@@ -227,7 +227,7 @@ sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
 
-On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/code-on-incus/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
 
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf

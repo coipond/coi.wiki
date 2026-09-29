@@ -269,7 +269,7 @@ Using `[[mounts]]` in the main config or `[[mounts.default]]` in a profile confi
 coi version
 ```
 
-Compare against the [releases page](https://github.com/mensfeld/code-on-incus/releases) to identify which migrations apply to your upgrade path.
+Compare against the [releases page](https://github.com/mensfeld/coi/releases) to identify which migrations apply to your upgrade path.
 
 
 ## Boolean Config Fields Now Use Pointer Semantics

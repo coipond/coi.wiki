@@ -1,7 +1,7 @@
 # Resource Usage (`coi top`)
 
 `coi top` shows **live** CPU, memory, disk I/O, and network I/O for your running
-code-on-incus containers — resolved to each container's friendly context (alias +
+Coi containers — resolved to each container's friendly context (alias +
 workspace) so you can tell which container, or which process inside one, is
 loading your machine without mapping PIDs by hand.
 
