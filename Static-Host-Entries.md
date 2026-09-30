@@ -1,6 +1,6 @@
 # Static Host Entries (`[[network.hosts]]`)
 
-Sometimes a container needs a fixed name→address mapping that DNS won't give it: a database at `10.0.0.5`, an internal service reachable only by IP, a name that has to resolve the same way on every launch. A trusted `[[network.hosts]]` block writes those entries into the container's `/etc/hosts` at session setup — in its own coi-managed block, alongside (not clobbering) the allowlist block — and makes each address **reachable in a way that matches the active network mode**.
+Sometimes a container needs a fixed name→address mapping that DNS will not give it: a database at `10.0.0.5`, an internal service reachable only by IP, a name that has to resolve the same way on every launch. A trusted `[[network.hosts]]` block writes those entries into the container's `/etc/hosts` at session setup — in its own coi-managed block, alongside (not clobbering) the allowlist block — and makes each address reachable in a way that matches the active network mode.
 
 ```toml
 # ~/.coi/config.toml
@@ -13,11 +13,11 @@ ip        = "203.0.113.10"
 hostnames = ["api.internal"]
 ```
 
-Each entry needs a valid **IPv4** `ip` and at least one `hostname`.
+Each entry needs a valid IPv4 `ip` and at least one `hostname`.
 
-## Per-host ports (`ports`)
+## Per-Host Ports (`ports`)
 
-An entry may carry its own `ports` to scope the firewall reachability of that **one host** without touching the rest of egress:
+An entry may carry its own `ports` to scope the firewall reachability of that one host without touching the rest of egress:
 
 ```toml
 [[network.hosts]]
@@ -26,11 +26,11 @@ hostnames = ["redmine.susanoo.pl"]
 ports     = [443]                  # reachable ONLY on 443
 ```
 
-This is the piece the global `allowed_ports` can't provide (it caps *every* destination, internet included), so **restricted** mode can open one LAN service on one port while the internet stays fully open. Empty `ports` inherits the global `allowed_ports` (else all ports). It takes effect where the mode actually filters that class of address - a private host in restricted mode, a public host in allowlist mode - and a `ports` scope that could never be enforced (a public host in restricted mode, a private host in allowlist mode, or anything in open mode) is **refused at setup** with an explanation rather than silently ignored. At runtime: `coi hosts add <container> <ip> <hostname> --ports 443`.
+This is the piece the global `allowed_ports` cannot provide (it caps every destination, internet included), so restricted mode can open one LAN service on one port while the internet stays fully open. Empty `ports` inherits the global `allowed_ports` (else all ports). It takes effect where the mode actually filters that class of address - a private host in restricted mode, a public host in allowlist mode - and a `ports` scope that could never be enforced (a public host in restricted mode, a private host in allowlist mode, or anything in open mode) is refused at setup with an explanation rather than silently ignored. At runtime: `coi hosts add <container> <ip> <hostname> --ports 443`.
 
-## Mode-aware reachability
+## Mode-Aware Reachability
 
-Writing a name into `/etc/hosts` only makes it *resolve* — the firewall still decides whether the address is *reachable*. Coi reconciles the two per mode, and **refuses** any entry that could never be reached (so you never get a dead name), aborting before it changes `/etc/hosts` or the firewall:
+Writing a name into `/etc/hosts` only makes it resolve — the firewall still decides whether the address is reachable. Coi reconciles the two per mode, and refuses any entry that could never be reached (so you never get a dead name), aborting before it changes `/etc/hosts` or the firewall:
 
 | Network mode | Public IP | Private IP (RFC1918) | Metadata / link-local (169.254.0.0/16) |
 |--------------|-----------|----------------------|----------------------------------------|
@@ -40,15 +40,15 @@ Writing a name into `/etc/hosts` only makes it *resolve* — the firewall still 
 
 Metadata / link-local addresses (`169.254.0.0/16`, the cloud metadata endpoint) are refused in both enforcing modes regardless of `allow_local_network_access` — pointing a name there is a credential-theft SSRF vector.
 
-## Trusted scope only
+## Trusted Scope Only
 
-Because a name→IP mapping is a spoofing primitive (it could redirect `api.anthropic.com` to an attacker's box) and reachability punches a firewall hole, `[[network.hosts]]` is **honored only from trusted-scope config** — your `~/.coi/config.toml` or a config named by `COI_CONFIG`. A project `./.coi/config.toml`'s entries are stripped at load time with a warning:
+Because a name→IP mapping is a spoofing primitive (it could redirect `api.anthropic.com` to an attacker's box) and reachability punches a firewall hole, `[[network.hosts]]` is honored only from trusted-scope config — your `~/.coi/config.toml` or a config named by `COI_CONFIG`. A project `./.coi/config.toml`'s entries are stripped at load time with a warning:
 
-```
+```text
 WARNING: ignoring security-downgrading "network.hosts" in project config <path>; move it to ~/.coi/config.toml or set COI_CONFIG to apply it.
 ```
 
-## Adding entries at runtime (`coi hosts`)
+## Adding Entries at Runtime (`coi hosts`)
 
 The same thing can be done on an already-running container with `coi hosts`, which applies the same mode-aware reachability:
 
@@ -63,7 +63,7 @@ coi hosts list coi-abc12345-1
 coi hosts remove coi-abc12345-1 db.internal
 ```
 
-Runtime entries are **session-scoped**: the `/etc/hosts` line and any firewall hole opened for it are torn down when the container stops. For entries that should always be present, declare them in `[[network.hosts]]` config instead. `coi hosts add` detects the container's *actual* enforced mode, so it will not punch a restricted-style per-address hole through an allowlist container; adding a second hostname for an IP already present unions the names.
+Runtime entries are session-scoped: the `/etc/hosts` line and any firewall hole opened for it are torn down when the container stops. For entries that should always be present, declare them in `[[network.hosts]]` config instead. `coi hosts add` detects the container's actual enforced mode, so it will not punch a restricted-style per-address hole through an allowlist container; adding a second hostname for an IP already present unions the names.
 
 ## See Also
 

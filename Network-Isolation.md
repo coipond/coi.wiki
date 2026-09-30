@@ -2,7 +2,7 @@
 
 Coi provides network isolation to protect your host and private networks from container access.
 
-**Requirements:** Network isolation (restricted/allowlist modes) requires **nftables** (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
+**Requirements:** Network isolation (restricted/allowlist modes) requires nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
 
 ## Network Modes
 
@@ -29,7 +29,7 @@ mode = "allowlist"
 ```
 
 - Requires configuration with `allowed_domains` list
-- **TTL-aware DNS refresh** - Domain IPs are re-resolved based on actual DNS TTL values, not a fixed interval. Domains with short TTLs (e.g., CDNs, cloud services) refresh more frequently, preventing allowed domains from becoming unreachable when their IPs rotate. The `refresh_interval_minutes` config acts as a maximum cap; the actual interval is the minimum TTL across all resolved domains (with a 60-second floor to prevent excessive queries)
+- **TTL-aware DNS refresh**: Domain IPs are re-resolved based on actual DNS TTL values, not a fixed interval. Domains with short TTLs (e.g., CDNs, cloud services) refresh more frequently, preventing allowed domains from becoming unreachable when their IPs rotate. The `refresh_interval_minutes` config acts as a maximum cap; the actual interval is the minimum TTL across all resolved domains (with a 60-second floor to prevent excessive queries)
 - Always blocks RFC1918 private networks
 - IP caching for DNS failure resilience
 
@@ -42,7 +42,7 @@ No restrictions (trusted projects only):
 mode = "open"
 ```
 
-## Running without sudo (`use_sudo = false`)
+## Running Without Sudo (`use_sudo = false`)
 
 Restricted/allowlist enforcement requires Coi to run `nft` via passwordless
 sudo (the installer adds `/etc/sudoers.d/coi-nft`). If you decline that sudoers
@@ -54,20 +54,20 @@ mode = "open"
 use_sudo = false
 ```
 
-With `use_sudo = false`, Coi **never invokes `sudo`** for network operations:
+With `use_sudo = false`, Coi never invokes `sudo` for network operations:
 
 - **`open` mode** runs normally (no privileged rules are needed).
-- **`restricted` / `allowlist`** modes **fail fast with a clear error** — they
-  cannot be enforced without sudo, and Coi will **not** silently downgrade to
+- **`restricted` / `allowlist`** modes fail fast with a clear error — they
+  cannot be enforced without sudo, and Coi does not silently downgrade to
   open (fail-closed). Switch to `mode = "open"` to proceed.
-- **`coi health`** reports the nft check as **OK** in open mode and as a
-  **warning** (not a hard failure) if you pair `use_sudo = false` with a mode
+- **`coi health`** reports the nft check as OK in open mode and as a
+  warning (not a hard failure) if you pair `use_sudo = false` with a mode
   that needs nft — so a no-sudoers setup gets a clean health report.
 - **nft network monitoring** is skipped (it requires `sudo nft`).
 
-The setting can only make Coi do *less* — it never weakens isolation — so it is
-safe to set from any config scope. It is the supported way to run Coi with **no
-sudoers modification at all**.
+The setting can only make Coi do less — it never weakens isolation — so it is
+safe to set from any config scope. It is the supported way to run Coi with no
+sudoers modification at all.
 
 ## Configuration
 
@@ -90,21 +90,21 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 
 ### Important for Allowlist Mode
 
-- **Gateway IP is auto-detected and excluded from RFC1918 checks** - Coi automatically detects your network gateway IP and exempts it from private network blocking. This prevents false-positive alerts on routine DNS/NTP traffic that routes through the Incus bridge gateway. You don't need to add it manually.
-- **Public DNS servers required** - `8.8.8.8` and `1.1.1.1` must be in the allowlist for DNS resolution to work.
-- **Firewall rule ordering** - Coi adds ALLOW rules first (for gateway, allowed domains/IPs), then REJECT rules (for RFC1918 ranges), then a default REJECT rule for allowlist mode.
+- **Gateway IP is auto-detected and excluded from RFC1918 checks**: Coi automatically detects your network gateway IP and exempts it from private network blocking. This prevents false-positive alerts on routine DNS/NTP traffic that routes through the Incus bridge gateway. You do not need to add it manually.
+- **Public DNS servers required**: `8.8.8.8` and `1.1.1.1` must be in the allowlist for DNS resolution to work.
+- **Firewall rule ordering**: Coi adds ALLOW rules first (for gateway, allowed domains/IPs), then REJECT rules (for RFC1918 ranges), then a default REJECT rule for allowlist mode.
 - Supports both domain names (`github.com`) and raw IPv4 addresses (`8.8.8.8`)
 - Subdomains must be listed explicitly (`github.com` ≠ `api.github.com`)
 - Domains behind CDNs may have many IPs that change frequently
 - DNS failures use cached IPs from previous successful resolution
 
-## Egress hardening: DNS pinning and port scoping
+## Egress Hardening: DNS Pinning and Port Scoping
 
-Beyond the coarse mode choice, three composable controls narrow *what* a container can reach. All are **trusted-scope only** (honored from `~/.coi/config.toml` / `$COI_CONFIG`, stripped from a project `./.coi/config.toml`).
+Beyond the coarse mode choice, three composable controls narrow what a container can reach. All are trusted-scope only (honored from `~/.coi/config.toml` / `$COI_CONFIG`, stripped from a project `./.coi/config.toml`).
 
-### DNS resolver pinning (`dns_servers`)
+### DNS Resolver Pinning (`dns_servers`)
 
-In **restricted** mode, pin the resolvers a container may reach on port 53, so a compromised container can't bypass your resolver by talking straight to a public one (e.g. `8.8.8.8`):
+In restricted mode, pin the resolvers a container may reach on port 53, so a compromised container cannot bypass your resolver by talking straight to a public one (e.g. `8.8.8.8`):
 
 ```toml
 [network]
@@ -118,9 +118,9 @@ Coi accepts `:53` only to the listed IPv4 addresses and rejects every other off-
 - **Not valid in allowlist mode** (which blocks all DNS by design and resolves via `/etc/hosts`); Coi fails closed if you set both.
 - **Caveat:** pinning `:53` only bites when port 443 is also constrained (allowlist mode, or `allowed_ports`), otherwise malware can still tunnel DNS-over-HTTPS on 443.
 
-### Egress port allowlist (`allowed_ports`)
+### Egress Port Allowlist (`allowed_ports`)
 
-Restrict which destination ports the container may reach. In **restricted** mode this caps the otherwise-open internet egress; in **allowlist** mode it further constrains the allowlisted hosts. Everything else is rejected (ICMP echo still works, so `ping`/health checks are fine):
+Restrict which destination ports the container may reach. In restricted mode this caps the otherwise-open internet egress; in allowlist mode it further constrains the allowlisted hosts. Everything else is rejected (ICMP echo still works, so `ping`/health checks are fine):
 
 ```toml
 [network]
@@ -128,11 +128,11 @@ mode          = "restricted"
 allowed_ports = [80, 443]   # web only; blocks SSH (22), DB ports, IoT panels, ...
 ```
 
-This turns "installed a malicious package that now scans the LAN" into a far smaller problem: even reachable hosts are reachable only on the ports they legitimately need. The cap **applies to the LAN too** - even with `allow_local_network_access = true`, the local network is reachable only on these ports, so enabling local access does not silently reopen SSH/DB ports. Bridge-provided DNS is unaffected; add `53` if the container resolves via an off-box resolver.
+This turns "installed a malicious package that now scans the LAN" into a far smaller problem: even reachable hosts are reachable only on the ports they legitimately need. The cap applies to the LAN too - even with `allow_local_network_access = true`, the local network is reachable only on these ports, so enabling local access does not silently reopen SSH/DB ports. Bridge-provided DNS is unaffected; add `53` if the container resolves via an off-box resolver.
 
-### Per-destination ports (`allowed_domains` with `:ports`)
+### Per-Destination Ports (`allowed_domains` with `:ports`)
 
-`allowed_ports` applies one port set to *every* allowlisted host. When destinations legitimately need different ports, scope each `allowed_domains` entry individually with a `:ports` suffix - a single port, a comma list, or a `lo-hi` range:
+`allowed_ports` applies one port set to every allowlisted host. When destinations legitimately need different ports, scope each `allowed_domains` entry individually with a `:ports` suffix - a single port, a comma list, or a `lo-hi` range:
 
 ```toml
 [network]
@@ -147,9 +147,9 @@ allowed_domains = [
 ]
 ```
 
-Each destination is then reachable **only** on its own ports. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup.
+Each destination is then reachable only on its own ports. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup.
 
-### The "internet open, LAN only redmine:443" recipe
+### The "Internet Open, LAN Only redmine:443" Recipe
 
 Combined with per-host `ports` on `[[network.hosts]]` (see [Static Host Entries](Static-Host-Entries)), restricted mode can express "all internet open, and on the LAN reach only `redmine.susanoo.pl:443`, resolved by my Pi-hole":
 
@@ -168,7 +168,7 @@ ports     = [443]
 
 ### Accessing Services from the Host
 
-By default, Coi allows the **host machine** to access services running in containers. This works by adding an allow rule for the gateway IP (which represents the host) **before** the RFC1918 block rules. Since the Coi-managed nftables rules order the gateway allow rule before the RFC1918 reject rules, the gateway IP is allowed while other private IPs are still blocked.
+By default, Coi allows the host machine to access services running in containers. This works by adding an allow rule for the gateway IP (which represents the host) before the RFC1918 block rules. Since the Coi-managed nftables rules order the gateway allow rule before the RFC1918 reject rules, the gateway IP is allowed while other private IPs are still blocked.
 
 For example, if a web server runs on port 3000 in the container:
 
@@ -180,7 +180,7 @@ curl http://<container-ip>:3000
 
 ### Publishing Ports on the Host's localhost
 
-Reaching services via `<container-ip>:<port>` works, but requires looking up the IP and doesn't tell the agent which ports you can reach. The `[ports]` config section (v0.10.1) publishes container ports at `localhost:<port>` on the host via Incus proxy devices — and because that uses the userspace forkproxy (`bind=host`), NOT NAT rules, the nftables isolation described on this page is completely untouched: the container gains no new outbound capability. See [Port Publishing](Port-Publishing).
+Reaching services via `<container-ip>:<port>` works, but requires looking up the IP and does not tell the agent which ports you can reach. The `[ports]` config section (v0.10.1) publishes container ports at `localhost:<port>` on the host via Incus proxy devices — and because that uses the userspace forkproxy (`bind=host`), NOT NAT rules, the nftables isolation described on this page is completely untouched: the container gains no new outbound capability. See [Port Publishing](Port-Publishing).
 
 ### Allowing Access from Entire Local Network
 
@@ -193,7 +193,7 @@ allow_local_network_access = true  # Allow all RFC1918, not just gateway
 
 > **Warning:** When `allow_local_network_access = true`, ALL RFC1918 private network traffic is allowed - there is no RFC1918 blocking at all. A compromised AI tool can reach any machine on your local network, including internal services, NAS devices, and other development machines. Only enable this in fully trusted environments where cross-machine access is genuinely required.
 
-**Default behavior:** Only the host (gateway IP) can access container services. Other machines on your local network cannot, even if they're on the same subnet.
+**Default behavior:** Only the host (gateway IP) can access container services. Other machines on your local network cannot, even if they are on the same subnet.
 
 **Note:** Nftables rules filter forwarded container traffic. All traffic from the container to the gateway IP is permitted to allow host-to-container communication.
 
@@ -211,7 +211,7 @@ Need a fixed name→address mapping (a DB at `10.0.0.5`, an internal service rea
 
 **→ See [Static Host Entries](Static-Host-Entries)** for the `[[network.hosts]]` config, per-host `ports`, the per-mode reachability table, trusted-scope rules, and the runtime `coi hosts` command.
 
-## Nftables Setup
+## nftables Setup
 
 Restricted/allowlist modes need nftables plus a passwordless-sudo rule for `nft`. If you hit "nft is not available or passwordless sudo is not configured":
 
@@ -219,19 +219,17 @@ Restricted/allowlist modes need nftables plus a passwordless-sudo rule for `nft`
 
 ## Best Practices
 
-1. **Use `restricted` mode by default** - It's the right balance for most work: full internet access for packages and APIs, no access to your internal network. Only switch away from it when you have a specific reason.
+1. **Use `restricted` mode by default** - It is the right balance for most work: full internet access for packages and APIs, no access to your internal network. Only switch away from it when you have a specific reason.
 
-2. **Use `allowlist` mode for untrusted codebases** - When working in a repo you didn't write or haven't fully audited, constrain egress to only the services the project legitimately needs (npm, PyPI, GitHub, the project's own API). This limits what a malicious or prompted AI tool can contact.
+2. **Use `allowlist` mode for untrusted codebases** - When working in a repo you did not write or have not fully audited, constrain egress to only the services the project legitimately needs (npm, PyPI, GitHub, the project's own API). This limits what a malicious or prompted AI tool can contact.
 
-3. **Keep DNS servers in the allowlist** - `8.8.8.8` and `1.1.1.1` are required for DNS resolution in allowlist mode. Without them, package managers and the AI tool itself will fail to resolve hostnames.
+3. **Keep DNS servers in the allowlist** - `8.8.8.8` and `1.1.1.1` are required for DNS resolution in allowlist mode. Without them, package managers and the AI tool itself fail to resolve hostnames.
 
-4. **Do not use `allow_local_network_access = true` without understanding the risk** - This disables all RFC1918 blocking. It's appropriate when running services on other machines in your network that the AI needs to reach, but it removes the lateral movement protection.
+4. **Do not use `allow_local_network_access = true` without understanding the risk** - This disables all RFC1918 blocking. It is appropriate when running services on other machines in your network that the AI needs to reach, but it removes the lateral movement protection.
 
 5. **Combine with security monitoring** - Network isolation is a preventive control; [Security Monitoring](Security-Monitoring) is a detective control. Use both together. Monitoring logs network events even in open mode.
 
 6. **Clean up orphaned rules periodically** - If containers exit abnormally, nftables rules can accumulate. Run `coi clean --orphans` or add a cron job to keep rules tidy.
-
----
 
 ## See Also
 

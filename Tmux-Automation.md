@@ -2,7 +2,7 @@
 
 Interact with running AI coding sessions for automation workflows.
 
-> **Building an external orchestrator** that owns the tool's runtime (its own
+> Building an external orchestrator that owns the tool's runtime (its own
 > terminal, streaming, and lifecycle)? See [Headless Orchestration](Headless-Orchestration)
 > (`coi tool spec`) — it prints the tool's launch command + env for you to run,
 > and composes with the `coi tmux send` / `capture` commands below for
@@ -68,8 +68,8 @@ for prompt in "create tests" "document code" "optimize performance"; do
 done
 ```
 
-> **Note: Polling, Not Sleep**
-> Fixed `sleep` durations are unreliable — tasks complete at different speeds. The `wait_for_idle` helper above polls until output stabilises. For AI tools that print a prompt marker when ready (e.g., `>`), grep for that marker instead of comparing full output.
+> **Polling, Not Sleep**
+> Fixed `sleep` durations are unreliable — tasks complete at different speeds. The `wait_for_idle` helper above polls until output stabilizes. For AI tools that print a prompt marker when ready (e.g., `>`), grep for that marker instead of comparing full output.
 
 ### CI/CD Integration
 
@@ -128,8 +128,6 @@ coi tmux send coi-workspace-1 "/exit"
 - Use container name (from `coi list`) to target specific sessions
 - Commands are sent as-is to the AI tool's input
 - Capture shows the current terminal buffer (visible output only)
-
----
 
 ## See Also
 

@@ -1,10 +1,10 @@
 # Audit Log
 
-Coi records security events to a structured, host-side **audit log** (JSON Lines), and exposes them live with the **`coi audit`** command. The log is the forensic record of what the security monitor saw during a session — it lives on the host, persists after the container is gone, and is queryable with standard tools (`jq`, `grep`).
+Coi records security events to a structured, host-side audit log (JSON Lines), and exposes them live with the `coi audit` command. The log is the forensic record of what the security monitor saw during a session — it lives on the host, persists after the container is gone, and is queryable with standard tools (`jq`, `grep`).
 
-For the detection engine that *produces* these events (threat levels, automated pause/kill, nftables monitoring), see [Security Monitoring](Security-Monitoring).
+For the detection engine that produces these events (threat levels, automated pause/kill, nftables monitoring), see [Security Monitoring](Security-Monitoring).
 
-## On-disk audit logs
+## On-Disk Audit Logs
 
 All security events are logged to `~/.coi/audit/<container-name>.jsonl`:
 
@@ -129,14 +129,14 @@ Fields are sparse-populated with `omitempty` — only relevant fields appear for
 {"ts":"2026-05-05T14:30:20.000Z","sessionId":"coi-abc123-1","container":"coi-abc123-1","type":"heartbeat","seq":1,"sources":"ss ps"}
 ```
 
-### Event Sources (in priority order)
+### Event Sources (In Priority Order)
 
 When `--follow` is active, the in-container collector tries sources in order:
 
 1. **auditd** — tails `/var/log/audit/audit.log` if auditd is running; `PATH` records → `type=file`, `EXECVE`/`SYSCALL` records → `type=audit`
 2. **syslog / auth.log** — fallback when auditd is absent; all lines become `type=audit` events
-3. **`ss` snapshots** — `ss -tunp` every 5 s; only *new* connections (diff against previous snapshot) become `type=net` events
-4. **`ps` snapshots** — `ps` every 2 s; only *new* PIDs (diff) become `type=exec` events
+3. **`ss` snapshots** — `ss -tunp` every 5 s; only new connections (diff against previous snapshot) become `type=net` events
+4. **`ps` snapshots** — `ps` every 2 s; only new PIDs (diff) become `type=exec` events
 5. **heartbeat** — a `type=heartbeat` event every 10 s so the host can detect if the agent dies
 
 The `sources` field of each heartbeat lists which sources are active (e.g. `"ss ps"` when auditd is absent).
@@ -146,10 +146,10 @@ The `sources` field of each heartbeat lists which sources are active (e.g. `"ss 
 The host-side watcher monitors agent liveness:
 
 - **Stale threshold**: 35 s (≈3 missed heartbeats + 5 s grace)
-- When stale: a warning is printed to stderr **and** a synthetic `type=audit msg=agent.stale` event is injected into the stream so downstream consumers see it
+- When stale: a warning is printed to stderr and a synthetic `type=audit msg=agent.stale` event is injected into the stream so downstream consumers see it
 - When recovered: an `msg=agent.alive` event is emitted
 
-```
+```text
 [audit] WARNING agent silent on coi-abc123-1 for 36s (last heartbeat 2026-05-05T12:34:46Z)
 [audit] agent recovered on coi-abc123-1 after 36s of silence
 ```
@@ -183,7 +183,7 @@ The collector script reads these environment variables:
 | `COI_AUDIT_PROC_INTERVAL` | `2` | Seconds between `ps` snapshots |
 | `COI_AUDIT_HEARTBEAT_INTERVAL` | `10` | Seconds between heartbeat events |
 
-The collector runs *inside the container* (it is launched via `incus exec`, which does not forward the host environment), so **setting these variables on the host before running `coi audit` has no effect**. They must be present in the container's exec environment, e.g. via Incus instance config:
+The collector runs inside the container (it is launched via `incus exec`, which does not forward the host environment), so setting these variables on the host before running `coi audit` has no effect. They must be present in the container's exec environment, e.g. via Incus instance config:
 
 ```bash
 # Higher-resolution process tracking (1 s intervals)
@@ -192,13 +192,11 @@ incus config set coi-abc123-1 environment.COI_AUDIT_PROC_INTERVAL=1
 coi audit coi-abc123-1 --follow
 ```
 
-Note that Coi's own env plumbing (`[defaults] environment` / `forward_env`) applies to the AI-tool session it launches, not to the separate `incus exec` that runs the audit collector.
+Coi's own env plumbing (`[defaults] environment` / `forward_env`) applies to the AI-tool session it launches, not to the separate `incus exec` that runs the audit collector.
 
 ### Resource Overhead
 
 The in-container collector has negligible overhead: ~4.5 MB RSS and ~0.0% CPU when idle. No eBPF, no daemon install, no new Go dependencies. The collector only runs while `coi audit --follow` is active and terminates immediately on Ctrl+C.
-
----
 
 ## See Also
 

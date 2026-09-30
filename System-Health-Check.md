@@ -18,7 +18,7 @@ coi health --verbose
 
 ## Example Output
 
-```
+```text
 Code on Incus Health Check
 ==========================
 
@@ -84,7 +84,7 @@ All 27 checks passed
 - `1` = degraded (warnings but functional)
 - `2` = unhealthy (critical failures)
 
-## What's Checked
+## What Is Checked
 
 | Category | Checks |
 |----------|--------|
@@ -100,7 +100,7 @@ All 27 checks passed
 
 ### Security Posture Details
 
-The **Security posture** check inspects the default Incus profile to verify container isolation:
+The Security posture check inspects the default Incus profile to verify container isolation:
 
 | Status | Meaning |
 |--------|---------|
@@ -158,7 +158,7 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 
 **Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` in the OS info. If `nft` is not available or passwordless sudo is not configured, the nft check provides Colima-specific guidance (set `mode = "open"`). AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
 
-**Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks will fail. Fix with: `incus profile unset default security.privileged`
+**Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks fail. Fix with: `incus profile unset default security.privileged`
 
 
 ## Updating Coi

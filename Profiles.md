@@ -6,7 +6,7 @@ Profiles are reusable, self-contained container configurations. Each profile bun
 
 Each profile is a directory under `profiles/` containing a `config.toml` and optional supporting files:
 
-```
+```text
 .coi/
 ├── config.toml              # project config
 └── profiles/
@@ -26,7 +26,7 @@ Profile directories are scanned at two config levels:
 | 1 (lowest) | `~/.coi/profiles/NAME/config.toml` (user) |
 | 2 (highest) | `./.coi/profiles/NAME/config.toml` (project) |
 
-Profiles from all discovered locations are merged into a single namespace. If the same profile name is defined in more than one location, Coi **refuses to start** and asks you to rename one so it's always unambiguous which profile is being applied. Operational CLI flags (`--slot`, `--workspace`, `--resume`) are per-invocation choices, not configuration, and never conflict with profile settings.
+Profiles from all discovered locations are merged into a single namespace. If the same profile name is defined in more than one location, Coi refuses to start and asks you to rename one so it is always unambiguous which profile is being applied. Operational CLI flags (`--slot`, `--workspace`, `--resume`) are per-invocation choices, not configuration, and never conflict with profile settings.
 
 ## Profile Config Reference
 
@@ -87,12 +87,12 @@ max_duration = "4h"
 | `[environment]` | map | Static environment variables |
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`) |
 | `[tool.claude]` | section | Claude-specific settings (`model`, `effort_level`); `model` is delivered to Claude Code as `ANTHROPIC_MODEL` |
-| `[[mounts]]` / `[[mounts.default]]` | array | Additional mount points (`host`, `container`, `readonly`). Both the flat `[[mounts]]` form and the nested `[[mounts.default]]` form are accepted here **and** in the main config, so a mount block reads identically in either scope — you can copy it between a profile and your top-level config verbatim |
+| `[[mounts]]` / `[[mounts.default]]` | array | Additional mount points (`host`, `container`, `readonly`). Both the flat `[[mounts]]` form and the nested `[[mounts.default]]` form are accepted here and in the main config, so a mount block reads identically in either scope — you can copy it between a profile and your top-level config verbatim |
 | `[[credentials]]` | array | Credential files to copy into the container (as of v0.10.0): `bundle = "<catalog name>"`, or ad-hoc `host`/`container`/`mode`. See [Configuration](Configuration) for the trust model |
 | `[network]` | section | Network isolation (`mode`, `allowed_domains`) |
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
-| `[limits.disk]` | section | Disk I/O limits (`read`, `write`, `max`) |
+| `[limits.disk]` | section | Disk IO limits (`read`, `write`, `max`) |
 | `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`) |
 | `inherits` | string | Parent profile name for inheritance (see [Inheritance](#profile-inheritance)) |
 | `[paths]` | section | Path overrides (`sessions_dir`, `storage_dir`, `logs_dir`, `preserve_workspace_path`) |
@@ -154,7 +154,7 @@ context = "CONTEXT.md"
 When `coi shell --profile python-ml` is used:
 
 1. The context file path is resolved relative to the profile directory (absolute and `~` paths also work)
-2. The file is validated - if it doesn't exist, the session fails with a clear error
+2. The file is validated - if it does not exist, the session fails with a clear error
 3. The content is appended to `~/SANDBOX_CONTEXT.md` under a `# User-Provided Profile Context` heading
 4. The content is also rendered into tool-native auto-context files (e.g., `~/.claude/CLAUDE.md` for Claude Code) as part of Coi's single marker-delimited managed block, which is replaced — not appended — each session
 
@@ -162,7 +162,7 @@ This means the AI agent automatically receives your profile-specific instruction
 
 ### Naming
 
-The context file can be named anything (not just `CONTEXT.md`). The `context` field just needs to point to a valid file:
+The context file can be named anything (not just `CONTEXT.md`). The `context` field needs to point to a valid file:
 
 ```toml
 context = "instructions.md"
@@ -208,7 +208,7 @@ coi profile list
 
 Shows all loaded profiles in a table:
 
-```
+```text
 NAME        IMAGE         PERSISTENT  SOURCE
 default     coi-default   -           (built-in)
 python-ml   coi-default   -           .coi/profiles/python-ml/config.toml
@@ -218,11 +218,11 @@ limited     coi-default   false       ~/.coi/profiles/limited/config.toml
 
 The built-in `default` profile is always present and reflects the embedded default configuration. It can be used as a parent via `inherits = "default"` but cannot be edited or deleted.
 
-### Selecting the profile a bare `coi` uses (`[defaults] profile`)
+### Selecting the Profile a Bare `coi` Uses (`[defaults] profile`)
 
 By default a plain `coi` (no `--profile`) launches the synthesized `default`
 profile — a clean clone of your global config. Set `[defaults] profile` in your
-**trusted** config to point the no-flag `coi` at a profile of your choice instead:
+trusted config to point the no-flag `coi` at a profile of your choice instead:
 
 ```toml
 # ~/.coi/config.toml
@@ -234,7 +234,7 @@ Now `coi shell` / `coi run` launch the `pickles` profile, while `coi --profile d
 still gives you the clean clone of global config — so opinionated setup (git identity,
 extra tools, a custom image) lives in a profile and vanilla stays reachable.
 
-**Precedence (lowest to highest).** `[defaults] profile` is the *lowest*-precedence
+**Precedence (lowest to highest).** `[defaults] profile` is the lowest-precedence
 profile source. Anything more explicit wins, and the default never stacks on top of it:
 
 | Priority | Source |
@@ -246,20 +246,20 @@ profile source. Anything more explicit wins, and the default never stacks on top
 
 **Trusted scope only.** Honored only from trusted config (`~/.coi/config.toml` or
 `$COI_CONFIG`). A project `./.coi/config.toml` naming a default profile is ignored
-with a warning — a cloned or agent-planted repo can't silently redirect your no-flag
+with a warning — a cloned or agent-planted repo cannot silently redirect your no-flag
 default to a weaker profile.
 
 **Unknown name is a hard error only at session launch.** If `[defaults] profile`
-names a profile that doesn't exist, the error surfaces **only when a session command
-(`coi shell` / `coi run`) goes to apply it**, with a message pointing at
+names a profile that does not exist, the error surfaces only when a session command
+(`coi shell` / `coi run`) goes to apply it, with a message pointing at
 `coi profile list`. Every other command (`coi list`, `coi kill`, `coi profile list`, …)
-keeps working, since they never apply a profile and shouldn't break over a typo in it.
+keeps working, since they never apply a profile and should not break over a typo in it.
 
 Applies to the session-launching commands (`coi shell`, `coi run`).
 
-### Built-in `hardened` profile (safe-open for untrusted repos)
+### Built-in `hardened` Profile (Safe-Open for Untrusted Repos)
 
-Coi also ships a built-in **`hardened`** profile — a hardened, one-flag preset for inspecting code you don't trust (a freshly-cloned repo). It bundles Coi's strongest controls (no in-shell command policing):
+Coi also ships a built-in `hardened` profile — a hardened, one-flag preset for inspecting code you do not trust (a freshly-cloned repo). It bundles Coi's strongest controls (no in-shell command policing):
 
 ```bash
 coi shell --profile hardened        # open an untrusted repo safely
@@ -278,9 +278,9 @@ coi profile info hardened           # see exactly what it locks down
 | `security.reduce_kernel_surface` | `true` | no Docker/nesting, and the syscall families behind most recent kernel escape chains denied (io_uring, bpf, userfaultfd, keyring) — shrink the shared-kernel escape surface |
 | `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy |
 
-It is a **fixed baseline that overrides a weaker base config** (a global `mode = "open"` still becomes `restricted` under `--profile hardened`), ships built-in (no setup), and can be overridden by a same-named disk profile (`~/.coi/profiles/hardened/` or `.coi/profiles/hardened/`).
+It is a fixed baseline that overrides a weaker base config (a global `mode = "open"` still becomes `restricted` under `--profile hardened`), ships built-in (no setup), and can be overridden by a same-named disk profile (`~/.coi/profiles/hardened/` or `.coi/profiles/hardened/`).
 
-**Limitations** (additive slice merges): the preset cannot *subtract* a `forward_env` you configured globally, nor re-enable protections if you globally set `disable_protection = true`. It hardens network egress, secrets, immutability, ephemerality, SSH-agent forwarding, monitoring, the kernel attack surface, and session duration. `secret_paths` is a sensible default set, not exhaustive — add repo-specific paths via your own config if needed.
+**Limitations** (additive slice merges): the preset cannot subtract a `forward_env` you configured globally, nor re-enable protections if you globally set `disable_protection = true`. It hardens network egress, secrets, immutability, ephemerality, SSH-agent forwarding, monitoring, the kernel attack surface, and session duration. `secret_paths` is a sensible default set, not exhaustive — add repo-specific paths via your own config if needed.
 
 ### Show Profile Details
 
@@ -290,7 +290,7 @@ coi profile info rust-dev
 
 Displays the full configuration of a named profile:
 
-```
+```text
 Profile: rust-dev
 Source:  .coi/profiles/rust-dev/config.toml
 
@@ -325,7 +325,7 @@ count = "4"
 coi shell --profile rust-dev
 ```
 
-Profile settings are merged into the running config. As of v0.10.0, an explicitly selected profile's `[container]` settings **win over the workspace's project config** (so an untrusted repo's `.coi/config.toml` can't silently override the profile you asked for).
+Profile settings are merged into the running config. As of v0.10.0, an explicitly selected profile's `[container]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for).
 
 ### Create a Profile
 
@@ -428,8 +428,7 @@ limit = "2GiB"
 - Invalid TOML in a profile `config.toml` causes a fatal error at config load time
 - Missing context files are validated at `--profile` usage time (not at config load) - this allows profiles to be loaded from all sources without requiring every referenced file to exist
 - Missing build scripts are validated at `--profile` usage time
-- `coi profile info` displays all resolved paths (build scripts, context files) so you can verify they're correct
-
+- `coi profile info` displays all resolved paths (build scripts, context files) so you can verify they are correct
 
 ## JSON Schema
 
@@ -455,13 +454,11 @@ Any JSON Schema 2020-12 validator can use it — for example the Ruby [`json_sch
 
 3. **Check profiles into the project repo** - Project-level profiles (`.coi/profiles/NAME/`) should be committed to the repo. This makes the development environment reproducible for all contributors without per-machine setup.
 
-4. **Name context files clearly** - `CONTEXT.md` is conventional but `AI_GUIDELINES.md` or `AGENT_CONTEXT.md` are more self-explanatory for contributors who don't know Coi. The filename doesn't affect behavior.
+4. **Name context files clearly** - `CONTEXT.md` is conventional but `AI_GUIDELINES.md` or `AGENT_CONTEXT.md` are more self-explanatory for contributors who do not know Coi. The filename does not affect behavior.
 
 5. **Validate profile paths with `coi profile info`** - After creating or editing a profile, run `coi profile info <name>` to verify that build script and context file paths resolve correctly before using the profile in a session.
 
 6. **Pin image versions in team profiles** - If multiple contributors share a profile, use a specific versioned image (`myproject-v1.2`) rather than a mutable name. This prevents "works on my machine" issues when the image is rebuilt.
-
----
 
 ## See Also
 

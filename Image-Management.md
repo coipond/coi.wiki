@@ -210,11 +210,12 @@ script = "build.sh"             # Path to build script (relative to config file)
 ```
 
 When `container.image` is set to a custom name and `[container.build]` is configured:
+
 - `coi build` builds the custom image automatically
 
 **Interactive build prompt:** When `coi shell` or `coi run` is invoked from a terminal and the required image does not exist, Coi prompts:
 
-```
+```text
 Image 'coi-default' not found. Build it now? (~5 min) [y/N]:
 ```
 
@@ -226,7 +227,7 @@ See also [Profiles - Build Scripts](Profiles#build-scripts) for per-profile buil
 
 ## Pre-installed Runtime Manager (mise)
 
-The base `coi-default` image includes **[mise](https://mise.jdx.dev)** - a polyglot runtime manager for installing and managing language runtimes. The following are pre-installed:
+The base `coi-default` image includes [mise](https://mise.jdx.dev) - a polyglot runtime manager for installing and managing language runtimes. The following are pre-installed:
 
 | Tool | Notes |
 |------|-------|
@@ -243,7 +244,7 @@ mise use --global ruby@3         # Install Ruby
 mise use node@22                 # Install Node.js 22 (per-project)
 ```
 
-Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically. Workspaces containing `mise.toml` or `.tool-versions` are **automatically trusted** inside the container (via `MISE_TRUSTED_CONFIG_PATHS`), so you don't need to run `mise trust` manually.
+Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically. Workspaces containing `mise.toml` or `.tool-versions` are automatically trusted inside the container (via `MISE_TRUSTED_CONFIG_PATHS`), so you do not need to run `mise trust` manually.
 
 **Note:** System Node.js (v20 LTS) is retained for Claude CLI and core tooling alongside mise-managed runtimes.
 
@@ -254,7 +255,6 @@ Create a `.mise.toml` in your project root to pin runtime versions per-project. 
 - Custom images are selected via `[container] image` in config or a profile
 - Image cleanup helps manage disk space
 - Use descriptive names and versions for easy identification
-
 
 ## Troubleshooting
 
@@ -277,7 +277,7 @@ coi build --profile my-profile
 coi image exists coi-default
 ```
 
-If running in a terminal, Coi prompts interactively and will build on confirmation. In non-interactive environments (CI, piped scripts), the error is returned immediately.
+If running in a terminal, Coi prompts interactively and builds on confirmation. In non-interactive environments (CI, piped scripts), the error is returned immediately.
 
 ### Build Fails Mid-Way
 
@@ -329,7 +329,6 @@ coi build --force   # force rebuild the image
 
 Release notes indicate when `coi build --force` is needed after an update.
 
-
 ## Best Practices
 
 1. **Rebuild after Coi updates that include image changes** - Run `coi build --force` after updates that mention image changes in the release notes. The binary and the image are versioned independently.
@@ -341,8 +340,6 @@ Release notes indicate when `coi build --force` is needed after an update.
 4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory. A running container's in-memory state is only present on disk if the process has flushed it. For reproducible images, stop the container first (`coi container stop <name>`) so the filesystem is in a clean, consistent state, then publish
 
 5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
-
----
 
 ## See Also
 

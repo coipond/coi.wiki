@@ -4,7 +4,7 @@ Coi provides multiple layers of security to protect your host system from potent
 
 ## Automatic Path Protection (Default)
 
-Coi automatically mounts security-sensitive paths as **read-only** by default. This prevents containers from modifying files that could execute automatically on your host system.
+Coi automatically mounts security-sensitive paths as read-only by default. This prevents containers from modifying files that could execute automatically on your host system.
 
 ### Default Protected Paths
 
@@ -16,7 +16,7 @@ Coi automatically mounts security-sensitive paths as **read-only** by default. T
 | `.git/info/attributes` | Can name filter/textconv drivers that run on the host's next git operation | Read-only mount |
 | `.husky` | Husky git hooks manager | Read-only mount |
 | `.vscode` | VS Code `tasks.json` can auto-execute, `settings.json` can inject shell args | Read-only mount |
-| `.coi` | Project Coi config — an agent could otherwise weaken the *next* session's settings | Read-only mount |
+| `.coi` | Project Coi config — an agent could otherwise weaken the next session's settings | Read-only mount |
 | `.claude/settings.json` | Claude Code project settings carry `hooks` the host auto-executes | Read-only mount |
 | `.claude/settings.local.json` | Same auto-executed `hooks` risk as `settings.json` | Read-only mount |
 
@@ -29,7 +29,7 @@ When you start a session, Coi:
 2. Mounts them as separate read-only devices over the workspace mount
 3. Reports which paths were protected in the startup output
 
-```
+```text
 Protected paths (mounted read-only): .git/hooks, .git/config, .vscode
 ```
 
@@ -38,10 +38,11 @@ Protected paths (mounted read-only): .git/hooks, .git/config, .vscode
 In addition to read-only mounts, Coi applies the Linux immutable attribute (`chattr +i`) on protected paths on the host during sessions. This prevents the `unshare -m` + `umount` bypass where a container process could remount a read-only path as writable.
 
 **Key points:**
+
 - Immutable bits are automatically cleared on session stop/cleanup
 - Requires `CAP_LINUX_IMMUTABLE` on the `coi` binary (granted by `install.sh`)
 - Manual install: `sudo setcap cap_linux_immutable=ep "$(readlink -f "$(which coi)")"`
-- macOS/Colima/Lima: Graceful degradation (shared filesystems don't support immutable)
+- macOS/Colima/Lima: Graceful degradation (shared filesystems do not support immutable)
 - Opt out: `[security] host_immutable = false`
 
 ### Guest API Disabled
@@ -58,7 +59,7 @@ If you need the AI to manage git hooks or other protected paths:
 writable_hooks = true
 ```
 
-Protection-weakening settings are honored **only from trusted-scope config**. A project config (`.coi/config.toml` inside the workspace) cannot weaken protections: Coi's untrusted-config sanitizer strips keys like `writable_hooks = true` from it with a warning, since a cloned repo must not be able to disable its own read-only protection.
+Protection-weakening settings are honored only from trusted-scope config. A project config (`.coi/config.toml` inside the workspace) cannot weaken protections: Coi's untrusted-config sanitizer strips keys like `writable_hooks = true` from it with a warning, since a cloned repo must not be able to disable its own read-only protection.
 
 ## Configuring Protected Paths
 
@@ -83,7 +84,7 @@ Replace the default list entirely (use with caution):
 protected_paths = [".git/hooks"]  # Only protect .git/hooks
 ```
 
-**Scope note:** because replacing the list can drop defaults, `protected_paths` is honored only from trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`). It is stripped, with a warning, from a cloned repo's `.coi/config.toml`; project configs can only *extend* protection via `additional_protected_paths`.
+**Scope note:** because replacing the list can drop defaults, `protected_paths` is honored only from trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`). It is stripped, with a warning, from a cloned repo's `.coi/config.toml`; project configs can only extend protection via `additional_protected_paths`.
 
 ### Disable Protection
 
@@ -100,7 +101,7 @@ disable_protection = true
 
 ## Committing AI-Generated Code
 
-Even with automatic protection, it's good practice to disable hooks when committing AI-generated code as an extra safety layer:
+Even with automatic protection, it is good practice to disable hooks when committing AI-generated code as an extra safety layer:
 
 ```bash
 # Commit with hooks disabled
@@ -163,22 +164,22 @@ safe_commit() {
 
 ## Git Identity Guard
 
-Containers set `git config --global user.useConfigOnly true` during setup, which forces git to **refuse commits** until `user.name` and `user.email` are explicitly configured. This prevents AI tools from accidentally committing as the container's default "code" user.
+Containers set `git config --global user.useConfigOnly true` during setup, which forces git to refuse commits until `user.name` and `user.email` are explicitly configured. This prevents AI tools from accidentally committing as the container's default "code" user.
 
-Coi then seeds a real identity up front: it reads the host's **global** `git config --global user.name` / `user.email` (never project-local config) and writes that identity into the container's global git config. This is configurable via the `[git]` block — `name` / `email` pin an explicit container identity that overrides the host git config, and `seed_host_identity = false` disables the seeding (keeping only the fail-closed guard). All these keys are **trusted-scope only** — they are stripped from a project's `.coi/config.toml`, so an untrusted checkout cannot choose the commit author.
+Coi then seeds a real identity up front: it reads the host's global `git config --global user.name` / `user.email` (never project-local config) and writes that identity into the container's global git config. This is configurable via the `[git]` block — `name` / `email` pin an explicit container identity that overrides the host git config, and `seed_host_identity = false` disables the seeding (keeping only the fail-closed guard). All these keys are trusted-scope only — they are stripped from a project's `.coi/config.toml`, so an untrusted checkout cannot choose the commit author.
 
-**Locking the identity (`readonly = true`).** The seeded identity lives in the container's writable `~/.gitconfig`, and a config file alone loses to three override paths: rewriting the file (`git config --global`), `git -c user.name=… commit` / `git commit --author=…`, and an agent exporting its own `GIT_AUTHOR_*`. So `readonly = true` locks the identity with **three layers**:
+**Locking the identity (`readonly = true`).** The seeded identity lives in the container's writable `~/.gitconfig`, and a config file alone loses to three override paths: rewriting the file (`git config --global`), `git -c user.name=… commit` / `git commit --author=…`, and an agent exporting its own `GIT_AUTHOR_*`. So `readonly = true` locks the identity with three layers:
 
-- **Read-only mount** — the identity is mounted read-only at `~/.gitconfig`, so `git config --global` fails (a rename over a mount point can't replace it — which is how `git config`'s lock-file + rename write is blocked).
+- **Read-only mount** — the identity is mounted read-only at `~/.gitconfig`, so `git config --global` fails (a rename over a mount point cannot replace it — which is how `git config`'s lock-file + rename write is blocked).
 - **Pinned environment** — `GIT_AUTHOR_*`/`GIT_COMMITTER_*` are set as container-level env, which takes precedence over `user.*` config and so defeats `git -c user.*`.
-- **Post-commit re-stamp** — a root-owned `post-commit` hook rewrites any commit whose author or committer name/email isn't the locked identity, correcting `git commit --author=…` and agent-exported `GIT_*`. Being a post-commit hook (not a verify hook), it also survives `git commit --no-verify`.
+- **Post-commit re-stamp** — a root-owned `post-commit` hook rewrites any commit whose author or committer name/email is not the locked identity, correcting `git commit --author=…` and agent-exported `GIT_*`. Being a post-commit hook (not a verify hook), it also survives `git commit --no-verify`.
 
 Notes:
 
-- It locks the **whole** global gitconfig, so *any* `git config --global …` fails; use per-repo `--local` config for other settings.
-- Only takes effect with a resolvable identity (explicit `name`/`email`, or a seeded host identity). If it can't be applied, the session **fails closed** rather than silently falling back to a writable identity.
+- It locks the whole global gitconfig, so any `git config --global …` fails; use per-repo `--local` config for other settings.
+- Only takes effect with a resolvable identity (explicit `name`/`email`, or a seeded host identity). If it cannot be applied, the session fails closed rather than silently falling back to a writable identity.
 - Trusted-scope only, like the rest of `[git]`; default `false`.
-- **Residual gaps** (documented, accepted): a repo whose *local* config sets `core.hooksPath` (e.g. husky) replaces the global hooks dir, so the re-stamp doesn't run there; and an agent that exports `GIT_CONFIG_GLOBAL` bypasses the mounted gitconfig entirely (the env layer still forces the committer). Full enforcement against a deliberately adversarial agent isn't achievable in-container.
+- **Residual gaps** (documented, accepted): a repo whose local config sets `core.hooksPath` (e.g. husky) replaces the global hooks dir, so the re-stamp does not run there; and an agent that exports `GIT_CONFIG_GLOBAL` bypasses the mounted gitconfig entirely (the env layer still forces the committer). Full enforcement against a deliberately adversarial agent is not achievable in-container.
 
 When no identity was seeded (the host has none configured, or seeding is disabled), the sandbox context file (`~/SANDBOX_CONTEXT.md`) tells the AI tool to first check whether Coi already configured `user.name`/`user.email`, and only then fall back to a priority-ordered discovery sequence:
 
@@ -189,29 +190,29 @@ When no identity was seeded (the host has none configured, or seeding is disable
 
 This ensures commits always carry the real developer's identity, not a fabricated one.
 
-### Clean commit authorship (`strip_attribution`)
+### Clean Commit Authorship (`strip_attribution`)
 
-AI agents commonly auto-inject attribution into commit messages — a `Co-Authored-By: <tool bot>` trailer and/or a "Generated with …" footer. Git has no setting that forbids a trailer, and per-tool opt-outs are easy to miss, so Coi enforces clean authorship tool-agnostically (**on by default**, `[git] strip_attribution = false` to opt out):
+AI agents commonly auto-inject attribution into commit messages — a `Co-Authored-By: <tool bot>` trailer and/or a "Generated with …" footer. Git has no setting that forbids a trailer, and per-tool opt-outs are easy to miss, so Coi enforces clean authorship tool-agnostically (on by default, `[git] strip_attribution = false` to opt out):
 
-- A **global `commit-msg` hook** (`core.hooksPath` → `/etc/coi/git-hooks`, root-owned so the sandboxed agent cannot rewrite its own policy) strips matching lines from **every** commit message, whichever tool made the commit. It **strips, never rejects** — an autonomous session can't break over a cosmetic trailer — and then delegates to the repository's own hooks, so husky/lint pre-commit flows keep working (a repo hook's rejection still rejects).
-- For **Claude Code** the policy is additionally enforced at the source: `includeCoAuthoredBy = false` in the managed-settings tier that no in-session setting can override.
+- A global `commit-msg` hook (`core.hooksPath` → `/etc/coi/git-hooks`, root-owned so the sandboxed agent cannot rewrite its own policy) strips matching lines from every commit message, whichever tool made the commit. It strips, never rejects — an autonomous session cannot break over a cosmetic trailer — and then delegates to the repository's own hooks, so husky/lint pre-commit flows keep working (a repo hook's rejection still rejects).
+- For Claude Code the policy is additionally enforced at the source: `includeCoAuthoredBy = false` in the managed-settings tier that no in-session setting can override.
 - The default patterns cover Claude/Codex/Copilot/Gemini/aider/Cursor trailers, `[bot]`/noreply identities, and "Generated with/by" footers — a human `Co-Authored-By: Jane Doe <jane@corp.example>` is untouched. `strip_attribution_patterns` replaces the list wholesale (grep -E, matched per line).
-- Trusted-scope only, in **both** directions: a cloned repo can neither re-enable attribution you strip nor choose arbitrary line-deletion patterns for your commit messages.
+- Trusted-scope only, in both directions: a cloned repo can neither re-enable attribution you strip nor choose arbitrary line-deletion patterns for your commit messages.
 
-**Known limitations** (accepted and pinned by an integration test): a repo whose **local** git config sets `core.hooksPath` — husky writes `core.hooksPath = .husky` into `.git/config` — overrides the global hook (local beats global in git's config precedence), so the strip does not run in such repos; and `git commit --no-verify` skips `commit-msg` hooks entirely. Both cases are still covered for Claude Code by the managed-settings layer.
+**Known limitations** (accepted and pinned by an integration test): a repo whose local git config sets `core.hooksPath` — husky writes `core.hooksPath = .husky` into `.git/config` — overrides the global hook (local beats global in git's config precedence), so the strip does not run in such repos; and `git commit --no-verify` skips `commit-msg` hooks entirely. Both cases are still covered for Claude Code by the managed-settings layer.
 
 ## Symlink Security
 
 Coi rejects symlinked protected paths to prevent attacks where a symlink could trick Coi into mounting arbitrary host paths as read-only (or failing to protect the real path).
 
-- Linked git worktrees (`.git` as a *file* pointing at git internals outside the workspace) are supported: Coi resolves the external gitdir and common dir, mounts the common dir so git works, and re-covers its auto-executing subpaths (`hooks`, `config`, `info/attributes`, `worktrees/*/config.worktree`) with the same read-only protection a normal repo's `.git` gets — synthesizing empty read-only placeholders for absent ones
+- Linked git worktrees (`.git` as a file pointing at git internals outside the workspace) are supported: Coi resolves the external gitdir and common dir, mounts the common dir so git works, and re-covers its auto-executing subpaths (`hooks`, `config`, `info/attributes`, `worktrees/*/config.worktree`) with the same read-only protection a normal repo's `.git` gets — synthesizing empty read-only placeholders for absent ones
 - A bidirectional-link guard rejects malicious `gitdir:` pointers (e.g. an untrusted repo pointing at `~/.ssh`): the external dir is mounted only if its `gitdir` back-pointer resolves to this workspace and it is a real object store; on any guard failure Coi fails closed (nothing mounted)
 - When `.git` indirection still cannot be handled (e.g. `.git` is a symlink, or a submodule's `.git` file), Coi surfaces a setup warning instead of silently skipping git path protection, and continues protecting unrelated paths like `.vscode`
 - Symlinked protected paths like `.vscode -> /etc/passwd` are rejected
 
 ## Permission Mode
 
-By default, Coi bypasses all tool permission prompts so sessions run autonomously. For higher-security workflows, you can enable **interactive mode** so the tool asks before running each command:
+By default, Coi bypasses all tool permission prompts so sessions run autonomously. For higher-security workflows, you can enable interactive mode so the tool asks before running each command:
 
 ```toml
 # .coi/config.toml or ~/.coi/config.toml
@@ -229,6 +230,7 @@ Coi provides opt-in mechanisms to selectively share host resources with containe
 - **Environment variable forwarding** (`forward_env` in config) - Forwards specific host env vars by name. Values are read at session start and never stored in config.
 
 **Security considerations:**
+
 - Only enable SSH agent forwarding when you need git-over-SSH inside the container
 - Only forward the minimum set of environment variables needed (e.g., API keys for the AI tool)
 - Forwarded env vars are accessible to all processes in the container, including the AI tool
@@ -279,8 +281,6 @@ Coi's defense-in-depth approach:
 14. **Safe commit practices**: Extra protection when committing changes
 
 These layers work together to minimize the blast radius if an AI tool is compromised or generates malicious code.
-
----
 
 ## See Also
 

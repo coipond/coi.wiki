@@ -1,6 +1,6 @@
 # Port Publishing
 
-Every Coi container has its own IP, so a service running inside was always reachable at `<container-ip>:<port>` — but nothing gave you `localhost` semantics, and nothing told the agent which ports you can actually reach. The `[ports]` config section (v0.10.1, #558) fixes both: it publishes container TCP ports on the host via Incus **proxy devices**, exports the mapping to the session environment, and instructs the agent (through the sandbox context file) to bind its servers to ports you can open directly.
+Every Coi container has its own IP, so a service running inside was always reachable at `<container-ip>:<port>` — but nothing gave you `localhost` semantics, and nothing told the agent which ports you can actually reach. The `[ports]` config section (v0.10.1, #558) fixes both: it publishes container TCP ports on the host via Incus proxy devices, exports the mapping to the session environment, and instructs the agent (through the sandbox context file) to bind its servers to ports you can open directly.
 
 Typical use case: you ask a coding agent to build a web app, it starts a dev server, and you open `http://localhost:23410` on your machine — no `incus list` for IPs, no manual forwarding.
 
@@ -12,20 +12,20 @@ Typical use case: you ask a coding agent to build a web app, it starts a dev ser
 pool = 3
 ```
 
-Every session now publishes 3 **identity-mapped** ports: the host port and the container port are the SAME number. The sandbox context file tells the agent: *"when you start a web server or any service the user should access, bind it to one of these ports and tell the user the localhost URL."* The agent binds e.g. `--port 23410`, you open `http://localhost:23410`. The numbers are exported inside the container as `COI_PORTS` (space-separated) and printed in the session startup log.
+Every session now publishes 3 identity-mapped ports: the host port and the container port are the SAME number. The sandbox context file tells the agent: *"when you start a web server or any service the user should access, bind it to one of these ports and tell the user the localhost URL."* The agent binds e.g. `--port 23410`, you open `http://localhost:23410`. The numbers are exported inside the container as `COI_PORTS` (space-separated) and printed in the session startup log.
 
 ## The Two Forms
 
-### `pool = N` — free ports for anything the agent starts
+### `pool = N` — Free Ports for Anything the Agent Starts
 
 ```toml
 [ports]
 pool = 3   # 0-10 identity-mapped ports per session
 ```
 
-Best for agent-driven work where you don't know in advance what will run. Identity mapping means there is only ONE number to communicate — the agent binds it, you open it.
+Best for agent-driven work where you do not know in advance what will run. Identity mapping means there is only ONE number to communicate — the agent binds it, you open it.
 
-### `[[ports.map]]` — named, fixed container ports
+### `[[ports.map]]` — Named, Fixed Container Ports
 
 ```toml
 [[ports.map]]
@@ -45,31 +45,31 @@ The `name` is load-bearing: it becomes the env var, the Incus device name (`coi-
 
 ## How Allocation Works
 
-Auto-allocated ports (the pool, and map entries without `host =`) are **deterministic with no coordination state**:
+Auto-allocated ports (the pool, and map entries without `host =`) are deterministic with no coordination state:
 
-```
+```text
 host port = 20000 + (identity-hash % 400) * 100 + (slot - 1) * 10 + index
 # identity-hash = workspace-path hash, or the session_name hash when set
 ```
 
-- Each **workspace** gets a stable 100-port neighborhood (derived from the same hash container names use).
-- Each **slot** gets a 10-port block inside it — parallel sessions of one workspace never collide.
-- Different workspaces sharing a profile get distinct ports **by construction**.
+- Each workspace gets a stable 100-port neighborhood (derived from the same hash container names use).
+- Each slot gets a 10-port block inside it — parallel sessions of one workspace never collide.
+- Different workspaces sharing a profile get distinct ports by construction.
 
 At most 10 auto-allocated ports per slot (pool + unpinned map entries); pin `host =` explicitly if you need more. Port publishing requires the slot to be within 1–10 (auto-allocated slots always are).
 
-### The preflight
+### The Preflight
 
 Before any container is created, Coi bind-probes every planned port on the host:
 
-- A taken **pinned** port is a hard error — the session aborts with `host port 15432 (ports.map "postgres") is already in use — free it or change the pin`, and no container is launched. A pin means pin.
-- A busy **auto/pool** port is silently skipped forward within the slot's 10-port block. The real numbers are announced every session via the env vars, the startup log, and the context file, so exactness is a nicety, not a contract.
+- A taken pinned port is a hard error — the session aborts with `host port 15432 (ports.map "postgres") is already in use — free it or change the pin`, and no container is launched. A pin means pin.
+- A busy auto/pool port is silently skipped forward within the slot's 10-port block. The real numbers are announced every session via the env vars, the startup log, and the context file, so exactness is a nicety, not a contract.
 
 ## Seeing Published Ports
 
 `coi list` shows each container's published ports, with zero extra Incus calls:
 
-```
+```text
 Active Containers:
 ------------------
   coi-a3f2-1 (persistent)
@@ -78,7 +78,7 @@ Active Containers:
     ...
 ```
 
-Pool ports render as the bare identity-mapped number; named entries as `name:host->container` (with the listen address prefixed when it is not loopback, e.g. `lan:0.0.0.0:8080->3000`). In `--format json` the same data is the `published_ports` array. For a **Running** container these are live host listeners; a **stopped** persistent container shows its last session's publications (re-resolved at the next start).
+Pool ports render as the bare identity-mapped number; named entries as `name:host->container` (with the listen address prefixed when it is not loopback, e.g. `lan:0.0.0.0:8080->3000`). In `--format json` the same data is the `published_ports` array. For a Running container these are live host listeners; a stopped persistent container shows its last session's publications (re-resolved at the next start).
 
 ## Inside the Container
 
@@ -88,7 +88,7 @@ Pool ports render as the bare identity-mapped number; named entries as `name:hos
 | Named entry host ports | `COI_PORT_<NAME>` env vars, e.g. `COI_PORT_WEB=23412` |
 | Agent instructions | `~/SANDBOX_CONTEXT.md` "Published Ports" section |
 
-The proxy device connects to **container-localhost**, so a dev server bound to `127.0.0.1` inside the container is still reachable — the agent can bind `0.0.0.0` or `127.0.0.1`, both work.
+The proxy device connects to container-localhost, so a dev server bound to `127.0.0.1` inside the container is still reachable — the agent can bind `0.0.0.0` or `127.0.0.1`, both work.
 
 ## Security Model
 
@@ -98,11 +98,11 @@ The proxy device connects to **container-localhost**, so a dev server bound to `
 
 ## Persistent Containers
 
-Port devices are re-resolved and re-published on **every** session, including reuse of a persistent container: stale devices from the previous session are stripped before the preflight, so pinned ports keep working across sessions, pool numbers stay stable (no drift), and entries you removed from config — or revoked with `coi untrust` — stop being published. A stopped container's ports are not bound on the host (the forkproxy only runs while the container does).
+Port devices are re-resolved and re-published on every session, including reuse of a persistent container: stale devices from the previous session are stripped before the preflight, so pinned ports keep working across sessions, pool numbers stay stable (no drift), and entries you removed from config — or revoked with `coi untrust` — stop being published. A stopped container's ports are not bound on the host (the forkproxy only runs while the container does).
 
 ## Profiles
 
-`[ports]` works in profiles like every other section — and because allocation is per **workspace and slot**, several instances launched from the SAME profile (or several parallel slots of one workspace) get distinct, non-conflicting ports automatically:
+`[ports]` works in profiles like every other section — and because allocation is per workspace and slot, several instances launched from the SAME profile (or several parallel slots of one workspace) get distinct, non-conflicting ports automatically:
 
 ```toml
 # ~/.coi/profiles/webdev/config.toml
@@ -114,7 +114,7 @@ name = "web"
 container = 3000
 ```
 
-When the same map entry `name` appears in multiple scopes (global config, profile, project config), the later scope **replaces** the earlier entry rather than duplicating it.
+When the same map entry `name` appears in multiple scopes (global config, profile, project config), the later scope replaces the earlier entry rather than duplicating it.
 
 ## Troubleshooting
 
@@ -130,5 +130,5 @@ When the same map entry `name` appears in multiple scopes (global config, profil
 ## See Also
 
 - [Configuration](Configuration) — full config reference and the trust model for project configs
-- [Network Isolation](Network-Isolation) — why publishing doesn't weaken egress rules
+- [Network Isolation](Network-Isolation) — why publishing does not weaken egress rules
 - [Profiles](Profiles) — bundling `[ports]` into reusable setups

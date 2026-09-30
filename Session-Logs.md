@@ -35,7 +35,7 @@ When no container name is given, `coi logs` resolves the container the same way 
 
 Stdout log lines are printed as-is. Stderr log lines are prefixed with `[ERR]` so they are visually distinct even when both streams are interleaved:
 
-```
+```text
 2026/05/22 10:15:01 [setup] Setting up claude config...
 2026/05/22 10:15:01 [setup] Container setup complete!
 [ERR] 2026/05/22 10:15:03 [network] allowlist refresh failed: dial tcp: lookup example.com: no such host

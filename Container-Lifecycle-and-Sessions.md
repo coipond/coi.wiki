@@ -4,16 +4,16 @@ Understanding how containers and sessions work in Coi.
 
 ## How It Works Internally
 
-1. **Containers are always launched as non-ephemeral** (persistent in Incus terms)
+1. Containers are always launched as non-ephemeral (persistent in Incus terms)
    - This allows saving session data even if the container is stopped from within (e.g., `sudo shutdown 0`)
    - Session data can be pulled from stopped containers, but not from deleted ones
 
 2. **Inside the container**: `tmux` → `bash` → `<ai-tool>`
-   - When the AI tool exits, you're dropped to bash
+   - When the AI tool exits, you are dropped to bash
    - From bash you can: type `exit`, press `Ctrl+b d` to detach, or run `sudo shutdown 0`
 
 3. **On cleanup** (when you exit/detach):
-   - Session data (tool config directory) is **always** saved to `~/.coi/sessions-<tool>/`
+   - Session data (tool config directory) is always saved to `~/.coi/sessions-<tool>/`
    - If persistent mode is NOT enabled: container is deleted after saving
    - If persistent mode is enabled (`[container] persistent = true` in config or profile, as of v0.10.0 — previously the `--persistent` flag): container is kept for reuse
    - Cleanup is protected by `sync.Once` to prevent race conditions between signal handlers and deferred cleanup
@@ -31,21 +31,21 @@ Understanding how containers and sessions work in Coi.
 
 ### `--resume` Flag
 
-Restores the **AI tool conversation** in a fresh container:
+Restores the AI tool conversation in a fresh container:
 
-- Use when you want to continue a conversation but don't need installed packages
+- Use when you want to continue a conversation but do not need installed packages
 - Container is recreated, only tool session data is restored
 - **Profile auto-restore**: The profile used when the session was originally created is automatically restored - no need to pass `--profile` again. Explicitly passing `--profile` on resume overrides the saved profile.
 - **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature) — unless `session_name` is set: named sessions find their saved sessions by NAME from any workspace location (see [Named Sessions](#named-sessions-session_name--v0111))
 
 ### Persistent Mode (`[container] persistent = true`)
 
-Keeps the **entire container** with all modifications:
+Keeps the entire container with all modifications:
 
-- Use when you've installed tools, built artifacts, or modified the environment
+- Use when you have installed tools, built artifacts, or modified the environment
 - `coi attach` reconnects to the same container with everything intact
 - Set it in the project's `./.coi/config.toml`, your user config, or a profile — there is no CLI flag (as of v0.10.0)
-- On `--resume`, an *explicitly configured* `persistent` wins over the resumed session's saved mode, so config can convert a session's persistence; when unset, the saved mode is inherited
+- On `--resume`, an explicitly configured `persistent` wins over the resumed session's saved mode, so config can convert a session's persistence; when unset, the saved mode is inherited
 
 ### `coi persist`
 
@@ -76,6 +76,7 @@ forward_agent = true
 The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock` via an Incus proxy device. Coi automatically sets `SSH_AUTH_SOCK` inside the container and includes retry logic to handle an Incus race condition where proxy devices on freshly-launched containers may not create the listen socket immediately.
 
 **Key points:**
+
 - Disabled by default (opt-in for security)
 - Gracefully skips if no SSH agent is running on the host
 - Works with both ephemeral and persistent containers
@@ -97,9 +98,10 @@ NODE_ENV = "development"
 ```
 
 **Key points:**
+
 - Values are read from the host at session start - never stored in config files
 - Forwarded variables are passed securely via `tmux new-session -e` and `tmux set-environment` instead of being inlined as `export KEY=VAL` in the command string - secrets do not appear in `ps` output and propagate to new tmux windows/panes
-- Missing variables produce a warning but don't fail the session
+- Missing variables produce a warning but do not fail the session
 - Config values from different levels are merged (deduplicated)
 - Profile-level `environment` vars are also applied
 
@@ -117,7 +119,7 @@ NODE_ENV = "development"
 - The grace window is config, not a flag (as of v0.10.0): `[container] shutdown_timeout = 30`
 - `coi shutdown --all` → graceful stop all containers (with confirmation)
 - `coi shutdown --all --force` → graceful stop all without confirmation
-- `coi close` → accepted alias for `coi shutdown` (as of v0.11.0), identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a **persistent** container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it. Note shells won't tab-suggest `close`, since completion covers command names only, not aliases.
+- `coi close` → accepted alias for `coi shutdown` (as of v0.11.0), identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a persistent container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it. Shells will not tab-suggest `close`, since completion covers command names only, not aliases.
 - `coi kill <name>` → force stop and delete immediately
 - `coi kill --all` → force stop and delete all containers (with confirmation)
 - `coi kill --all --force` → force stop all without confirmation
@@ -126,13 +128,13 @@ NODE_ENV = "development"
 
 ## Slot System
 
-A **slot** is a numbered container instance tied to the same workspace. Slots let you run multiple independent AI sessions against the same project directory in parallel, each with its own isolated home directory, installed packages, and conversation history.
+A slot is a numbered container instance tied to the same workspace. Slots let you run multiple independent AI sessions against the same project directory in parallel, each with its own isolated home directory, installed packages, and conversation history.
 
 ### Container Naming
 
 Coi derives a short hash from your workspace path (or from `[container] session_name`, when set) and uses it in the container name:
 
-```
+```text
 coi-abc12345-1    # first slot
 coi-abc12345-2    # second slot
 coi-abc12345-3    # third slot
@@ -150,7 +152,7 @@ Slots are allocated automatically when you run `coi shell`:
 
 By default slots are allocated automatically — each `coi shell` in a new terminal picks the next available number. You can also pin a specific slot with `--slot N` (`0` means auto-allocate).
 
-### What's Isolated Per Slot
+### What Is Isolated Per Slot
 
 Each slot gets its own:
 
@@ -199,7 +201,7 @@ coi shell --resume           # Continue conversation in fresh container
 
 **Note:** `exit` in bash keeps the container running - use `sudo poweroff` or `sudo shutdown 0` to properly end the session. Both require sudo but no password.
 
-### Long-Running Project (persistent mode)
+### Long-Running Project (Persistent Mode)
 
 ```toml
 # ./.coi/config.toml
@@ -262,11 +264,9 @@ coi attach myproject-2           # Attach to slot 2 by alias
 
 Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user.coi.alias` metadata on each container. `coi list` shows aliases next to container names.
 
----
-
 ## Named Sessions (`session_name`) — v0.11.1
 
-By default a session's identity — its container name, slot and port allocation, and the saved-session store `--resume`/`--continue` searches — is keyed on a hash of the workspace's absolute path. Setting `[container] session_name` (typically in a profile, paired with `persistent = true`) keys all of that on the name instead, so the same session continues from **any** workspace location: a moved checkout, or several checkouts sharing one session.
+By default a session's identity — its container name, slot and port allocation, and the saved-session store `--resume`/`--continue` searches — is keyed on a hash of the workspace's absolute path. Setting `[container] session_name` (typically in a profile, paired with `persistent = true`) keys all of that on the name instead, so the same session continues from any workspace location: a moved checkout, or several checkouts sharing one session.
 
 ```toml
 # ~/.coi/profiles/myproj/config.toml
@@ -277,16 +277,16 @@ session_name = "myproj"
 
 Notes:
 
-- On reuse from a new location the workspace mount is reconciled automatically (the container's workspace device is remounted from the current path before protections are re-applied). A **running** named session still mounting a different checkout is refused — stop it first.
-- The name is honored from **trusted scope only** (`~/.coi` / `COI_CONFIG`, and profiles under them): it selects which persistent container and saved state a launch attaches to, so a cloned repo's `.coi` cannot attach itself to your session.
-- Launching a named session while it is already active on another slot creates a **fork** (a fresh container without the session's state) — coi warns loudly and names the slot to reuse instead.
+- On reuse from a new location the workspace mount is reconciled automatically (the container's workspace device is remounted from the current path before protections are re-applied). A running named session still mounting a different checkout is refused — stop it first.
+- The name is honored from trusted scope only (`~/.coi` / `COI_CONFIG`, and profiles under them): it selects which persistent container and saved state a launch attaches to, so a cloned repo's `.coi` cannot attach itself to your session.
+- Launching a named session while it is already active on another slot creates a fork (a fresh container without the session's state) — coi warns loudly and names the slot to reuse instead.
 - Adopting a name over an existing path-keyed workspace starts a fresh container lineage but carries the saved conversation history forward.
 - If the name-carrying profile is selected via `--profile` or an alias (rather than `[defaults] profile`), repeat that flag on operational commands (`coi attach`/`monitor`/`snapshot`) so they resolve the same identity.
 - An explicit `coi shell --container <name>` bypasses both the running-workspace refusal and the workspace remount: naming a container means "enter it as it is", with its existing mounts.
 
-### Running a different AI tool in the same container (v0.12)
+### Running a Different AI Tool in the Same Container (v0.12)
 
-Because a named session's identity is a hash of **workspace + `session_name`** — not the tool — two profiles that share one `session_name` (with `persistent = true`) resolve to the **same container**. Each profile sets its own `[tool] name`, so you can re-enter one persistent box under a different assistant while keeping its code, installed packages, and running services:
+Because a named session's identity is a hash of workspace + `session_name` — not the tool — two profiles that share one `session_name` (with `persistent = true`) resolve to the same container. Each profile sets its own `[tool] name`, so you can re-enter one persistent box under a different assistant while keeping its code, installed packages, and running services:
 
 ```toml
 # ~/.coi/profiles/box-claude/config.toml
@@ -314,16 +314,16 @@ coi shell --profile box-claude   # creates/enters "box", running Claude Code
 coi shell --profile box-codex    # re-enters the SAME box, now running Codex
 ```
 
-There is **no `--tool` flag** — the tool is chosen entirely by which profile you launch. Both profiles must set the same `session_name` with `persistent = true`, and both must live in trusted scope (see the trusted-scope note above).
+There is no `--tool` flag — the tool is chosen entirely by which profile you launch. Both profiles must set the same `session_name` with `persistent = true`, and both must live in trusted scope (see the trusted-scope note above).
 
-**Credentials are seeded on first switch (#708).** The first time a newly-selected tool runs in a reused container, coi seeds that tool's CLI config and credentials into it, so the tool you just switched to is authenticated even though it was never used in this container before. coi does **not** re-copy the original tool's config, and it never touches conversation history — history is per-tool, so each assistant keeps its own transcripts across switches.
+**Credentials are seeded on first switch (#708).** The first time a newly-selected tool runs in a reused container, coi seeds that tool's CLI config and credentials into it, so the tool you just switched to is authenticated even though it was never used in this container before. coi does not re-copy the original tool's config, and it never touches conversation history — history is per-tool, so each assistant keeps its own transcripts across switches.
 
 Limitations (by design in v0.11.1):
 
 - Two truly concurrent launches of one name from different workspaces can race the workspace remount.
 - Two profiles sharing a `session_name` share one container regardless of their images — nothing registers a name's "owner".
 - `[[mount]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
-- With `preserve_workspace_path` the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) doesn't follow; the default `/workspace` mount keeps history continuous.
+- With `preserve_workspace_path` the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) does not follow; the default `/workspace` mount keeps history continuous.
 
 ## See Also
 

@@ -25,12 +25,12 @@ Use `coi snapshot create` when:
 
 - You are about to let the AI make sweeping changes and want a rollback point
 - You want to branch — try two different approaches from the same starting state
-- You have spent significant time building up container state (compiled deps, mise installs) and don't want to lose it
+- You have spent significant time building up container state (compiled deps, mise installs) and do not want to lose it
 
 Use `coi shell --resume` when:
 
-- You simply want to continue an interrupted conversation
-- The container state doesn't matter — only the AI context does
+- You want to continue an interrupted conversation
+- The container state does not matter — only the AI context does
 
 Snapshots persist the full container disk state. `--resume` restores only the AI tool's conversation history in a fresh container.
 
@@ -52,7 +52,7 @@ When in doubt, start with `restricted`. If package managers fail, add the requir
 - **Enable monitoring for any project you did not write** — Set `[monitoring] enabled = true` in your global `~/.coi/config.toml` so it applies everywhere, then disable per-project only if you have a specific reason.
 - **Review the audit log after suspicious sessions** — `cat ~/.coi/audit/<container-name>.jsonl` before deleting the container. Once the container is gone, the audit log is the only record.
 - **Tune thresholds for large codebases** — Projects with many large files (ML datasets, compiled artifacts) may trigger the default 50MB read threshold legitimately. Increase `file_read_threshold_mb` to reduce false positives.
-- **Don't disable `auto_pause_on_high`** — A paused container is recoverable (`coi unfreeze`). A killed process isn't. Leave auto-pause enabled and investigate before resuming.
+- **Do not disable `auto_pause_on_high`** — A paused container is recoverable (`coi unfreeze`). A killed process is not. Leave auto-pause enabled and investigate before resuming.
 
 ## Long-Running and Overnight Tasks
 
@@ -71,7 +71,7 @@ max_duration = "8h"
 
 - **Check in profile configs** — `.coi/profiles/` belongs in your repo alongside your code. New team members get a working environment without manual setup.
 - **Use pinned image versions** — Reference `coi-myproject-v1.2` not `coi-myproject` in shared profiles. Mutable image names cause drift between team members' environments.
-- **Document profiles in the README** — List available profiles and their intended use (e.g., "use `--profile research` for untrusted dependencies"). Contributors shouldn't have to read `config.toml` to understand the workflow.
+- **Document profiles in the README** — List available profiles and their intended use (e.g., "use `--profile research` for untrusted dependencies"). Contributors should not have to read `config.toml` to understand the workflow.
 - **Set resource limits in shared profiles** — Prevent runaway AI sessions from monopolising memory or I/O bandwidth on shared machines:
 
 ```toml
@@ -83,7 +83,7 @@ read = "50MiB"   # max read rate (bytes/sec)
 write = "50MiB"  # max write rate (bytes/sec)
 ```
 
-Note that `[limits.disk]` settings (`read`, `write`, `max`) are I/O **rate** limits (bytes per second), not storage caps — they keep one container from starving others of disk bandwidth, but they do not bound how much disk space a session can consume. The only size cap available is `tmpfs_size`, which limits `/tmp` only.
+The `[limits.disk]` settings (`read`, `write`, `max`) are I/O rate limits (bytes per second), not storage caps — they keep one container from starving others of disk bandwidth, but they do not bound how much disk space a session can consume. The only size cap available is `tmpfs_size`, which limits `/tmp` only.
 
 ## AI-Generated Code
 
@@ -102,8 +102,6 @@ git -c core.hooksPath=/dev/null commit --no-verify -m "ai: your message"
 - Run `coi clean --orphans` if you notice nftables rule accumulation (especially if Docker is also running on the host)
 - Run `coi image cleanup myproject- --keep 3` to prune old custom image versions
 - Check storage pool health with `coi health` — it reports per-pool free space (warning at 80% usage) and, as of v0.11.1, each pool's driver: a `dir`-driver pool is flagged because every launch re-unpacks the full image (~5-6s per unpacked GB); recreate it with zfs/btrfs (re-running `install.sh` sets one up). On `dir` pools image size is a per-session cost, so lean images pay off twice
-
----
 
 ## See Also
 

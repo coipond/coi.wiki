@@ -2,9 +2,9 @@
 
 Snapshots capture the complete state of a container at a point in time. Use them to checkpoint before a risky operation, roll back to a known-good state, or branch into experimental work from the same starting point.
 
-**Stateless snapshots** (default) capture the filesystem — installed packages, configuration changes, and any state written to the container's disk. They are fast and sufficient for most use cases.
+Stateless snapshots (default) capture the filesystem — installed packages, configuration changes, and any state written to the container's disk. They are fast and sufficient for most use cases.
 
-**Stateful snapshots** (`--stateful`) additionally capture process memory, allowing you to restore a running session exactly mid-execution. Stateful snapshots are slower to create and require the container to be running at snapshot time; stateless snapshots can be taken from a stopped or running container.
+Stateful snapshots (`--stateful`) additionally capture process memory, allowing you to restore a running session exactly mid-execution. Stateful snapshots are slower to create and require the container to be running at snapshot time; stateless snapshots can be taken from a stopped or running container.
 
 > **Note: Restore Requires a Stopped Container**
 > Before restoring any snapshot, stop the container with `coi container stop <name>`. Restoring into a running container is not supported.
@@ -44,7 +44,7 @@ coi snapshot list --format json
 coi snapshot list --json         # shorthand for --format json
 ```
 
-### Restore from Snapshot
+### Restore From Snapshot
 
 **Note:** Requires container to be stopped first (`coi container stop <name>`)
 
@@ -84,7 +84,7 @@ coi snapshot info checkpoint-1 --format json
 
 ## Container Resolution
 
-When you don't specify a container, Coi resolves it in this order:
+When you do not specify a container, Coi resolves it in this order:
 
 1. Uses `--container` flag if provided
 2. Falls back to `COI_CONTAINER` environment variable
@@ -105,7 +105,6 @@ When you don't specify a container, Coi resolves it in this order:
 - **Branching experiments** - Try different approaches from same starting point
 - **Backup** - Preserve container state before major changes
 
-
 ## Best Practices
 
 1. **Snapshot before risky operations** - Create a checkpoint before applying large refactors, running migrations, or letting the AI make sweeping changes across many files
@@ -117,8 +116,6 @@ When you don't specify a container, Coi resolves it in this order:
 4. **Clean up regularly** - Snapshots consume Incus storage pool space. Use `coi snapshot delete --all` or `coi image cleanup` to prevent accumulation
 
 5. **Snapshots are not a substitute for git** - Snapshots capture container state, not just workspace files. For code changes, commit to git; use snapshots for environment state (installed tools, build caches)
-
----
 
 ## See Also
 

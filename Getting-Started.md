@@ -51,19 +51,19 @@ cd ~/your-project
 coi shell
 ```
 
-Coi creates an isolated container, mounts your project at `/workspace` inside it, starts tmux, and launches your AI tool. You're now inside the container with your AI assistant ready to use.
+Coi creates an isolated container, mounts your project at `/workspace` inside it, starts tmux, and launches your AI tool. You are now inside the container with your AI assistant ready to use.
 
-The first session for a given project takes a few seconds to start. If startup takes tens of seconds instead, run `coi health` — a warning on the storage pool means it's on the slow `dir` driver; recreate it with zfs/btrfs (re-running `install.sh` sets one up). Subsequent sessions on the same project are faster because Coi caches setup state.
+The first session for a given project takes a few seconds to start. If startup takes tens of seconds instead, run `coi health` — a warning on the storage pool means it is on the slow `dir` driver; recreate it with zfs/btrfs (re-running `install.sh` sets one up). Subsequent sessions on the same project are faster because Coi caches setup state.
 
 ## Step 4: Do Some Work
 
-Inside the container, everything works as you'd expect. Your AI tool can read and modify files in `/workspace` (your project), run shell commands, install packages, and use the internet. What it cannot do by default:
+Inside the container, everything works as you would expect. Your AI tool can read and modify files in `/workspace` (your project), run shell commands, install packages, and use the internet. What it cannot do by default:
 
 - Access your SSH keys or home directory on the host
 - Reach other machines on your local network
 - Modify git hooks, `.vscode/`, or other supply-chain-sensitive paths
 
-When you're done, end the session cleanly from inside the container:
+When you are done, end the session cleanly from inside the container:
 
 ```bash
 close        # or: sudo poweroff
@@ -127,11 +127,9 @@ Once you have a session working, the most useful next steps are:
 - [Security Best Practices](Security-Best-Practices) - Recommended settings for working with untrusted codebases
 - [Architecture and Security Model](Architecture-and-Security-Model) - Understand what Coi protects against and where its limits are
 
----
-
 ## See Also
 
 - [Linux Setup Guide](Linux-Setup-Guide) - Platform prerequisites for Linux
 - [macOS Setup Guide](macOS-Setup-Guide) - Platform prerequisites for macOS via Colima/Lima
 - [Configuration](Configuration) - Full configuration reference
-- [Troubleshooting](Troubleshooting) - If something doesn't work as expected
+- [Troubleshooting](Troubleshooting) - If something does not work as expected

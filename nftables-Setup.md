@@ -2,7 +2,7 @@
 
 Network isolation (restricted/allowlist modes) requires nftables. If you see the error "nft is not available or passwordless sudo is not configured", you have two options.
 
-> This page covers the **egress-isolation** firewall (the FORWARD-chain rules that enforce network modes). The separate ruleset used by the security monitor is documented in [nftables Monitoring Internals](nftables-Monitoring-Internals).
+> This page covers the egress-isolation firewall (the FORWARD-chain rules that enforce network modes). The separate ruleset used by the security monitor is documented in [nftables Monitoring Internals](nftables-Monitoring-Internals).
 
 ## Option 1: Use Open Network Mode (Quick Fix)
 
@@ -14,9 +14,9 @@ mode = "open"
 
 This disables egress filtering but allows you to work immediately. If you also want Coi to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](Network-Isolation#running-without-sudo-use_sudo--false)).
 
-## Option 2: Install and Configure Nftables (Recommended)
+## Option 2: Install and Configure nftables (Recommended)
 
-Nftables provides the FORWARD chain filtering needed for network isolation. Re-running `install.sh` sets this up automatically, or do it manually:
+nftables provides the FORWARD chain filtering needed for network isolation. Re-running `install.sh` sets this up automatically, or do it manually:
 
 ```bash
 # 1. Install nftables (Ubuntu/Debian)
@@ -39,7 +39,7 @@ sudo chmod 0440 /etc/sudoers.d/coi-nft
 ## How It Works
 
 - Coi gets the container's IP address from Incus
-- Nftables rules are applied per container IP, with allow rules ordered before reject rules
+- nftables rules are applied per container IP, with allow rules ordered before reject rules
 - Restricted mode: Allow gateway, block RFC1918, allow all else
 - Allowlist mode: Allow gateway, allow specific IPs, block RFC1918, block all else
 - If `nft` is unavailable and the host's FORWARD policy is DROP, Coi falls back to iptables bridge rules so container traffic can still be forwarded

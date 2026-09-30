@@ -4,7 +4,7 @@
 
 Coi uses TOML configuration files. The primary user config lives at:
 
-```
+```text
 ~/.coi/config.toml
 ```
 
@@ -23,19 +23,20 @@ Settings are loaded in order, with later sources overriding earlier ones:
 
 Each layer only overrides the fields it explicitly sets. Unset fields inherit from the previous layer.
 
-**There is no environment-variable config layer** (as of v0.10.0): the legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed — they silently outranked explicit config. `$COI_CONFIG` itself and test/debug toggles still exist, but they *select or diagnose*, they don't configure. CLI flags are operational only (`--workspace`, `--slot`, `--resume`/`--continue`, `--profile`) and never carry configuration.
+There is no environment-variable config layer (as of v0.10.0): the legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed — they silently outranked explicit config. `$COI_CONFIG` itself and test/debug toggles still exist, but they select or diagnose, they do not configure. CLI flags are operational only (`--workspace`, `--slot`, `--resume`/`--continue`, `--profile`) and never carry configuration.
 
 ## Per-Repository Configuration
 
 Place a `.coi/config.toml` file in any repository root to auto-configure Coi for that project. When you run `coi shell` from that directory, the project config is automatically loaded.
 
 **Key points:**
+
 - Only the fields you set are overridden - everything else inherits from your user and system defaults
 - The file uses the same TOML format and sections as the user config
 - The `.coi/` directory can also contain build scripts, profile directories, and other project assets
 - Useful for teams: commit `.coi/` to the repo so every developer gets the same container image, environment, and resource limits without touching their personal config
 
-> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. Coi will refuse to start if a `.coi.toml` file is detected, displaying the migration command: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
+> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the migration command: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
 
 ### Example `.coi/config.toml`
 
@@ -73,7 +74,7 @@ max_duration = "4h"
 
 With this file in your repo root and a user config that sets `code_uid = 1000` and `group = "incus-admin"`, those user settings still apply - only `image`, `persistent`, `forward_env`, `environment`, and `limits` are overridden by the project config.
 
-### What you can set in `.coi/config.toml`
+### What You Can Set In `.coi/config.toml`
 
 Any section from the full config is valid in a project config:
 
@@ -365,7 +366,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 ## Environment Variables
 
-There is **no env-var config layer** (as of v0.10.0). The legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed entirely — a stray value in a shell profile could silently defeat explicit config. Their replacements are ordinary config keys:
+There is no env-var config layer (as of v0.10.0). The legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed entirely — a stray value in a shell profile could silently defeat explicit config. Their replacements are ordinary config keys:
 
 | Removed variable | Config replacement |
 |------------------|--------------------|
@@ -377,9 +378,9 @@ There is **no env-var config layer** (as of v0.10.0). The legacy `CLAUDE_ON_INCU
 | `COI_LIMIT_DISK_READ` / `_DISK_WRITE` | `[limits.disk] read` / `write` |
 | `COI_LIMIT_DURATION` | `[limits.runtime] max_duration` |
 
-`COI_CONFIG` still exists — it *selects* which user config file to load instead of `~/.coi/config.toml`; it doesn't configure anything itself.
+`COI_CONFIG` still exists — it selects which user config file to load instead of `~/.coi/config.toml`; it does not configure anything itself.
 
-Two diagnostic env vars also exist and, like `COI_CONFIG`, never configure anything — they only *observe*: `COI_TIMING_DEBUG=1` prints a startup timing breakdown to stderr at exit, and `COI_TIMING_DEBUG_JSON=<path>` writes the same data as JSON. See [Profiling Slow Startup](Troubleshooting#profiling-slow-startup) in Troubleshooting.
+Two diagnostic env vars also exist and, like `COI_CONFIG`, never configure anything — they only observe: `COI_TIMING_DEBUG=1` prints a startup timing breakdown to stderr at exit, and `COI_TIMING_DEBUG_JSON=<path>` writes the same data as JSON. See [Profiling Slow Startup](Troubleshooting#profiling-slow-startup) in Troubleshooting.
 
 ## CLI Flags
 
@@ -418,7 +419,7 @@ coi shell --container NAME # Target specific container
 
 Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
 
-See the **[Sandbox Context](Sandbox-Context)** wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom (or JSON) context file.
+See the [Sandbox Context](Sandbox-Context) wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom (or JSON) context file.
 
 ## Mounting Additional Files
 
@@ -474,13 +475,13 @@ readonly = true
 | opencode global AGENTS.md | `~/.config/opencode/AGENTS.md` | `/home/code/.config/opencode/AGENTS.md` |
 | Shared coding standards | `~/my-standards` | `/home/code/standards` |
 
-**Do not mount** the entire `~/.config/opencode` or `~/.claude` directory - Coi manages those automatically and mounting over them will cause config files to be wiped on both host and container.
+Do not mount the entire `~/.config/opencode` or `~/.claude` directory - Coi manages those automatically and mounting over them will cause config files to be wiped on both host and container.
 
-### Per-mount UID/GID shifting
+### Per-Mount UID/GID Shifting
 
-By default Coi decides UID/GID shifting once per session and applies the same decision to the workspace and every configured mount, so files usually appear owned by the container's `code` user. On some setups a mount can instead show up owned by `nobody:nogroup` (UID 65534) — readable and executable, but **not writable** by `code`. This happens when the mount is attached without idmap shifting, e.g. a writable directory a downstream tool expects to write into:
+By default Coi decides UID/GID shifting once per session and applies the same decision to the workspace and every configured mount, so files usually appear owned by the container's `code` user. On some setups a mount can instead show up owned by `nobody:nogroup` (UID 65534) — readable and executable, but not writable by `code`. This happens when the mount is attached without idmap shifting, e.g. a writable directory a downstream tool expects to write into:
 
-```
+```text
 $ stat /coipond
 Access: (0775/drwxrwxr-x)  Uid: (65534/nobody)   Gid: (65534/nogroup)
 $ date +%s > /coipond/stops.log
@@ -500,15 +501,13 @@ shift = true      # force an idmapped mount → host files show up owned by `cod
 - **`shift = false`** — opt this mount out of shifting.
 - **unset** (default) — inherit the session-wide decision the workspace uses. Leave it unset unless you have a specific reason; the default is correct for the vast majority of mounts.
 
-**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When Coi maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, a Colima/Lima guest that maps UIDs itself, `disable_shift = true`, or a source filesystem that can't do idmapped mounts (FUSE-family, 9p) — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is **ignored, with a warning**. In those environments the mount is already writable by `code` without any override.
+**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When Coi maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, a Colima/Lima guest that maps UIDs itself, `disable_shift = true`, or a source filesystem that cannot do idmapped mounts (FUSE-family, 9p) — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is ignored, with a warning. In those environments the mount is already writable by `code` without any override.
 
 ## Profiles
 
 Profiles are self-contained directories that bundle image, tool, limits, mounts, build scripts, context files, and environment into named templates. Use `coi shell --profile NAME` to activate one.
 
-See the **[Profiles](Profiles)** wiki page for complete documentation including config reference, inheritance, context files, build scripts, and the `create`/`edit`/`delete` commands.
-
----
+See the [Profiles](Profiles) wiki page for complete documentation including config reference, inheritance, context files, build scripts, and the `create`/`edit`/`delete` commands.
 
 ## See Also
 

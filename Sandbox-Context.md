@@ -49,8 +49,8 @@ context_json = true                      # also write ~/SANDBOX_CONTEXT.json
 context_json_file = "~/my-context.json"  # optional: use your own file instead of the built-in template
 ```
 
-Custom context files (`context_file` / `context_json_file`) are honored **only
-from trusted-scope config** (`~/.coi/config.toml` / `$COI_CONFIG`), not from an
+Custom context files (`context_file` / `context_json_file`) are honored only
+from trusted-scope config (`~/.coi/config.toml` / `$COI_CONFIG`), not from an
 untrusted project `./.coi/config.toml`.
 
 ## See Also

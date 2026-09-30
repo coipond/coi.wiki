@@ -1,4 +1,4 @@
-Welcome to the **Coi** (Code on Incus) wiki. Coi is a session manager that runs AI coding tools (Claude Code, opencode, Codex, pi, omp, and more) inside isolated Incus system containers — with credential protection, network controls, and real-time security monitoring built in.
+Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI coding tools (Claude Code, opencode, Codex, pi, omp, and more) inside isolated Incus system containers — with credential protection, network controls, and real-time security monitoring built in.
 
 > **New to Coi?** Start with [Getting Started](Getting-Started) for a step-by-step walkthrough, then read [Architecture and Security Model](Architecture-and-Security-Model) to understand what Coi protects against and how.
 
@@ -31,7 +31,7 @@ Welcome to the **Coi** (Code on Incus) wiki. Coi is a session manager that runs 
 - **[Resource Usage (`coi top`)](Resource-Usage)** - Live CPU, memory, disk, and network usage per container and process
 
 ### Security
-- **[Threat Model: Containment Limits](Threat-Model-Containment-Limits)** - What the shared-kernel boundary does and doesn't contain, and the kernel attack-surface hardening flags
+- **[Threat Model: Containment Limits](Threat-Model-Containment-Limits)** - What the shared-kernel boundary does and does not contain, and the kernel attack-surface hardening flags
 - **[Security Monitoring](Security-Monitoring)** - Real-time threat detection and automated response (the detection engine)
 - **[Audit Log](Audit-Log)** - On-disk audit log format, field reference, and `coi audit` live streaming
 - **[Session Logs](Session-Logs)** - Coi operational logs and `coi logs` command

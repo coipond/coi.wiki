@@ -79,8 +79,6 @@ When pulling files, the reverse shift applies: files owned by `code` inside the 
 > **Note: Pushing to System Paths**
 > Pushing files to paths outside `/home/code` and `/workspace` (e.g., `/usr/local/bin`) may require the file to be owned by root inside the container. Use `coi container exec <name> -- chown root:root /path/to/file` after pushing if the tool requires root ownership.
 
----
-
 ## See Also
 
 - [Container Operations](Container-Operations) - Full list of container management commands

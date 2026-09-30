@@ -17,7 +17,7 @@ coi build
 coi shell
 ```
 
-The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage automatically (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests use btrfs). The sections below cover manual setup for cases where the script can't auto-detect your environment.
+The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage automatically (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests use btrfs). The sections below cover manual setup for cases where the script cannot auto-detect your environment.
 
 ## Arch Linux / CachyOS / Manjaro
 
@@ -41,9 +41,9 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You **must** log out and back in for the group change to take effect. Coi runs `incus` directly and requires the `incus-admin` group to be active in your session. Alternatively, run `newgrp incus-admin` to activate the group in your current shell without logging out. You can verify with: `groups | grep incus-admin`.
+> **Important:** You must log out and back in for the group change to take effect. Coi runs `incus` directly and requires the `incus-admin` group to be active in your session. Alternatively, run `newgrp incus-admin` to activate the group in your current shell without logging out. You can verify with: `groups | grep incus-admin`.
 
-**Note:** Some Arch-based distributions may also require the `incus` group (in addition to `incus-admin`). If you get permission errors, try: `sudo usermod -aG incus,incus-admin $USER`.
+Some Arch-based distributions may also require the `incus` group (in addition to `incus-admin`). If you get permission errors, try: `sudo usermod -aG incus,incus-admin $USER`.
 
 ### Initialize Incus
 
@@ -63,7 +63,7 @@ incus profile device add default eth0 nic name=eth0 network=incusbr0
 
 ### Fix Subordinate UID/GID Mapping
 
-Arch does not ship with subordinate UID/GID ranges for root by default. Without this, Incus cannot create unprivileged containers and you'll see:
+Arch does not ship with subordinate UID/GID ranges for root by default. Without this, Incus cannot create unprivileged containers and you will see:
 
 > "System doesn't have a functional idmap setup"
 
@@ -110,7 +110,7 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You **must** log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
+> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
 
 ```bash
 sudo incus admin init --auto
@@ -120,14 +120,14 @@ sudo incus admin init --auto
 
 Coi's network isolation needs `nft` with passwordless sudo (`nft` is already present on Fedora; the install script or the sudoers rule from the Arch section above sets up the rest).
 
-Fedora also ships with firewalld enabled by default, which can block traffic on the Incus bridge. If containers can't get IP addresses or reach the internet, add the bridge to the trusted zone:
+Fedora also ships with firewalld enabled by default, which can block traffic on the Incus bridge. If containers cannot get IP addresses or reach the internet, add the bridge to the trusted zone:
 
 ```bash
 sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
 
-On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset quadratically with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
 
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
@@ -158,7 +158,7 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You **must** log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
+> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
 
 ```bash
 sudo incus admin init --auto
@@ -166,14 +166,14 @@ sudo incus admin init --auto
 
 Coi's network isolation needs `nft` with passwordless sudo (see the Arch section above, or re-run `install.sh`).
 
-Firewalld is the default firewall on openSUSE and can block traffic on the Incus bridge. If containers can't get IP addresses, add the bridge to the trusted zone:
+Firewalld is the default firewall on openSUSE and can block traffic on the Incus bridge. If containers cannot get IP addresses, add the bridge to the trusted zone:
 
 ```bash
 sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
 
-On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset quadratically with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
 
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
@@ -190,7 +190,7 @@ sudo systemctl reload NetworkManager
 
 Ubuntu and Debian are the primary target for Coi. The install script handles everything automatically.
 
-**Note:** Ubuntu ships Incus 6.0.x in its main repository. Coi recommends Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) for full idmapped-mount support. Since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — Coi converts the container to `raw.idmap` and retries automatically on every start path — so an older Incus degrades gracefully rather than fatally.
+Ubuntu ships Incus 6.0.x in its main repository. Coi recommends Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) for full idmapped-mount support. Since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — Coi converts the container to `raw.idmap` and retries automatically on every start path — so an older Incus degrades gracefully rather than fatally.
 
 ```bash
 sudo apt install -y incus
@@ -198,7 +198,7 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You **must** log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
+> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`.
 
 ```bash
 sudo incus admin init --auto
@@ -218,7 +218,7 @@ echo "root:1000000:1000000000" | sudo tee -a /etc/subgid
 sudo systemctl restart incus.service
 ```
 
-### Containers Can't Get IP Addresses
+### Containers Cannot Get IP Addresses
 
 If your distro runs firewalld (Fedora, openSUSE), ensure the Incus bridge is in the trusted zone:
 
@@ -227,7 +227,7 @@ sudo firewall-cmd --zone=trusted --add-interface=incusbr0 --permanent
 sudo firewall-cmd --reload
 ```
 
-On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset **quadratically** with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
+On firewalld hosts, also stop NetworkManager from enrolling container veths into firewalld zones — leaked registrations grow the firewall ruleset quadratically with every container launched ([#695](https://github.com/mensfeld/coi/issues/695); the install script does this automatically as of v0.11.2, manual installs should add it):
 
 ```ini
 # /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
@@ -264,8 +264,6 @@ coi health --verbose
 ```
 
 This checks Incus setup, permissions, security posture, network configuration, and monitoring prerequisites.
-
----
 
 ## See Also
 

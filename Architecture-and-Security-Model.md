@@ -44,14 +44,14 @@ What is mounted into the container:
 - Your workspace directory (read-write)
 - Essential AI tool config files (credentials, settings) - copied in at session start, not bind-mounted from your live home directory
 
-What is **not** accessible inside the container by default:
+What is not accessible inside the container by default:
 
 - Your SSH keys and `~/.ssh`
 - Your home directory
 - Your shell environment variables (must be explicitly forwarded via `forward_env`)
 - Any other host filesystem path
 
-File ownership is handled automatically: Coi selects per container between Incus idmapped (`shift=true`) mounts and a `raw.idmap` mapping, checking each mount source's filesystem before start (FUSE-family/9p sources get `raw.idmap`) and falling back automatically when a kernel or filesystem can't do idmapped mounts. Either way the AI tool sees files owned by its `code` user without any manual `chown` or privilege escalation. On macOS VM hosts (Colima/Lima/OrbStack) see the [macOS Setup Guide](macOS-Setup-Guide) for the mechanism details.
+File ownership is handled automatically: Coi selects per container between Incus idmapped (`shift=true`) mounts and a `raw.idmap` mapping, checking each mount source's filesystem before start (FUSE-family/9p sources get `raw.idmap`) and falling back automatically when a kernel or filesystem cannot do idmapped mounts. Either way the AI tool sees files owned by its `code` user without any manual `chown` or privilege escalation. On macOS VM hosts (Colima/Lima/OrbStack) see the [macOS Setup Guide](macOS-Setup-Guide) for the mechanism details.
 
 ### Credential Isolation
 
@@ -123,7 +123,7 @@ Use persistent mode (`[container] persistent = true` in config or a profile) whe
 
 ## How the Pieces Fit Together
 
-```
+```text
 Host machine
 ├── Incus system container
 │   ├── systemd (init)
@@ -171,8 +171,6 @@ Coi is probably overkill when:
 - You are running a purely generative AI (no tool use, no shell access)
 - You fully trust the codebase and have no sensitive credentials on your machine
 - You only need filesystem isolation and have no threat model for network or supply-chain attacks
-
----
 
 ## See Also
 

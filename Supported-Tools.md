@@ -4,7 +4,7 @@ Coi supports multiple AI coding assistants through a pluggable tool abstraction.
 
 ## Currently Supported
 
-### Claude Code (default)
+### Claude Code (Default)
 
 Anthropic's official CLI tool for AI-assisted coding.
 
@@ -20,6 +20,7 @@ name = "claude"
 ```
 
 **Configuration:**
+
 - Config directory: `~/.claude/`
 - Session storage: `~/.coi/sessions-claude/`
 - Resume: `coi shell --resume` (auto-continues last conversation)
@@ -39,6 +40,7 @@ effort_level = "medium"  # "low", "medium", "high", "xhigh", "max", or "auto"
 The `effort_level` setting controls Claude's response thoroughness. By default it is unset, leaving the user in control of the effort level interactively inside Claude; when set, Coi injects the configured level into the session. Either way, Coi suppresses the interactive effort selection prompt during autonomous shell sessions.
 
 **Requirements:**
+
 - Claude account (shows login screen if not authenticated)
 - API access via Anthropic or AWS Bedrock
 
@@ -55,12 +57,14 @@ name = "opencode"
 A per-tool [profile](Profiles) is the ergonomic equivalent of the removed `--tool` flag: `coi shell --profile opencode-dev` carries the tool's whole setup, not just its name.
 
 **Configuration:**
+
 - Config file: `~/.config/opencode/opencode.json` (XDG-compliant location)
 - Session storage: `.opencode/` in workspace directory (SQLite database)
 - Resume: `coi shell --resume` with `[tool] name = "opencode"` configured (or `--continue`, both are aliases)
 
 **Requirements:**
-- API key required (unlike Claude, opencode won't start without one)
+
+- API key required (unlike Claude, opencode will not start without one)
 - Set `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` environment variable
 - Or configure in `~/.opencode.json`:
 
@@ -95,6 +99,7 @@ name = "pi"
 ```
 
 **Configuration:**
+
 - Config directory: `~/.pi/agent/`
 - Essential config files copied from host: `settings.json`, `models.json`, `auth.json`, `AGENTS.md`
 - Session storage: redirected to `.pi-sessions/` in the workspace (via `PI_CODING_AGENT_SESSION_DIR`) so sessions survive ephemeral container recreation
@@ -103,6 +108,7 @@ name = "pi"
 **Context injection:** pi has no permission-bypass system (it runs autonomously without a permission gate), so `permission_mode` is effectively a no-op. Sandbox context is injected by symlinking `~/.pi/agent/APPEND_SYSTEM.md` to `~/SANDBOX_CONTEXT.md` — pi appends `APPEND_SYSTEM.md` to its system prompt without replacing your `AGENTS.md`.
 
 **Requirements:**
+
 - pi authenticated (`auth.json`) or an API key forwarded via `forward_env`
 
 ### omp (Oh My Pi)
@@ -126,6 +132,7 @@ coi build --force
 ```
 
 **Configuration:**
+
 - Config directory: `~/.omp/`
 - Session storage: redirected to the workspace mount (via `OMP_SESSION_DIR`) so sessions survive ephemeral container recreation — the same mechanism `pi` uses
 - Context injection: the sandbox context is wired into omp's config dir at `~/.omp/APPEND_SYSTEM.md` (appended to omp's system prompt, like pi's `APPEND_SYSTEM.md`)
@@ -162,14 +169,15 @@ If your configured tool is missing from the image, coi warns before launch rathe
 **Permission mode:** `bypass` (default) maps to `--dangerously-bypass-approvals-and-sandbox` - the Incus container is the sandbox, codex's own Landlock sandbox may not work nested inside it, and the flag also skips the first-run folder-trust prompt. `interactive` keeps codex's own approval prompts (`-s workspace-write -a on-request`).
 
 **Configuration:**
+
 - Config directory: `~/.codex/`
 - Host files seeded into the container: `auth.json`, `config.toml`, `AGENTS.md` (via the same credential catalog claude/opencode/pi use).
-- Unlike the others there is **no settings-file injection** - codex config is TOML while coi's settings merge is JSON-only, so `config.toml` is copied verbatim and everything coi controls is passed as launch flags (centralized in `CodexTool.BuildCommand`).
+- Unlike the others there is no settings-file injection - codex config is TOML while coi's settings merge is JSON-only, so `config.toml` is copied verbatim and everything coi controls is passed as launch flags (centralized in `CodexTool.BuildCommand`).
 - Context injection: the sandbox context block is written into `~/.codex/AGENTS.md` (container-global - never the workspace `AGENTS.md`, which lives on the host bind-mount).
 - Resume: `coi shell --resume` discovers the newest `sessions/**/rollout-*.jsonl` UUID and runs `codex resume <uuid>`, falling back to `codex resume --last`.
-- The workspace `.codex/config.toml` is a protected path (read-only + placeholder), like `.claude/settings.json`, so a contained agent can't plant a host-auto-executed command (notify hooks, MCP launchers).
+- The workspace `.codex/config.toml` is a protected path (read-only + placeholder), like `.claude/settings.json`, so a contained agent cannot plant a host-auto-executed command (notify hooks, MCP launchers).
 
-**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. If the host stores credentials in the OS keyring (no `auth.json`) or you've never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow can't work in a container because its OAuth localhost callback is unreachable from the host browser.
+**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. If the host stores credentials in the OS keyring (no `auth.json`) or you have never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow cannot work in a container because its OAuth localhost callback is unreachable from the host browser.
 
 ## Passing API Keys
 
@@ -188,7 +196,7 @@ forward_env = ["ANTHROPIC_API_KEY"]
 
 ## Tool Selection
 
-Tool selection is config-only (as of v0.10.0 — the `--tool` flag was removed). For per-invocation switching, use a per-tool [profile](Profiles): `coi shell --profile opencode-dev`. To switch tools *inside one persistent container* (keeping its code and packages), give two per-tool profiles the same `[container] session_name` — see [Running a different AI tool in the same container](Container-Lifecycle-and-Sessions#running-a-different-ai-tool-in-the-same-container-v012).
+Tool selection is config-only (as of v0.10.0 — the `--tool` flag was removed). For per-invocation switching, use a per-tool [profile](Profiles): `coi shell --profile opencode-dev`. To switch tools inside one persistent container (keeping its code and packages), give two per-tool profiles the same `[container] session_name` — see [Running a different AI tool in the same container](Container-Lifecycle-and-Sessions#running-a-different-ai-tool-in-the-same-container-v012).
 
 ### Per-Project (.coi/config.toml)
 
@@ -211,7 +219,7 @@ name = "opencode"
 
 ## Tool Credentials and Third-Party Providers
 
-The credential files each built-in tool needs (listed under "Configuration" above) come from Coi's embedded **credential catalog** and are copied into fresh containers automatically — pushed, chowned to the container user, never bind-mounted. As of v0.10.0 the same catalog serves tools that *aren't* Coi-managed AI tools: a profile or config can reference a named bundle, or declare an ad-hoc file, via `[[credentials]]`:
+The credential files each built-in tool needs (listed under "Configuration" above) come from Coi's embedded credential catalog and are copied into fresh containers automatically — pushed, chowned to the container user, never bind-mounted. As of v0.10.0 the same catalog serves tools that are not Coi-managed AI tools: a profile or config can reference a named bundle, or declare an ad-hoc file, via `[[credentials]]`:
 
 ```toml
 # e.g. a profile that runs Claude through Ollama Cloud
@@ -223,7 +231,7 @@ See [Configuration](Configuration) for the ad-hoc form and the trust model (ad-h
 
 ## Permission Mode
 
-By default, Coi bypasses all permission prompts inside containers so tools run autonomously. If you prefer a **human-in-the-loop** workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
+By default, Coi bypasses all permission prompts inside containers so tools run autonomously. If you prefer a human-in-the-loop workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
 
 ```toml
 # .coi/config.toml or ~/.coi/config.toml
@@ -237,10 +245,11 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 | `interactive` | No bypass flag or settings - Claude asks before running commands, and **auto mode stays selectable in-session** (Shift+Tab) | No permission bypass injected - opencode asks before running commands |
 
 **Notes:**
+
 - This is a cross-cutting setting that applies to whichever tool is active
 - Effort level settings (for Claude) are always injected regardless of permission mode
 - Empty or omitted value defaults to `"bypass"` for backward compatibility
-- **Auto mode under `interactive` (as of v0.12.0, #764):** earlier versions also wrote a Claude Code *managed-settings* policy (`disableAutoMode`) whenever the tool was Claude — the highest-precedence tier, un-overridable by any user setting — which stripped auto mode from the in-session Shift+Tab cycle *even under `interactive`*. That policy is now written only under `bypass`. So `interactive` is a genuinely interactive session: you get manual approval prompts by default and can opt into auto mode yourself. `bypass` is unchanged (the policy still suppresses Claude's startup auto-mode prompt).
+- **Auto mode under `interactive` (as of v0.12.0, #764):** earlier versions also wrote a Claude Code managed-settings policy (`disableAutoMode`) whenever the tool was Claude — the highest-precedence tier, un-overridable by any user setting — which stripped auto mode from the in-session Shift+Tab cycle even under `interactive`. That policy is now written only under `bypass`. So `interactive` is a genuinely interactive session: you get manual approval prompts by default and can opt into auto mode yourself. `bypass` is unchanged (the policy still suppresses Claude's startup auto-mode prompt).
 
 ## Adding New Tools
 
@@ -260,8 +269,6 @@ Coi injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONT
 - **Cursor** - AI-first code editor (CLI mode)
 
 The tool abstraction layer makes it easy to add support for new AI coding assistants as they become available.
-
----
 
 ## See Also
 

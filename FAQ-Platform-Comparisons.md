@@ -1,10 +1,10 @@
 # FAQ: Platform Comparisons
 
-Common questions about how Coi compares to other isolation and containerisation approaches.
+Common questions about how Coi compares to other isolation and containerization approaches.
 
-## Why not just use Docker with a volume?
+## Why Not Just Use Docker With a Volume?
 
-A Docker container with a volume mount gives you filesystem isolation - but that's only one layer of defense, and not the most important one for AI agents.
+A Docker container with a volume mount gives you filesystem isolation - but that is only one layer of defense, and not the most important one for AI agents.
 
 | Capability | Docker + Volume | Coi |
 |------------|----------------|-----|
@@ -26,7 +26,7 @@ Docker gives you a box. Coi gives you a box with [security monitoring](Security-
 
 Additionally, Docker application containers run a single process without an init system. Coi uses Incus system containers with full systemd, which means Docker, systemd services, and other system-level tools work natively inside the container without privileged mode.
 
-## How is Coi different from Docker Sandboxes?
+## How Is Coi Different From Docker Sandboxes?
 
 Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on macOS/Windows. On Linux, it falls back to traditional containers. Coi is built specifically for Linux using Incus system containers:
 
@@ -36,25 +36,25 @@ Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on
 
 Beyond architectural differences, Coi includes a [security monitoring](Security-Monitoring) layer that Docker Sandboxes lack entirely. Coi monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and uses kernel-level nftables rules to detect and block suspicious network connections (C2 ports, cloud metadata endpoints, private network access). Threats trigger automated responses - HIGH severity events pause the container, CRITICAL events kill it - with all events logged to JSONL audit files for forensic review.
 
-## How is Coi different from DevContainers?
+## How Is Coi Different From DevContainers?
 
 **Purpose:** DevContainers are for setting up development environments. Coi is for securely running AI coding tools that need broad system access.
 
 **Security model:**
 
 - **DevContainers** - Your code runs in the container, but typically with your host credentials mounted
-- **Coi** - AI tools run in isolated containers **without** your credentials. Only your workspace is mounted, nothing else unless explicitly configured
+- **Coi** - AI tools run in isolated containers without your credentials. Only your workspace is mounted, nothing else unless explicitly configured
 
 **Architecture:**
 
 - **DevContainers** - Application containers (Docker) without init systems
 - **Coi** - System containers (Incus) with full systemd, can run Docker inside
 
-Coi also includes [security monitoring](Security-Monitoring) that doesn't exist in the DevContainers ecosystem. Real-time process, filesystem, and kernel-level network monitoring detect threats like reverse shells, data exfiltration, and C2 connections - with automated container pause/kill responses based on threat severity.
+Coi also includes [security monitoring](Security-Monitoring) that does not exist in the DevContainers ecosystem. Real-time process, filesystem, and kernel-level network monitoring detect threats like reverse shells, data exfiltration, and C2 connections - with automated container pause/kill responses based on threat severity.
 
-## How is Coi different from Distrobox?
+## How Is Coi Different From Distrobox?
 
-[Distrobox](https://github.com/89luca89/distrobox) is designed to feel like you're **not** in a container. It shares the host's home directory, network stack, display server, and often the entire filesystem. This is great for running desktop applications from different distros, but it's the **opposite** of what you want for an AI coding agent.
+[Distrobox](https://github.com/89luca89/distrobox) is designed to feel like you are not in a container. It shares the host's home directory, network stack, display server, and often the entire filesystem. This is great for running desktop applications from different distros, but it is the opposite of what you want for an AI coding agent.
 
 | Aspect | Distrobox | Coi |
 |--------|-----------|-----|
@@ -67,9 +67,9 @@ Coi also includes [security monitoring](Security-Monitoring) that doesn't exist 
 
 Running an AI agent in Distrobox is essentially the same as running it directly on your host - it can access your SSH keys, read your `.env` files, reach your local network, and modify git hooks. Coi isolates all of these by default and adds [security monitoring](Security-Monitoring) to detect malicious behavior in real time.
 
-## Can I use Lima/limactl or a plain VM instead of Coi?
+## Can I Use Lima/limactl or a Plain VM Instead of Coi?
 
-You can run AI tools inside any Linux VM, but a plain VM provides only **isolation** - no security monitoring, no credential protection, no session management.
+You can run AI tools inside any Linux VM, but a plain VM provides only isolation - no security monitoring, no credential protection, no session management.
 
 | Capability | Plain VM (Lima/etc.) | Coi |
 |------------|---------------------|-----|
@@ -84,7 +84,7 @@ You can run AI tools inside any Linux VM, but a plain VM provides only **isolati
 | **Startup time** | 30-60 seconds | 1-2 seconds |
 | **Resource overhead** | Full VM (kernel + OS) | Container (shared kernel) |
 
-Coi's value is not just isolation - it's the [security monitoring](Security-Monitoring) layer that detects and responds to threats in real time. A VM is a locked room; Coi is a locked room with security cameras, motion sensors, and an automated response system.
+Coi's value is not just isolation - it is the [security monitoring](Security-Monitoring) layer that detects and responds to threats in real time. A VM is a locked room; Coi is a locked room with security cameras, motion sensors, and an automated response system.
 
 ## Quick Comparison: Coi vs. Other Tools
 
@@ -99,8 +99,6 @@ Coi's value is not just isolation - it's the [security monitoring](Security-Moni
 | **Bare metal** | Direct execution | ❌ No (full access) | ❌ No | Manual | None | Maximum performance, trusted environments |
 
 **Choose Coi if:** You want AI to modify code without credential exposure, with real-time [security monitoring](Security-Monitoring), automatic session management, and strong isolation.
-
----
 
 ## See Also
 

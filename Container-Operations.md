@@ -29,12 +29,12 @@ coi list --json                    # shorthand for --format json (see below)
 #   coi-abc12345-2 (persistent)  - will be kept for reuse
 ```
 
-### JSON output: `--json`
+### JSON Output: `--json`
 
-Every command that offers `--format text|json` also accepts **`--json`** as a
+Every command that offers `--format text|json` also accepts `--json` as a
 convenience alias for `--format json` (matching the `--json` that `coi top` and
 `coi monitor` already had). `--format` remains the canonical selector; when both
-are given, **`--json` wins** over `--format text`.
+are given, `--json` wins over `--format text`.
 
 ```bash
 coi list --json
@@ -52,7 +52,7 @@ coi version --json
 ```
 
 > **Exception:** `coi container exec` has its own `--format json|raw` (a different
-> choice — how to frame the captured output, not text-vs-json), so it does **not**
+> choice — how to frame the captured output, not text-vs-json), so it does not
 > take `--json`.
 
 ### Kill Containers
@@ -170,6 +170,7 @@ coi container list --format=json
 ```
 
 **Use Cases:**
+
 - **Automation** - Query container state in scripts
 - **Monitoring** - Check container status programmatically
 - **Integration** - Parse container info in other tools
@@ -318,8 +319,6 @@ For entries that should be present on every launch, declare them in `[[network.h
 - **Debugging** - Direct container access for troubleshooting
 - **Custom workflows** - Build specialized container workflows
 - **Testing** - Create test environments programmatically
-
----
 
 ## See Also
 

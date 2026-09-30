@@ -1,6 +1,6 @@
 # Self-Update
 
-Update documentation now lives on a dedicated page: **[Updating Coi](Updating-Coi)**.
+Update documentation now lives on a dedicated page: [Updating Coi](Updating-Coi).
 
 ```bash
 coi update            # update the binary AND the detection databases
@@ -9,8 +9,6 @@ coi update patterns   # update the GTFOBins + Sigma databases only
 ```
 
 See [Updating Coi](Updating-Coi) for how the update works, checksum verification, updating the detection databases, and what to do after updating.
-
----
 
 ## See Also
 

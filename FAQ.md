@@ -30,8 +30,6 @@ Browse by category or use the troubleshooting quick links below.
 
 [Join the Coi community on Slack](https://slack.karafka.io) for live discussion and support.
 
----
-
 ## See Also
 
 - [Troubleshooting](Troubleshooting) - Diagnosis steps for common operational issues

@@ -103,7 +103,7 @@ coi unfreeze
 
 **Note:** Only containers in the Frozen state can be unfrozen. Review the audit log before unfreezing to understand what triggered the pause.
 
-### Preserving a killed container for forensics (`forensics_on_kill`)
+### Preserving a Killed Container for Forensics (`forensics_on_kill`)
 
 An auto-kill fires exactly when the container's state is most worth
 investigating — but by default the killed (ephemeral) container is deleted, so
@@ -117,7 +117,7 @@ forensics_on_kill = true    # opt-in; default false
 ```
 
 When enabled, the responder copies the still-running container to a stopped,
-non-ephemeral `<container>-forensics-<timestamp>` **before** the kill, so the
+non-ephemeral `<container>-forensics-<timestamp>` before the kill, so the
 on-disk state at the moment of the threat survives the response ("snapshot
 state for investigation before deactivating", per Trail of Bits'
 [VMs won't contain cyber-capable agents](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/)).
@@ -131,8 +131,8 @@ incus delete --force <name>               # dispose when finished
 ```
 
 At most 3 copies are kept per container (oldest pruned) so repeated incidents
-can't fill the pool; on a btrfs/zfs pool each copy is a near-instant COW
-reflink. It is **off by default** because preserving a container on every kill
+cannot fill the pool; on a btrfs/zfs pool each copy is a near-instant COW
+reflink. It is off by default because preserving a container on every kill
 would otherwise accumulate stopped containers — enable it deliberately when you
 want post-incident forensics.
 
@@ -170,7 +170,7 @@ All security events are written to a structured JSON Lines audit log
 This is the forensic record of what the monitor detected — it persists after the
 container is gone and is queryable with `jq`/`grep`.
 
-➡️ See the dedicated **[Audit Log](Audit-Log)** page for the on-disk format, the full
+➡️ See the dedicated [Audit Log](Audit-Log) page for the on-disk format, the full
 field reference, and the `coi audit` command (dump/follow modes, event sources,
 filtering, tuning).
 
@@ -247,7 +247,7 @@ log_dns_queries = true            # Separate DNS logging
 
 The `coi health` command verifies monitoring prerequisites:
 
-```
+```text
 MONITORING:
   [OK]   nftables           Available and configured
   [OK]   systemd journal    Access granted (systemd-journal group)
@@ -267,7 +267,7 @@ MONITORING:
 
 4. **Use network isolation together** - Combine monitoring with [Network Isolation](Network-Isolation) for defense-in-depth
 
-5. **Don't disable auto_pause without good reason** - It's your last line of defense against active threats
+5. **Do not disable auto_pause without good reason** - It is your last line of defense against active threats
 
 6. **Investigate before unfreezing** - When a container is paused, check `~/.coi/audit/<container-name>.jsonl` before using `coi unfreeze`
 
@@ -276,14 +276,14 @@ MONITORING:
 The monitoring system can detect both read-based and write-based exfiltration attempts:
 
 **Read-based exfiltration** (agent reads sensitive files):
-```
+```bash
 # Agent tries to read all source files
 find . -name "*.py" -exec cat {} \;
 # → Triggers HIGH threat if total read exceeds threshold
 ```
 
 **Write-based exfiltration** (agent packages data for transfer):
-```
+```bash
 # Agent creates archive for exfiltration
 tar -czf /tmp/data.tar.gz /workspace
 # → Triggers HIGH threat when write exceeds threshold
@@ -335,13 +335,15 @@ See the configuration section above for how to enable monitoring.
 
 2. Look for HIGH-level threats that triggered the pause
 
-3. If it's a false positive (e.g., legitimate large file operation), you can:
+3. If it is a false positive (e.g., legitimate large file operation), you can:
+
    - Increase the threshold in config
    - Unfreeze the container: `coi unfreeze <name>`
 
 ### NFT rules not cleaned up
 
 NFT monitoring rules are automatically cleaned up when containers are:
+
 - Killed via `coi kill`
 - Stopped via `coi shutdown`
 - Auto-killed by the security responder
@@ -350,8 +352,6 @@ If rules persist after container deletion, run:
 ```bash
 coi clean --orphans
 ```
-
----
 
 ## See Also
 

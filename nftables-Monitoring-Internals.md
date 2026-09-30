@@ -3,15 +3,15 @@
 > **Technical deep-dive.** This page documents the internals of Coi's nftables
 > network monitoring — the LOG-rule layout, kernel log format, detection
 > pipeline, and threat model. For user-facing setup and configuration, see
-> **[Security Monitoring](Security-Monitoring)**.
+> [Security Monitoring](Security-Monitoring).
 
 ## Overview
 
-Coi's nftables-based network monitoring provides **event-driven, kernel-level visibility** into all container network activity. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures **every network event** at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
+Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into all container network activity. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures every network event at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
 
 ## Architecture
 
-```
+```text
 Container Network Activity
     ↓
 ip filter FORWARD chain (kernel)
@@ -32,14 +32,17 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 ### Network Threats (Real-Time)
 
 **CRITICAL Level:**
+
 - **Metadata endpoint access** - `169.254.169.254` (cloud provider metadata)
 - **Suspicious ports** - 4444, 5555, 1234, 31337, 12345 (common C2/backdoor ports)
 
 **HIGH Level:**
+
 - **RFC1918 private networks** - 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 (should be blocked by firewall)
 - **Allowlist violations** - Connections outside configured allowlist (in allowlist mode)
 
 **WARNING Level:**
+
 - **DNS query anomalies** - Queries to unexpected DNS servers
 - **High DNS volume** - >100 queries/minute (potential DNS tunneling)
 
@@ -113,7 +116,7 @@ lima_host = ""                   # For macOS: "lima-default" (empty for Linux)
 
 ### Rate Limiting Strategy
 
-NFT monitoring uses **tiered rate limiting** to prevent log explosion:
+NFT monitoring uses tiered rate limiting to prevent log explosion:
 
 1. **Unlimited** - Always logged:
    - Suspicious traffic (metadata, RFC1918, C2 ports)
@@ -128,7 +131,7 @@ This ensures critical threats are never missed while preventing performance impa
 
 ### nftables LOG Rules
 
-When a container starts, Coi **inserts** LOG rules at the top of the `ip filter FORWARD` chain (nftables has no per-rule priority — only chains carry one; `nft insert` places these ahead of any later verdict rules):
+When a container starts, Coi inserts LOG rules at the top of the `ip filter FORWARD` chain (nftables has no per-rule priority — only chains carry one; `nft insert` places these ahead of any later verdict rules):
 
 ```bash
 # Rule 1: Always log suspicious destinations (no rate limit)
@@ -150,18 +153,20 @@ nft insert rule ip filter FORWARD \
 ```
 
 **Key Points:**
-- LOG rules sit at the **top of the FORWARD chain**, so they log before any firewall verdict rules further down
+
+- LOG rules sit at the top of the FORWARD chain, so they log before any firewall verdict rules further down
 - No verdict - packets continue to firewall rules
 - Scoped by container IP - only logs that container's traffic
 - Unique prefix allows filtering in journald
 
 ### Kernel Log Format
 
-```
+```text
 Feb 9 12:34:56 kernel: NFT_COI[10.47.62.50]: IN=incusbr0 OUT=eth0 SRC=10.47.62.50 DST=8.8.8.8 PROTO=TCP SPT=54321 DPT=53 SYN
 ```
 
 Parsed into:
+
 ```go
 NetworkEvent{
     Timestamp:   2026-02-09 12:34:56,
@@ -177,7 +182,7 @@ NetworkEvent{
 
 ### Threat Detection Pipeline
 
-```
+```text
 1. Network packet → nftables LOG rule
 2. Kernel log entry → journald
 3. JournalReader streams log (via go-systemd)
@@ -194,13 +199,15 @@ NetworkEvent{
 ## Audit Logging
 
 Network events are logged to:
-```
+
+```text
 ~/.coi/audit/<container-name>-nft.jsonl
 ```
 
 **Format:** JSON Lines (one JSON object per line)
 
 **Example Entry:**
+
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -266,6 +273,7 @@ if cfg.NFT.LimaHost != "" {
 ```
 
 **Configuration:**
+
 ```toml
 [monitoring.nft]
 lima_host = "lima-default"  # Or your Lima instance name
@@ -276,6 +284,7 @@ lima_host = "lima-default"  # Or your Lima instance name
 ### NFT Monitoring Not Starting
 
 **Check health:**
+
 ```bash
 coi health --format=json | jq '.checks | {nftables, systemd_journal, libsystemd}'
 ```
@@ -348,6 +357,7 @@ If seeing too many log entries:
 **Memory:** ~20MB for daemon process
 
 **Disk I/O:**
+
 - Default: ~100 packets/second logged
 - Suspicious traffic: Unlimited (always logged)
 - Log rotation handled by systemd
@@ -370,6 +380,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 ```
 
 **Test Coverage:**
+
 - Rule creation and deletion
 - Threat detection (metadata, RFC1918, suspicious ports, DNS)
 - Audit logging (format, content)
@@ -381,7 +392,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 
 ### Why Kernel-Level Monitoring?
 
-1. **Tamper-proof** - Can't be disabled from inside container
+1. **Tamper-proof** - Cannot be disabled from inside container
 2. **Complete visibility** - Catches all connection attempts (even blocked ones)
 3. **Fast connections** - No polling gap - <100ms connections are captured
 4. **Defense in depth** - Works even if container process monitoring is compromised
@@ -389,6 +400,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 ### Threat Model
 
 **Protects Against:**
+
 - ✅ Exfiltration via short HTTP requests
 - ✅ DNS tunneling (query volume detection)
 - ✅ C2 connections on non-standard ports
@@ -396,6 +408,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 - ✅ Lateral movement to private networks
 
 **Does Not Protect Against:**
+
 - ❌ Encrypted payload inspection (no DPI)
 - ❌ Domain name visibility (only IP addresses and ports)
 - ❌ Application-layer attacks (use WAF/IDS)
@@ -403,11 +416,13 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 ### Privacy
 
 NFT monitoring only logs:
+
 - Source/destination IP addresses and ports
 - Protocol (TCP/UDP/ICMP)
 - Flags (SYN, ACK, etc.)
 
 **Not logged:**
+
 - Packet payloads
 - Domain names (only resolved IPs)
 - HTTP headers or paths

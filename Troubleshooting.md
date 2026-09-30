@@ -4,9 +4,10 @@
 
 **Symptom:** The agent stops producing output entirely - no error, no progress, just silence for minutes at a time. Often happens partway through `npm install`, a `cargo build`, running tests, or any operation that writes a lot of temporary data.
 
-**Cause:** `/tmp` inside the container is full. Since v0.7 `/tmp` is disk-backed by default (`tmpfs_size = ""`), so this freeze only applies when you have set `[limits.disk] tmpfs_size` in your config (or are running an older version) - in that case `/tmp` is a **tmpfs**, a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully - they freeze waiting for a write that will never succeed.
+**Cause:** `/tmp` inside the container is full. Since v0.7 `/tmp` is disk-backed by default (`tmpfs_size = ""`), so this freeze only applies when you have set `[limits.disk] tmpfs_size` in your config (or are running an older version) - in that case `/tmp` is a tmpfs, a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully - they freeze waiting for a write that never succeeds.
 
 Common sources of large `/tmp` usage:
+
 - `npm` / `yarn` / `pnpm` - package tarballs and unpack staging
 - `cargo` - incremental compilation artefacts and linker inputs
 - Test runners - coverage reports, snapshots, JUnit XML output
@@ -14,7 +15,7 @@ Common sources of large `/tmp` usage:
 - Docker builds - layer staging and build context tarballs
 - `sort`, `grep`, `awk` on large datasets - write temp files to `/tmp` by default
 
-**Why Linux doesn't auto-clean it:** Ubuntu's `systemd-tmpfiles-clean.timer` runs daily and only removes files older than 10 days. Nothing in a normal session ever ages out. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory.
+**Why Linux does not auto-clean it:** Ubuntu's `systemd-tmpfiles-clean.timer` runs daily and only removes files older than 10 days. Nothing in a normal session ever ages out. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory.
 
 **Diagnosis:** From your host while the agent is running:
 
@@ -41,7 +42,7 @@ incus exec <container-name> -- find /tmp -maxdepth 1 -size +100M -delete
 tmpfs_size = "8GiB"   # default is "" (disk-backed, no size cap)
 ```
 
-**Alternative:** Move `TMPDIR` onto disk instead of the RAM-backed tmpfs, avoiding the size limit entirely at the cost of slightly slower temp I/O:
+**Alternative:** Move `TMPDIR` onto disk instead of the RAM-backed tmpfs, avoiding the size limit entirely at the cost of slightly slower temp IO:
 
 ```bash
 # Add to your project's .claude.json or run at the start of the session
@@ -52,12 +53,11 @@ mkdir -p "$TMPDIR"
 Note: `/workspace/.tmp` is on your host filesystem, so files persist after the session - add it to `.gitignore` and clean it up periodically.
 
 **Coi's built-in protection (since v0.7.0):**
+
 - `/tmp` defaults to the container's root virtual disk - no RAM cap, shares the storage pool
 - `/etc/tmpfiles.d/coi-tmp-cleanup.conf` in the base image removes files not accessed for 1 hour
 - `systemd-tmpfiles-clean.timer` overridden to run every 15 minutes so abandoned artefacts are reclaimed automatically
 - Optional RAM-backed tmpfs available by setting `tmpfs_size = "4GiB"` in `[limits.disk]`
-
----
 
 ## DNS Issues During Build
 
@@ -66,6 +66,7 @@ Note: `/workspace/.tmp` is on your host filesystem, so files persist after the s
 **Cause:** On Ubuntu systems with systemd-resolved, containers may receive `127.0.0.53` as their DNS server via DHCP. This is the host's stub resolver which only works on the host, not inside containers.
 
 **Automatic Fix:** Coi automatically detects and fixes this issue during build by:
+
 1. Detecting if DNS resolution fails but IP connectivity works
 2. Injecting public DNS servers (8.8.8.8, 8.8.4.4, 1.1.1.1) into the container
 3. The resulting image uses static DNS configuration
@@ -80,11 +81,11 @@ incus network set incusbr0 dns.mode managed
 incus network set incusbr0 raw.dnsmasq "dhcp-option=6,8.8.8.8,8.8.4.4"
 ```
 
-After applying either fix, future containers will have working DNS automatically.
+After applying either fix, future containers have working DNS automatically.
 
 **Note:** The automatic fix only affects the built image. Other Incus containers on your system may still experience DNS issues until you apply the permanent fix.
 
-**Why doesn't Coi automatically run `incus network set` for me?**
+**Why does Coi not automatically run `incus network set` for me?**
 
 Coi deliberately uses an in-container fix rather than modifying your Incus network configuration:
 
@@ -96,8 +97,6 @@ Coi deliberately uses an in-container fix rather than modifying your Incus netwo
 
 The in-container approach is self-contained and only affects Coi images, leaving your Incus configuration untouched.
 
----
-
 ## Container Paused by Security Monitoring
 
 **Symptom:** Your session suddenly freezes and `coi list` shows the container in "Frozen" state.
@@ -105,6 +104,7 @@ The in-container approach is self-contained and only affects Coi images, leaving
 **Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity.
 
 **Common triggers:**
+
 - Large file read operations (>50MB) - could be legitimate if analyzing big files
 - Large file write operations (>50MB) - could be legitimate if creating archives
 - Suspicious process patterns that match known attack tools
@@ -131,7 +131,7 @@ coi unfreeze <container-name>
 coi unfreeze
 ```
 
-If you're unsure, review the audit log first. Look at the `title`, `category`, and `evidence` fields to understand what was detected.
+If you are unsure, review the audit log first. Look at the `title`, `category`, and `evidence` fields to understand what was detected.
 
 **Prevention:**
 
@@ -145,8 +145,6 @@ file_read_threshold_mb = 200    # Increase from default 50MB
 
 **Note:** Only increase thresholds if you understand the security implications. The defaults are set to catch most exfiltration attempts while allowing normal development work.
 
----
-
 ## Container Killed by Security Monitoring
 
 **Symptom:** Your session terminates unexpectedly and `coi list` shows no container for your workspace.
@@ -154,6 +152,7 @@ file_read_threshold_mb = 200    # Increase from default 50MB
 **Cause:** The security monitoring daemon detected a CRITICAL-severity threat and automatically killed the container to prevent malicious activity.
 
 **Common triggers:**
+
 - Reverse shell patterns detected (bash -i, /dev/tcp, nc with suspicious flags)
 - Metadata endpoint access (169.254.169.254) - cloud credential theft attempt
 - Connection to known attack ports (4444, 5555, 31337)
@@ -171,18 +170,18 @@ cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
 **Resolution:**
 
 CRITICAL threats are serious and typically indicate:
+
 1. A prompt injection attack tricked the AI into malicious behavior
 2. Malicious code in the project attempted to run
 3. A false positive (rare, but possible)
 
 Before starting a new session:
+
 1. Review what the AI was doing when killed
 2. Check if the project contains suspicious code
 3. If it was a false positive, report it as an issue
 
 **Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised.
-
----
 
 ## Docker Compose Fails Inside Session Containers
 
@@ -192,17 +191,13 @@ Before starting a new session:
 
 **Fix:** This was fixed in Coi. The container launch now uses a three-step sequence: `incus init` → configure flags → `incus start`, ensuring Docker support flags are always applied before the container starts. Update to the latest version of Coi.
 
----
-
-## "missing or unsuitable terminal" under kitty (and foot/rio/contour/st)
+## "missing or unsuitable terminal" Under kitty (and foot/rio/contour/st)
 
 **Symptom:** `coi shell` fails immediately with a "missing or unsuitable terminal" error in a terminal that exports a non-standard `TERM` — kitty (`TERM=xterm-kitty`), plus `foot`, `rio`, `contour`, and `st-*` terminals.
 
-**Cause:** These terminals advertise a `TERM` value that isn't present in the container's terminfo database, so tmux refused to start the session.
+**Cause:** These terminals advertise a `TERM` value that is not present in the container's terminfo database, so tmux refused to start the session.
 
 **Fix:** Handled automatically now — Coi maps these `TERM` values to `xterm-256color` inside the container. Update to the latest version and run `coi shell` normally. The old workaround `env TERM=xterm-256color coi shell` is no longer needed.
-
----
 
 ## "Permission denied" or "I have no name!" in Container
 
@@ -220,8 +215,6 @@ incus exec <container-name> -- groupmod -g <your-uid> code
 incus exec <container-name> -- chown -R <your-uid>:<your-uid> /home/code
 ```
 
----
-
 ## Security Settings Silently Disabled
 
 **Symptom:** Security features like `block_private_networks`, `auto_pause_on_high`, or `auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
@@ -237,8 +230,6 @@ coi health --verbose
 ```
 
 Look for the Monitoring section to confirm `auto_pause=true` and other security settings.
-
----
 
 ## Firewall Rules Accumulating (Thousands of Rules)
 
@@ -258,8 +249,6 @@ coi clean --orphans
 
 **Prevention:** Always stop containers via `coi shutdown` or `coi kill` rather than directly via `incus stop/delete`.
 
----
-
 ## Settings.json Overwritten (Lost API Credentials)
 
 **Symptom:** Your `~/.claude/settings.json` is overwritten with sandbox/bypass settings after running `coi shell`. Custom settings like AWS Bedrock credentials, environment variables, or personal preferences are lost.
@@ -270,8 +259,6 @@ coi clean --orphans
 
 If your settings were already lost, restore from backup or recreate them. Going forward, updates should preserve your configuration.
 
----
-
 ## Sandbox Context Duplicated in ~/.claude/CLAUDE.md
 
 **Symptom:** `~/.claude/CLAUDE.md` inside a persistent container keeps growing — the Coi sandbox context appears multiple times — and Claude Code eventually warns the file exceeds its 40k-character limit.
@@ -280,15 +267,11 @@ If your settings were already lost, restore from backup or recreate them. Going 
 
 **Fix:** As of v0.11.1 the block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — old unmarked copies are removed. Just update Coi and start a session; no manual cleanup needed.
 
----
-
 ## Cross-Device Link Error When Saving Session
 
 **Symptom:** Session save fails with `EXDEV` (cross-device link) error, typically when `/tmp` and the session storage directory are on different filesystems or mount points.
 
 **Fix:** Coi now uses a recursive copy with proper symlink handling as a fallback when `os.Rename` fails with `EXDEV`. Update to the latest version.
-
----
 
 ## Coi Refuses to Start: "security.privileged=true"
 
@@ -318,18 +301,17 @@ coi health
 
 **Note:** Incus containers are unprivileged by default. This setting is only present if someone explicitly set it. If you need privileged containers for other (non-Coi) workloads, use a separate Incus profile rather than changing the default.
 
----
-
 ## Kernel Version Warning on Startup
 
 **Symptom:** `coi shell`, `coi run`, or `coi build` prints a warning on stderr about the host kernel being below 5.15.
 
-**Cause:** Kernels older than 5.15 may lack security features (user namespaces, seccomp improvements, cgroup v2) that Incus relies on for safe container isolation. Coi warns but does not block - containers will still start.
+**Cause:** Kernels older than 5.15 may lack security features (user namespaces, seccomp improvements, cgroup v2) that Incus relies on for safe container isolation. Coi warns but does not block - containers still start.
 
 **What to do:**
+
 - If your system is running a recent distribution (Ubuntu 22.04+, Fedora 36+, Debian 12+), you likely already have kernel >= 5.15
 - If you see this warning, consider upgrading your kernel or distribution
-- The warning is informational - Coi will continue to work, but isolation may be weaker on very old kernels
+- The warning is informational - Coi continues to work, but isolation may be weaker on very old kernels
 
 **Verification:**
 
@@ -376,7 +358,7 @@ The instrumentation lives permanently on the hot paths but records nothing unles
 
 **Symptom:** `sudo nft list ruleset` shows tens of thousands of rules in `table inet firewalld` — one report reached 101,888 rules — even with only a few containers running.
 
-**Cause:** NetworkManager enrolls each container's host-side `veth*` interface into firewalld's default zone. When the container is deleted the veth vanishes, but the zone registration leaks — and firewalld generates its FORWARD policy rules as the **cross product** of zone interfaces, so the ruleset grows with the *square* of leaked veths (145 dead veths ≈ 145² × 4 rule shapes ≈ 100k rules). This is a NetworkManager/firewalld interaction, not a Coi rule leak: Coi's own `ip coi` tables stay small.
+**Cause:** NetworkManager enrolls each container's host-side `veth*` interface into firewalld's default zone. When the container is deleted the veth vanishes, but the zone registration leaks — and firewalld generates its FORWARD policy rules as the cross product of zone interfaces, so the ruleset grows with the square of leaked veths (145 dead veths ≈ 145² × 4 rule shapes ≈ 100k rules). This is a NetworkManager/firewalld interaction, not a Coi rule leak: Coi's own `ip coi` tables stay small.
 
 **Diagnose:**
 
@@ -416,17 +398,18 @@ coi clean --orphans
 
 Established container connections survive the reload (conntrack state is kept, and only firewalld's own table is rebuilt — the `incus`/`coi` tables are untouched). Docker re-applies its firewalld state on reload automatically; if Docker networking looks off afterward, `sudo systemctl restart docker`. Excluding `veth*` from NetworkManager is safe alongside Docker and Incus: container traffic policy lives on the bridges (`incusbr0`, `docker0`, `br-*`), which stay zone-managed.
 
-## Host Won't Suspend While a Container Is Running
+## Host Will Not Suspend While a Container Is Running
 
 **Symptom:** With a coi container running (typically a laptop with the lid closed), the host refuses to sleep. Suspend aborts with `Device or resource busy`, `logind` retries forever so the machine never sleeps, and on lid-open it takes ~20 s to accept input.
 
 **Cause:** The Ubuntu base image pulls in `udisks2` (as an `fwupd` dependency). `udisksd` keeps `/proc/swaps` open in its main loop to watch for swap changes. Under Incus, `/proc/swaps` is backed by `lxcfs`, so that `poll()` is a FUSE request served by a daemon on the host. When the host suspends, the kernel freezer stops `lxcfs` while the request is in flight - it can never be answered, `udisksd` wedges in uninterruptible `D` state and refuses to freeze, and after the freezer's 20 s timeout the whole suspend is aborted.
 
-**Fix:** The image build now disables and masks `udisks2` (it's disk / removable-media management, useless inside a sandbox), closing the deadlock. This shipped in **0.12.0** (#706).
+**Fix:** The image build now disables and masks `udisks2` (it is disk / removable-media management, useless inside a sandbox), closing the deadlock. This shipped in 0.12.0 (#706).
 
 **What to do:**
+
 - Rebuild your base image so the mask is applied: `coi build --force`
-- If you can't rebuild yet, mask it in a running container as a stopgap:
+- If you cannot rebuild yet, mask it in a running container as a stopgap:
 
 ```bash
 sudo systemctl disable --now udisks2.service
@@ -443,8 +426,6 @@ systemctl is-enabled udisks2.service
 ## Still Stuck?
 
 If none of the above solved your problem, [join us on Slack](https://slack.karafka.io) - the community is happy to help.
-
----
 
 ## See Also
 
