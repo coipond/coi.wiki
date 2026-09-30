@@ -181,6 +181,23 @@ Before starting a new session:
 2. Check if the project contains suspicious code
 3. If it was a false positive, report it as an issue
 
+**Interpreter one-liners (`python -c`, `perl -e`, `ruby -e`, `php -r`):** these
+are flagged only when the command also carries a real network indicator (a
+`socket`/`tcp`/`udp` keyword, an IP, or a `host:port` endpoint) — a benign
+`python3 -c "print(2+2)"` will not kill the container. If your workflow
+legitimately runs interpreter one-liners that reach the network (and you already
+enforce a network allowlist), you can downgrade just this class instead of
+disabling auto-kill:
+
+```toml
+[monitoring]
+auto_kill_on_critical = true
+reverse_shell_one_liners = "warn"   # audit interpreter one-liners; "off" to ignore them
+```
+
+The unambiguous patterns (`nc -e`, `socat EXEC:`, `/dev/tcp/`, `bash -i`, ...)
+always stay CRITICAL. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
+
 **Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised.
 
 ## Docker Compose Fails Inside Session Containers

@@ -339,6 +339,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
 # auto_kill_on_critical = true     # Kill container on critical threats
+# reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 # poll_interval_sec = 2
 # file_read_threshold_mb = 50.0    # Alert if >N MB read in poll interval
 # file_read_rate_mb_per_sec = 10.0 # Alert on sustained read rate

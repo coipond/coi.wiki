@@ -43,7 +43,8 @@ The monitoring system detects multiple threat categories:
 
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
-| Reverse shells | Pattern matching on process commands (nc, bash -i, /dev/tcp) | CRITICAL | Kill |
+| Reverse shells (unambiguous) | Pattern matching on process commands (`nc -e`, `bash -i`, `/dev/tcp/`, `socat EXEC:`, `socket.socket`, `fsockopen`, ...) | CRITICAL | Kill |
+| Reverse shells (interpreter one-liners) | `python -c` / `python3 -c` / `perl -e` / `ruby -e` / `php -r` **combined with a real network indicator** (a socket/tcp/udp keyword, an IP address, or a `host:port` endpoint). Severity is configurable — see [Interpreter one-liner policy](#interpreter-one-liner-policy-reverse_shell_one_liners) | CRITICAL (default) | Kill |
 | Environment scanning | Detecting reads of /proc/*/environ, credential files, language-specific env access patterns | WARNING | Alert |
 | Large file reads | File read rate exceeds threshold (default 50MB) | HIGH | Pause |
 | Large file writes | File write rate exceeds threshold (mirrors read threshold) | HIGH | Pause |
@@ -136,6 +137,49 @@ reflink. It is off by default because preserving a container on every kill
 would otherwise accumulate stopped containers — enable it deliberately when you
 want post-incident forensics.
 
+### Interpreter one-liner policy (`reverse_shell_one_liners`)
+
+Reverse-shell detection splits interpreter patterns into two classes:
+
+- **Unambiguous** — `nc -e`, `socat`, `EXEC:`, `/dev/tcp/`, `/dev/udp/`, an
+  interactive shell (`bash -i` / `sh -i`), and socket keywords like
+  `socket.socket` / `fsockopen`. These are never benign and always fire at
+  CRITICAL, regardless of the setting below.
+- **Interpreter one-liners** — `python -c`, `python3 -c`, `perl -e`, `ruby -e`,
+  `php -r`. A coding agent runs these constantly for legitimate work, so they are
+  flagged **only when the command also carries a real network indicator** (a
+  `socket`/`tcp`/`udp` keyword, an IP address, or a `host:port` endpoint). A bare
+  `python3 -c "print(2+2)"` — or any one-liner whose text merely contains a colon
+  (a `PATH`, a dict literal like `{"k": v}`, a URL, a timestamp) — is **not** a
+  threat and is left alone.
+
+`reverse_shell_one_liners` controls the severity of the one-liner class:
+
+| Value | Behavior |
+|-------|----------|
+| `"critical"` (default) | CRITICAL — auto-kills when `auto_kill_on_critical` is on |
+| `"warn"` | WARNING — logged and audited, never kills or pauses |
+| `"off"` | Not reported at all |
+
+```toml
+[monitoring]
+auto_kill_on_critical = true
+reverse_shell_one_liners = "warn"   # audit interpreter one-liners instead of killing
+```
+
+This is useful when you already enforce a network allowlist (`[network] mode =
+"allowlist"`): a reverse shell then has nowhere to connect, so you can downgrade
+the noisy one-liner class to `warn` while keeping the unambiguous patterns at
+CRITICAL — rather than turning `auto_kill_on_critical` off entirely. A downgrade
+never affects the unambiguous class: a one-liner that *also* contains an
+unambiguous indicator (e.g. `python3 -c '...socket.socket()...'`) stays CRITICAL.
+
+> Historically the detector treated a bare `:` in a command as a "network
+> indicator," which made agent-run `python -c` / `perl -e` / `ruby -e` / `php -r`
+> commands kill-on-sight in headless runs (they nearly always contain a colon via
+> `PATH`, dict literals, or URLs). That is fixed: a colon alone is no longer an
+> indicator.
+
 ## Configuration
 
 Full configuration options for `~/.coi/config.toml`:
@@ -147,6 +191,7 @@ poll_interval_sec = 2             # How often to check (seconds)
 auto_pause_on_high = true         # Pause container on HIGH threats
 auto_kill_on_critical = true      # Kill container on CRITICAL threats
 forensics_on_kill = false         # Keep a *-forensics-* copy before an auto-kill (opt-in)
+reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 
 # File I/O thresholds
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
