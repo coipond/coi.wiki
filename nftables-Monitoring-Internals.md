@@ -443,4 +443,4 @@ Potential future improvements:
 - [nftables Wiki](https://wiki.nftables.org/)
 - [systemd Journal Documentation](https://www.freedesktop.org/software/systemd/man/systemd.journal-fields.html)
 - [go-systemd Library](https://github.com/coreos/go-systemd)
-- [Coi Security Monitoring](https://github.com/mensfeld/coi/wiki/Security-Monitoring)
+- [Coi Security Monitoring](https://github.com/coipond/coi/wiki/Security-Monitoring)

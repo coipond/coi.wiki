@@ -48,7 +48,7 @@ What Coi does not protect against:
 
 Fair question. Here is what makes Coi trustworthy:
 
-**Open Source** - Full source code at [github.com/mensfeld/coi](https://github.com/mensfeld/coi) (MIT license):
+**Open Source** - Full source code at [github.com/coipond/coi](https://github.com/coipond/coi) (MIT license):
 
 - Review the code yourself
 - Community can audit and contribute

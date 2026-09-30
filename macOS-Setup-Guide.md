@@ -197,7 +197,7 @@ sudo usermod -aG incus-admin $USER
 newgrp incus-admin
 
 # Install Coi
-curl -fsSL https://raw.githubusercontent.com/mensfeld/coi/master/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | bash
 
 # Build image and start a session
 coi build
@@ -222,7 +222,7 @@ sudo usermod -aG incus-admin $USER
 newgrp incus-admin
 
 # Install Coi, build the image, start a session
-curl -fsSL https://raw.githubusercontent.com/mensfeld/coi/master/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | bash
 coi build
 coi shell
 ```

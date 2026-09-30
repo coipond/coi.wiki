@@ -17,10 +17,10 @@ Complete those steps first, then return here.
 
 ## Step 1: Install Coi
 
-Run the install script from the [Coi repository](https://github.com/mensfeld/coi):
+Run the install script from the [Coi repository](https://github.com/coipond/coi):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mensfeld/coi/master/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | bash
 ```
 
 This installs the `coi` binary and sets up shell completions. Verify it worked:
