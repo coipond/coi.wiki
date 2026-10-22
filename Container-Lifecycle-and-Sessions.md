@@ -20,6 +20,20 @@ Understanding how containers and sessions work in Coi.
 
 4. **Docker/Compose support**: Session containers automatically get Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod/setxattr`) applied before the container starts, so Docker and Docker Compose work out of the box inside sessions.
 
+## Effective Grants at Startup
+
+`coi shell` prints the session's effective grants to stderr, in one block headed `Effective grants:`, just before `Starting session...`. Each row names one kind of grant:
+
+- **Workspace**, **Mounts** (read-only or read-write), **Protected** (read-only paths) and **Masked** (hidden paths, only when any)
+- **Network** (the mode and what it lets through) and **Ports** (only when any are published)
+- **Sockets** (forwarded host sockets, including the SSH agent)
+- **Env** (environment variables by name, never their values)
+- **Tool config** and **Credentials** (files copied from the host, only when any)
+- **Agent** (`runs as root` or `non-root`, Docker `available` or `unavailable`)
+- **Limits** (resource limits, only when any are set)
+
+An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts and protections are read back from the container's devices, so a reused container's leftover mounts are listed, and a protection that failed to mount is not. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so. `coi run` does not print this block.
+
 ## What Gets Preserved
 
 | Mode | Workspace Files | AI Tool Session | Container State |
@@ -57,7 +71,12 @@ coi persist <container-name>
 
 # Convert all containers (with confirmation)
 coi persist --all
+
+# Skip the confirmation
+coi persist --all --force    # or -f
 ```
+
+coi asks for confirmation with `--all` and when you name more than one container; `-f`/`--force` skips it.
 
 Use `coi list` to see active containers and their persistence mode.
 
@@ -78,6 +97,7 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 **Key points:**
 
 - Disabled by default (opt-in for security)
+- Trusted-scope only: `forward_agent = true` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
 - Gracefully skips if no SSH agent is running on the host
 - Works with both ephemeral and persistent containers
 - Device is replaced on persistent container re-entry
@@ -100,6 +120,7 @@ NODE_ENV = "development"
 **Key points:**
 
 - Values are read from the host at session start - never stored in config files
+- Trusted-scope only: `forward_env` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
 - Forwarded variables are passed securely via `tmux new-session -e` and `tmux set-environment` instead of being inlined as `export KEY=VAL` in the command string - secrets do not appear in `ps` output and propagate to new tmux windows/panes
 - Missing variables produce a warning but do not fail the session
 - Config values from different levels are merged (deduplicated)
@@ -115,7 +136,7 @@ NODE_ENV = "development"
 
 ### From Outside (Host)
 
-- `coi shutdown <name>` → graceful stop with session save, then delete (60s grace window by default)
+- `coi shutdown <name>` → graceful stop, then delete (60s grace window by default)
 - The grace window is config, not a flag (as of v0.10.0): `[container] shutdown_timeout = 30`
 - `coi shutdown --all` → graceful stop all containers (with confirmation)
 - `coi shutdown --all --force` → graceful stop all without confirmation
@@ -216,6 +237,7 @@ coi shell                    # Start persistent session (per config above)
 # ... install tools, build things ...
 # Press Ctrl+b d to detach
 coi attach                   # Reconnect to same container with all tools
+coi attach --bash            # Or open a bash shell in the workspace instead of the tmux session
 sudo poweroff                # When done, shutdown and save
 coi shell --resume           # Resume with all installed tools intact
 ```

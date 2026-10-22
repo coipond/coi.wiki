@@ -21,7 +21,7 @@ coi image list --json          # shorthand for --format json
 
 ## Publish Containers as Images
 
-Convert a container into a reusable image:
+Convert a container into a reusable image. After a successful publish, Coi deletes the source container:
 
 ```bash
 # Publish container as image
@@ -34,7 +34,7 @@ coi image publish my-container my-custom-image --description "Custom build with 
 coi image publish my-container my-custom-image --compression none
 
 # Create image from container with installed tools
-coi image publish coi-workspace-1 coi-rust --description "Coi with Rust toolchain"
+coi image publish coi-abc12345-1 coi-rust --description "Coi with Rust toolchain"
 ```
 
 ## Delete Images
@@ -88,10 +88,10 @@ exit
 
 # exit leaves the container running; coi image publish stops a running
 # container automatically before publishing, so stopping it first is optional
-coi container stop coi-workspace-1
+coi container stop coi-abc12345-1
 
-# Publish the container as an image
-coi image publish coi-workspace-1 coi-dev-full
+# Publish the container as an image (this deletes the container)
+coi image publish coi-abc12345-1 coi-dev-full
 ```
 
 Then select the custom image in config (or a profile):
@@ -138,6 +138,8 @@ coi build --profile my-custom
 coi shell --profile my-custom
 ```
 
+To build the images of all profiles at once, run `coi build --all` (`-a`). It takes the `default` profile first, then the other profiles in alphabetical order. A profile is built if its image is `coi-default` (also when `image` is unset), or if its `[container.build]` has a `script` or `commands`; other profiles are skipped. It sees the profiles in `~/.coi/profiles/`, in `.coi/profiles/` of the current directory, and in `profiles/` next to the `$COI_CONFIG` file, if set. An image that already exists is skipped unless you add `--force`; with `--force`, `coi-default` is rebuilt for each profile that uses it.
+
 ## Use Cases
 
 ### Team Images
@@ -149,7 +151,7 @@ Create standardized images for your team:
 coi shell
 # Install team tools...
 exit
-coi image publish coi-workspace-1 team-nodejs-2024
+coi image publish coi-abc12345-1 team-nodejs-2024
 ```
 
 Team members select it via the shared project config:
@@ -171,8 +173,10 @@ coi image publish project-container myapp-v1.0
 
 ```bash
 # Keep multiple versions
-coi image publish coi-workspace-1 myproject-v1.0
-coi image publish coi-workspace-1 myproject-v1.1
+coi image publish coi-abc12345-1 myproject-v1.0
+# Publish deleted the container: run coi shell again, update the new
+# container, then publish the next version
+coi image publish coi-abc12345-1 myproject-v1.1
 
 # Clean up old versions, keep last 3
 coi image cleanup myproject- --keep 3
@@ -318,6 +322,8 @@ If running in a terminal, Coi prompts interactively and builds on confirmation. 
 ### Build Fails Mid-Way
 
 **Symptom:** `coi build` starts but fails during package installation or script execution.
+
+The build output names each step (for example `[coi] Updating package lists...` and `[coi] Downloading and installing base packages...`), so the last lines show where the build stopped. While Incus packs and compresses the finished image, `coi build` prints `Still creating image... (<elapsed>)` every 5 seconds until the publish returns.
 
 **Common causes and fixes:**
 

@@ -10,12 +10,15 @@ Copy files from your host into a container:
 # Push single file
 coi file push ./config.json my-container:/workspace/config.json
 
-# Push directory (recursive)
-coi file push -r ./src my-container:/workspace/src
+# Push directory (creates /workspace/app; into an existing
+# directory it creates <dir>/src)
+coi file push -r ./src my-container:/workspace/app
 
 # Push to a system path
 coi file push ./script.sh my-container:/usr/local/bin/script.sh
 ```
+
+For a directory push (`-r`), a destination ending in `/` must be an existing directory. An existing directory, with or without the slash, receives the pushed directory inside it, under the local directory's name. Any other destination is the exact target. The final target must not already exist: coi does not merge into or replace an existing directory, and refuses the push with exit code 2. So pushing `./src` again to an existing `my-container:/workspace/src` creates `/workspace/src/src`, and is refused if that exists too. To update a copy, remove it in the container and push to the parent (`my-container:/workspace`), or push to a new name. A single file push does not follow these rules.
 
 ## Pull Files from Container
 
@@ -32,7 +35,7 @@ coi file pull -r my-container:/home/code/.claude ./saved-sessions/session-123
 coi file pull -r my-container:/workspace/dist ./output
 ```
 
-A destination ending in `/` must be an existing directory (the pulled entry is placed inside it); without the slash, the path is the exact target and must not already exist (a single file may overwrite an existing file).
+A destination ending in `/` must be an existing directory. An existing directory, with or without the slash, receives the pulled entry inside it. Any other destination is the exact target and must not already exist (a single file may overwrite an existing file).
 
 ## Common Use Cases
 
@@ -74,9 +77,9 @@ coi file push ./temp.json my-container-2:/workspace/data.json
 
 ### File Ownership and UID Shifting
 
-Coi containers use Incus UID mapping — idmapped (`shift=true`) mounts or a per-instance `raw.idmap`, selected automatically per host/filesystem — so that files owned by your host user appear as the `code` user (UID 1000) inside the container. When pushing files, the ownership is shifted automatically — you do not need to `chown` files after pushing.
+Coi containers use Incus UID mapping — idmapped (`shift=true`) mounts or a per-instance `raw.idmap`, selected automatically per host/filesystem — so that files owned by your host user appear as the `code` user (UID 1000) inside the container. `coi file push` does not change ownership: a pushed file keeps the UID, GID and mode it has on the host. If they differ from the `code` user's, `chown` the file inside the container after pushing (for example `coi container exec <name> -- chown 1000:1000 /path/to/file`).
 
-When pulling files, the reverse shift applies: files owned by `code` inside the container appear owned by your host user on the filesystem.
+A pulled file is owned by the host user who runs `coi file pull`, and keeps the mode it has in the container, masked by your umask. coi pulls the entry with `incus file pull` into a temporary directory on the host, then moves it to the destination.
 
 > **Note: Pushing to System Paths**
 > Pushing files to paths outside `/home/code` and `/workspace` (e.g., `/usr/local/bin`) may require the file to be owned by root inside the container. Use `coi container exec <name> -- chown root:root /path/to/file` after pushing if the tool requires root ownership.
