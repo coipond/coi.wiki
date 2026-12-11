@@ -34,11 +34,11 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **CRITICAL Level:**
 
 - **Metadata endpoint access** - `169.254.169.254` (cloud provider metadata)
-- **Suspicious ports** - 1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337 (common C2/backdoor ports)
+- **Suspicious ports** - 1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337 (common C2/backdoor ports), except, in restricted and allowlist mode, a private address that the firewall does not allow on that port: the private network check runs first and rates it as private network access
 
 **HIGH Level:**
 
-- **RFC1918 private networks** - 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 (should be blocked by firewall), except a destination and port the container's firewall rules deliberately accept, such as a `[[network.hosts]]` LAN service
+- **Private networks** - 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 (should be blocked by firewall), except a destination and port the container's firewall rules deliberately accept, such as a `[[network.hosts]]` LAN service, and except in `open` mode, which allows LAN traffic
 - **Allowlist violations** - Connections outside configured allowlist (in allowlist mode)
 
 **WARNING Level:**
@@ -106,7 +106,7 @@ sudo -n nft list ruleset
 [monitoring]
 enabled = true                    # Master switch for all monitoring
 auto_pause_on_high = true        # Pause container on HIGH threats
-auto_kill_on_critical = true     # Kill container on CRITICAL threats
+auto_kill_on_critical = true     # Kill container on CRITICAL threats (pause a persistent one)
 
 [monitoring.nft]
 enabled = true                   # Enable nftables network monitoring (disabled by default)
@@ -121,7 +121,7 @@ lima_host = ""                   # For macOS: "lima-default" (empty for Linux)
 NFT monitoring uses tiered rate limiting to prevent log explosion:
 
 1. **Unlimited** - Always logged:
-   - Suspicious traffic (metadata, RFC1918, C2 ports)
+   - Suspicious traffic (metadata, private networks, C2 ports)
    - DNS queries (port 53)
 
 2. **Rate Limited** - Limited to N packets/second:
@@ -139,7 +139,7 @@ When a container starts, Coi inserts LOG rules at the top of the `ip filter FORW
 # Rule 1: Always log suspicious destinations (no rate limit)
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 \
-    ip daddr { 169.254.169.254, 192.168.0.0/16 } \
+    ip daddr { 169.254.169.254, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } \
     log prefix "NFT_SUSPICIOUS[10.47.62.50]: "
 
 # Rule 2: Always log DNS queries
@@ -189,18 +189,20 @@ NetworkEvent{
 2. Kernel log entry → journald
 3. JournalReader streams log (via go-systemd)
 4. LogReader parses NFT_* entries → NetworkEvent
-5. NetworkDetector analyzes event:
-   - isRFC1918(dst) → HIGH
+5. NetworkDetector analyzes event (the first check that matches decides):
+   - IsPrivateNetworkIP(dst) → HIGH (not in open mode; WARNING when the
+     firewall rejects the attempt, HIGH again for a burst of them)
    - dst == 169.254.169.254 → CRITICAL
    - isSuspiciousPort(dpt) → CRITICAL
-   - inAllowlist(dst) → HIGH (if violated)
+   - inAllowlist(dst) → HIGH (if violated; WARNING when the firewall
+     rejects the attempt, HIGH again for a burst of them)
    - analyzeDNSQuery() → WARNING (anomalies)
 6. ThreatEvent → Responder → pause/kill + AuditLog
 ```
 
 ## Audit Logging
 
-Network events are logged to:
+The daemon logs only the network events its detector flags as threats, to:
 
 ```text
 ~/.coi/audit/<container-name>-nft.jsonl
@@ -394,7 +396,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 **Test Coverage:**
 
 - Rule creation and deletion
-- Threat detection (metadata, RFC1918, suspicious ports, DNS)
+- Threat detection (metadata, private networks, suspicious ports, DNS)
 - Audit logging (format, content)
 - Daemon lifecycle
 - Health checks
@@ -417,7 +419,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 - ✅ DNS tunneling (query volume detection)
 - ✅ C2 connections on non-standard ports
 - ✅ Metadata endpoint access (cloud credentials)
-- ✅ Lateral movement to private networks
+- ✅ Lateral movement to private networks (not in `open` mode)
 
 **Does Not Protect Against:**
 

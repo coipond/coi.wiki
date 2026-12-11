@@ -1,21 +1,35 @@
 # Security Monitoring
 
-Coi includes a built-in security monitoring system that actively watches AI tool behavior and responds to potential threats in real-time.
+Coi includes a built-in security monitoring system that actively watches AI tool behavior and responds to potential threats in real-time. It is off by default: turn it on with `[monitoring] enabled = true` (see [Enabling Security Monitoring](#enabling-security-monitoring)). The built-in `hardened` [profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos) turns it on.
 
 ## Overview
 
-The security monitoring daemon provides:
+When enabled, the security monitoring daemon provides:
 
 - **Real-time threat detection** for reverse shells, data exfiltration, and credential scanning
 - **Automated response** based on threat severity (log → alert → pause → kill)
 - **Persistent audit logging** in JSON Lines format
-- **nftables-based network monitoring** for kernel-level packet visibility
+- **nftables-based network monitoring** for kernel-level packet visibility (also needs `[monitoring.nft] enabled = true`)
 - **Large file I/O detection** to catch data packaging/exfiltration attempts
 - **Disk space monitoring** to prevent /tmp exhaustion
+
+### When Monitoring Is Off
+
+With monitoring off and the network mode `restricted` or `allowlist`, `coi shell` and `coi run` print this note to stderr when the session starts:
+
+```text
+Note: security monitoring is off; set [monitoring] enabled = true in your config to detect reverse shells, exfiltration and C2 traffic
+```
+
+In `open` mode there is no note.
 
 ### Background and Detached Sessions
 
 Monitoring (and the `max_duration` runtime limit) runs for as long as the container does — including `coi shell --background`, a detached tmux session, or leaving the agent with the container still running. A small supervisor process keeps it going after `coi shell` returns and stops when the container stops; `coi shell` prints a `[supervisor]` line saying what is covered and where it logs (`~/.coi/logs/<container>.stderr.log`).
+
+### Containers in a Non-Default Incus Project
+
+With `[incus] project` set to a project other than `default`, the monitor finds the container's processes and resource use in the `<project>_<name>` cgroup that Incus creates for it. A container with the same name in the `default` project is not watched in its place.
 
 ## Enabling Security Monitoring
 
@@ -33,7 +47,7 @@ enabled = true
 enabled = true
 ```
 
-`[monitoring] enabled = true` activates process-level and filesystem-level threat detection — it watches spawned processes and file I/O rates. It requires no additional system privileges beyond what Coi already has.
+`[monitoring] enabled = true` activates process-level and filesystem-level threat detection — it watches spawned processes and file I/O rates. It requires no additional system privileges beyond what Coi already has, except the file watchers of [Sensitive File Access](#sensitive-file-access), which need coi to run as root or with `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH`.
 
 `[monitoring.nft] enabled = true` activates kernel-level network monitoring via nftables, which logs packet metadata to systemd-journal. This subsystem requires `nftables`, `libsystemd`, and the current user to be in the `systemd-journal` group (see Setup below). Once it is set, `coi health` checks these prerequisites; it skips them while it is off (see [Health Checks](#health-checks)).
 
@@ -48,32 +62,72 @@ The monitoring system detects multiple threat categories:
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
 | Reverse shells (unambiguous) | Pattern matching on process commands (`nc -e`, interactive shells such as `bash -i`, a shell opening a `/dev/tcp/` connection to another machine, `socat EXEC:`, `socket.socket`, `fsockopen`, ...) | CRITICAL | Kill |
+| Reverse shells (shell on a socket) | A shell whose input or output is a TCP connection, also when its command line shows nothing suspicious. `reverse_shell_one_liners` does not lower it | CRITICAL | Kill |
 | Reverse shells (interpreter one-liners) | `python -c` / `python3 -c` / `perl -e` / `ruby -e` / `php -r` **combined with a real network indicator** (a socket/tcp/udp keyword, an IP address, or a `host:port` endpoint). Severity is configurable — see [Interpreter one-liner policy](#interpreter-one-liner-policy-reverse_shell_one_liners) | CRITICAL (default) | Kill |
-| Environment scanning | Detecting reads of /proc/*/environ, credential files, language-specific env access patterns | WARNING | Alert |
-| Large file reads | File read rate exceeds threshold (default 50MB) | HIGH | Pause |
-| Large file writes | File write rate exceeds threshold (mirrors read threshold) | HIGH | Pause |
-| Suspicious processes | Known attack tool patterns (socat, ncat, etc.) | HIGH | Alert/Pause |
+| Environment scanning | Command lines that read the environment (`env`, `printenv`, `/proc/*/environ`, language-specific env access patterns) or run grep/awk/sed with secret-related words (`token`, `key`, `password`, ...) | WARNING | Alert |
+| Large file reads | Read amount or read rate exceeds a threshold (see [Filesystem Threats](#filesystem-threats)) | HIGH | Pause |
+| Large file writes | Write amount or write rate exceeds the same thresholds as reads (see [Filesystem Threats](#filesystem-threats)) | HIGH | Pause |
+| Suspicious process execution | Each new process, checked when it starts: its program name and command line against compiled-in patterns (such as `xmrig`, `gawk` with `/inet/tcp/`, `zsh` with `ztcp`, `node` with `child_process` and `net`), and against GTFOBins patterns and the Sigma rules of level high or critical once [`coi update patterns`](Updating-Coi) has downloaded them | HIGH; CRITICAL for a Sigma rule of level critical | Pause; Kill for CRITICAL |
+| Auth log events | Lines in the container's `/var/log/auth.log`, `/var/log/syslog` and `/var/log/audit/audit.log`. HIGH: a refused sudo command, sudo by a user not in sudoers, a failed `su`, an auditd authentication or command failure. WARNING: a failed SSH password, an SSH login with an unknown user, a PAM authentication failure, a root session opened, an auditd login or account failure | HIGH or WARNING | Pause for HIGH; Alert for WARNING |
+| Suspicious ports | Open connections, checked each poll interval against the [same port list as nftables](#network-level-threats-nftables), except on a network inside the container (see the note on nested networks below) | HIGH; CRITICAL for 4444 and 5555; WARNING when the firewall rejects it, except 4444 and 5555 (see the note on rejected attempts below) | Pause; Kill for 4444 and 5555; Alert for WARNING |
+| Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted and allowlist mode, or to an address outside the allowlist in allowlist mode, unless the firewall allows that address on that port or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | WARNING when the firewall rejects it; HIGH for a burst of rejected attempts or a TCP connection past its handshake (see the note on rejected attempts below) | Alert; Pause for HIGH |
+
+**Note:** The process-level monitor checks the TCP and UDP connections (IPv4 and IPv6) in the network namespace of every thread of every process in the container, also in a network namespace other than the container's, such as a nested Docker container or an `unshare -n` process. It finds these threads in the container's cgroup. When it cannot list the container's threads or read their network namespaces, it checks only the connections in the container's own network namespace; a thread whose network namespace it cannot read is skipped. When it cannot read the container's own connections, it checks only the host's connections from the container's IP address, so connections in other network namespaces are not checked; with no known container IP address, no connection is checked.
+
+**Note:** The process-level monitor skips the Incus bridge gateway on port 53 (TCP and UDP) and UDP port 67 (DHCP). A resolver in the container keeps a socket to the DNS port, although the firewall drops DNS. The firewall accepts DHCP to the gateway. Any other port on the gateway is still flagged.
+
+**Note:** The process-level monitor does not flag a connection to a network inside the container, such as a nested Docker container on `docker0`, reached directly (e.g. `172.17.0.2:5432`) or through a published port. Such traffic never leaves the container. The monitor reads the container's IPv4 route table and skips a destination with a direct route (no gateway) to an interface other than `eth0`, `lo` or an interface with a default route. The skip applies to every process-level network check, also suspicious ports. Hosts on the subnet of `eth0` or of an interface with a default route, and private hosts reached through those interfaces, are still flagged. Nested IPv6 networks are not covered. When the monitor cannot read the route table, connections to a nested network are flagged as usual.
+
+**Note:** In allowlist mode, an address that Coi resolved for an `allowed_domains` entry can leave the allowlist while a connection to it is still open. The process-level monitor does not report that connection as an address outside the allowlist if the previous poll saw the same connection (protocol and both endpoints) and did not flag it. So a long keep-alive or streaming connection does not pause the container. The private-address and suspicious-port checks still apply to it. A new connection to that address is flagged, and so is a connection that is missing from one poll and then comes back.
 
 ### Filesystem Threats
 
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
-| Data exfiltration (read) | Reading >50MB of data (configurable) | HIGH | Pause |
-| Data exfiltration (write) | Writing >50MB of data (tar, dd, etc.) | HIGH | Pause |
+| Data exfiltration (read) | Reading more than `file_read_threshold_mb` (default 50 MB) in one poll interval, or faster than `file_read_rate_mb_per_sec` (default 10 MB/s) | HIGH | Pause |
+| Data exfiltration (write) | Writing (tar, dd, etc.) past the same two thresholds; there is no separate write setting | HIGH | Pause |
 | /tmp exhaustion | /tmp usage exceeds 80% | WARNING | Alert |
+
+**Note:** The read and write amounts come from the container's cgroup `io.stat`. Where the workspace is on its own disk, only I/O on that disk counts, so installing packages or pulling images does not count as a large workspace read; the alert is titled "Large workspace read detected" (or write). Where coi cannot tell the two apart, all block I/O of the container counts and the alert is titled "Large container I/O read detected" (or write). This is so when the workspace and the container's root filesystem share a disk, when either has no block device of its own (for example a zfs or btrfs storage pool), or when coi cannot read the devices.
+
+**Note:** `file_read_rate_mb_per_sec = 0` does not turn the read and write rate check off: coi treats 0 as unset and keeps the value from a lower-priority config file, or the default of 10 MB/s if none sets one. A negative value in `~/.coi/config.toml` or the project's `.coi/config.toml` turns the rate check off; a profile's `config.toml` rejects a negative value (the schema accepts only 0 or more).
+
+### Sensitive File Access
+
+| Threat | Detection Method | Severity | Response |
+|--------|-----------------|----------|----------|
+| Credential file reads | A process opens `/etc/shadow`, `/etc/gshadow` or one of root's SSH private keys (`/root/.ssh/id_rsa`, `id_ecdsa`, `id_ed25519`, `id_dsa`) | HIGH | Pause |
+| Critical system file writes | A process writes to `/etc/shadow`, `/etc/sudoers` or `/root/.ssh/authorized_keys` | CRITICAL | Kill |
+| System persistence writes | A process writes to `/etc/passwd`, `/etc/gshadow`, `/etc/crontab` or root's `.bashrc`, `.profile` or `.bash_profile` | HIGH | Pause |
+| User persistence and credential file writes | A process creates, writes or replaces (renames over) the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file in the `code` user's home or in `/root` (see the note below) | HIGH | Pause |
+
+**Note:** Reads of `/etc/shadow` by `sudo`, `su` and PAM's `unix_chkpwd` are not flagged, so `sudo` in the container does not pause it; `sudoedit` (`sudo -e`) reads are flagged.
+
+**Note:** The watched tool credential files are those of every tool in coi's credential catalog, whichever tool runs: `~/.claude/.credentials.json`, `~/.pi/agent/auth.json`, `~/.codex/auth.json`, `~/.ollama/id_ed25519` and goose's credential files under `~/.config/goose`, such as `secrets.yaml`. omp's `~/.omp/agent.db` is not watched. The same files are watched in `/root` (e.g. `/root/.claude/.credentials.json`): on an image without the `code` user, the session runs as root and coi copies the credential files of the tool it runs there at session start. coi copying the credential files into the container at session start and `coi file push` are not flagged, and reads of these files are not flagged. A tool that refreshes its token in its credential file, a `sudo <tool> login` in a `code` user session, or an installer that adds a line to `~/.bashrc` also pauses the session.
+
+**Note:** These checks need coi to run as root or with `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH`. For the system files: without `CAP_SYS_ADMIN` the session log says sensitive file monitoring is disabled; with it but without the other two, the log says no sensitive file could be marked. For the `code` user's files and the tool credential files in `/root`: without `CAP_SYS_ADMIN` (or on a kernel before 5.9) the session log says user persistence and credential file monitoring is disabled; without `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH` the files are not watched and nothing is logged.
 
 ### Network-Level Threats (nftables)
 
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
-| Private network access | Connections to RFC1918 addresses (10.x, 172.16.x, 192.168.x) | HIGH | Pause |
+| Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` mode | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
+| Address outside the allowlist | In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
 | Metadata endpoint | Access to 169.254.169.254 (cloud metadata service) | CRITICAL | Kill |
-| Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL | Kill |
+| Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL, except, in restricted and allowlist mode, a private address that the firewall does not allow on that port (see the note on check order below) | Kill |
 | DNS anomalies | More than `dns_query_threshold` queries/min, or queries to a non-gateway, non-allowlisted resolver | WARNING | Alert |
 
-**Note:** In restricted and allowlist mode, a private address the firewall deliberately allows on that port - a [`[[network.hosts]]`](Static-Host-Entries#security-monitoring) entry on its `ports` (also one added at runtime with `coi hosts add`), a LAN resolver pinned with `dns_servers`, or the LAN under `allow_local_network_access` - is not reported as private network access. The check reads the container's live firewall rules, so another port on the same host is still flagged. The suspicious-port check is not exempted: a connection to one of the C2/backdoor ports above is flagged even when the firewall allows it.
+**Note:** The process-level monitor checks the same ports with a different severity (see [Process-Level Threats](#process-level-threats)).
 
-**Note:** The Incus bridge gateway IP is automatically excluded from RFC1918 private network checks. This prevents false-positive HIGH alerts on routine DNS/NTP traffic routed through the gateway, which could otherwise incorrectly pause or freeze the container.
+**Note:** In `open` mode, which allows LAN traffic, a connection to a private address raises no private network access threat, so it does not pause the container even with `auto_pause_on_high` on. The suspicious-port check still applies: a connection to one of the C2/backdoor ports above on a LAN host is flagged. To keep LAN connections detected, use `restricted` or `allowlist` mode.
+
+**Note:** In restricted and allowlist mode, the private network check runs before the suspicious-port check. A connection to a private address on one of the C2/backdoor ports above is rated as private network access (WARNING when the firewall rejects it, HIGH for a burst or a TCP connection past its handshake), not CRITICAL. A private address the firewall allows on that port skips the private network check, so the suspicious-port check applies to it (see the next note).
+
+**Note:** In restricted and allowlist mode, a private address the firewall deliberately allows on that port - a [`[[network.hosts]]`](Static-Host-Entries#security-monitoring) entry on its `ports` (also one added at runtime with `coi hosts add`), a LAN resolver pinned with `dns_servers`, or the LAN under `allow_local_network_access` - is not reported as private network access. The check reads the container's live firewall rules, so another port on the same host is still flagged. The suspicious-port check is exempted only for a host and port you permitted explicitly: a `[[network.hosts]]` entry with that port in `ports` (or `coi hosts add ... --ports`), or, in allowlist mode, an `allowed_domains` entry with that port as a `:ports` suffix, such as `"203.0.113.5:8080"`. The exemption holds in both monitors. A host permitted without `ports`, another port on that host, and any other host on one of the C2/backdoor ports above are still flagged.
+
+**Note:** The nftables monitor excludes the Incus bridge gateway IP from its private network check.
+
+**Note:** In restricted and allowlist mode, a connection attempt that the firewall rejects is a WARNING: it is audited and alerted, and does not pause the container. The threat description in the alert and the audit log says it was rejected by the firewall. This applies to every HIGH network check of the process-level monitor (private address, address outside the allowlist, suspicious port) and to the private network and allowlist checks of the nftables monitor. The CRITICAL checks are not affected: the metadata endpoint, ports 4444 and 5555 in the process-level monitor, and every suspicious port in the nftables monitor, except on a private address, which the private network check rates first. An attempt is a non-TCP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A flagged TCP connection past its handshake got through, so it stays HIGH. [`coi monitor`](Audit-Log) runs the network checks of the process-level monitor and rates rejected attempts as it does, with the same exemptions for a private address the firewall deliberately allows on that port and for a host and port you permitted explicitly (see the notes above). It checks with the `[network]` and `[monitoring]` settings of the `coi shell` session that started the container's [supervisor](#background-and-detached-sessions) after the container last started; a later `coi shell` that attaches to the running container does not change them. Without such a session, for example for a `coi run` container, a `coi shell` session with `[monitoring] enabled` off and no `[limits.runtime] max_duration`, or a container started again with `coi container start`, it uses the config that coi loads in the current directory (see [Configuration Hierarchy](Configuration#configuration-hierarchy)). When coi cannot get the container's IP address, it cannot check the firewall rules, and rejected attempts stay HIGH.
 
 ## Threat Levels
 
@@ -82,7 +136,7 @@ The monitoring system detects multiple threat categories:
 | INFO | Normal activity, logged for audit | Log only |
 | WARNING | Suspicious but not necessarily malicious | Alert user |
 | HIGH | Likely malicious, requires attention | Pause container (if `auto_pause_on_high` enabled) |
-| CRITICAL | Confirmed malicious activity | Kill container (if `auto_kill_on_critical` enabled) |
+| CRITICAL | Confirmed malicious activity | Kill container (if `auto_kill_on_critical` enabled); pause a persistent one |
 
 ## Automated Response
 
@@ -90,12 +144,12 @@ The system responds based on threat severity:
 
 1. **Log**: Record the event for later review
 2. **Alert**: Display warning to user in real-time
-3. **Pause**: Suspend the container (user can resume or kill)
-4. **Kill**: Terminate the container immediately
+3. **Pause**: Suspend the container (user can resume it with `coi unfreeze` or kill it)
+4. **Kill**: Delete the container immediately (`incus delete --force`): everything installed or changed inside it is lost. The workspace, other host directories mounted into the container and a [`forensics_on_kill`](#preserving-a-killed-container-for-forensics-forensics_on_kill) copy survive. A persistent container (`[container] persistent = true`, or marked with [`coi persist`](Container-Lifecycle-and-Sessions#coi-persist)) is paused instead and kept: the security notice names the threat and says the container was not deleted because it is persistent, and `coi list` shows `Reason: monitor:<threat title>`. When coi cannot read whether the container is persistent, it deletes it
 
 ### Unfreezing Paused Containers
 
-When a container is paused due to a HIGH threat, you can investigate and unfreeze:
+When a container is paused due to a HIGH threat, or a persistent container due to a CRITICAL threat, you can investigate and unfreeze:
 
 ```bash
 # List frozen containers
@@ -108,14 +162,24 @@ coi unfreeze <container-name>
 coi unfreeze
 ```
 
+An auto-pause records the reason `monitor:<threat title>` on the container. `coi list` shows it on a `Reason:` line, and `coi list --json` in `state_reason` (see [Container Operations - Stop and Freeze Reason](Container-Operations#stop-and-freeze-reason)). `coi unfreeze` clears it.
+
+`coi unfreeze` also takes an [alias](Container-Lifecycle-and-Sessions#aliases-and-slots): `coi unfreeze <alias>` unfreezes the frozen container of that alias, and `<alias>-<N>` names its slot `N`.
+
+With `auto_pause_on_high` enabled:
+
+- A HIGH threat on a frozen container, whoever froze it (an earlier auto-pause, [`coi freeze`](Container-Operations#freeze-containers) or `incus pause`), is only logged, with the action `logged (already paused)` (see [Audit Log](Audit-Log)).
+- A HIGH threat on a running container, also after `coi unfreeze`, pauses it, except a repeat that the monitor deduplicates (see [Threat Deduplication](#threat-deduplication)).
+
 **Note:** Only containers in the Frozen state can be unfrozen. Review the audit log before unfreezing to understand what triggered the pause.
 
 ### Preserving a Killed Container for Forensics (`forensics_on_kill`)
 
 An auto-kill fires exactly when the container's state is most worth
-investigating — but by default the killed (ephemeral) container is deleted, so
-only the audit log survives. Set `forensics_on_kill = true` to keep the
-evidence:
+investigating — but by default the killed container is deleted, so only the
+audit log, the workspace and other host directories mounted into it survive. A
+persistent container is paused instead of killed, so no copy is made. Set
+`forensics_on_kill = true` to keep the evidence:
 
 ```toml
 [monitoring]
@@ -149,34 +213,92 @@ Reverse-shell detection splits interpreter patterns into two classes:
 
 - **Unambiguous** — `nc -e`, `socat`, `EXEC:`, `/dev/tcp/`, `/dev/udp/`, an
   interactive shell (`bash -i` / `sh -i`), and socket keywords like
-  `socket.socket` / `fsockopen`. These are never benign and always fire at
-  CRITICAL, regardless of the setting below.
+  `socket.socket` / `fsockopen`. These always fire at CRITICAL, regardless of
+  the setting below; with monitoring on, only `auto_kill_on_critical = false`
+  prevents the kill, or the pause of a persistent container.
 - **Interpreter one-liners** — `python -c`, `python3 -c`, `perl -e`, `ruby -e`,
   `php -r`. A coding agent runs these constantly for legitimate work, so they are
   flagged **only when the command also carries a real network indicator** (a
   `socket`/`tcp`/`udp` keyword, an IP address, or a `host:port` endpoint — local
-  addresses such as `127.0.0.1` or `localhost` don't count). A bare
-  `python3 -c "print(2+2)"` — or any one-liner whose text merely contains a colon
-  (a `PATH`, a dict literal like `{"k": v}`, a URL, a timestamp) — is **not** a
-  threat and is left alone.
+  addresses such as `127.0.0.1` or `localhost` don't count). A colon alone is
+  not an indicator, although an agent's one-liners nearly always contain a colon
+  (a `PATH`, a dict literal like `{"k": v}`, a URL, a timestamp).
+
+Both classes match only the commands a process runs and the code it passes to
+an interpreter, not text in another program's arguments. In each process's
+command line the monitor matches:
+
+- the program and its first argument, by the program's base name and also by
+  the kernel's name for the process;
+- the whole command of an interpreter given inline code (such as `python -c`,
+  `perl -e`, `ruby -e`, `php -r` / `-B` / `-R` / `-E`, also with a versioned
+  name such as `python3.12` or `php8.3`), and of `powershell`, `pwsh` and
+  `socat`;
+- the applet command of `busybox <applet> ...`;
+- the whole command of any program whose first two non-option arguments are a
+  socat network address (such as `tcp:host:port`) and an `EXEC:` or `SYSTEM:`
+  address, in either order: a copied or renamed `socat`;
+- each command of a shell's `-c` payload, also behind `eval` and wrappers such
+  as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
+  4 levels deep is matched as a whole. Comments (from a `#` that starts a word
+  to the end of the line) and here-document bodies (the lines after a `<<WORD`
+  or `<<-WORD` operator, also with a quoted delimiter such as `<<'EOF'`, up to
+  the delimiter line) are text, not commands. The command that has the
+  here-document, such as `cat > notes.md <<EOF`, and the commands before and
+  after it are still matched. A `<<` inside `[ ]`, `${ }`, `$[ ]` or `(( ))`,
+  or after an unquoted `[` that is not closed, is not a here-document operator,
+  so the lines after it are matched as commands. When a shell runs a body as
+  code (`bash <<EOF`, `cat <<EOF | sh`), each program it starts is a process
+  of its own, matched on its own command line.
+
+Where a whole command is matched, a pattern counts only at the start of a word,
+not glued to an ASCII letter, digit, `_`, `.` or `-` before it. A path before
+it still counts as a word start: `/usr/bin/nc -e` and `/bin/sh -i` match.
+
+`/dev/tcp/` and `/dev/udp/` are an exception to the command scope above: a
+shell opens them in a redirection, which can follow any word, so they are
+matched in the whole command line of a shell process, also in the arguments of a command in its `-c`
+payload. They match when the command line has an occurrence at the start of a
+word and an occurrence with an endpoint that is not a probe of this machine;
+these can be two different occurrences. A probe of this machine is a literal
+`localhost`, loopback or unspecified address (such as `127.0.0.1` or `0.0.0.0`)
+followed by a port, as in `/dev/tcp/localhost/5432`. A bare `/dev/tcp/` never
+matches. In other programs they never match.
+
+A match of `socat` or `powershell` counts only when the process's whole command
+line, not only the matched part, also has a network indicator. A match of
+`EXEC:` counts only when that whole command line names `socat` or has a socat
+address such as `tcp:host:port`.
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
 
-- installing or mentioning tools (`apt-get install socat`, `rg -i powershell docs/`);
-- searching code or docs for the patterns themselves (`grep -rn /dev/tcp/ docs`,
-  `rg "exec:"`), or `/dev/tcp` text inside another program's arguments
-  (`git commit -m`, `sed`);
+- pattern text in another program's arguments: a search
+  (`grep -rn "bash -i" docs/`, `rg fsockopen src/`, `rg "socat.*exec:" docs/`,
+  `grep -rn /dev/tcp/ docs`), a commit message
+  (`git commit -m "detect nc -e"`), an agent prompt, or the arguments of a
+  script (`perl tools/scan.pl --pattern fsockopen`);
+- pattern text other than `/dev/tcp/` and `/dev/udp/` (see above) in a shell
+  payload's comment or here-document body, e.g. a `cat > notes.md <<EOF` whose
+  body has a `bash -i` line, or `# note: bash -i`;
+- installing a tool (`apt-get install socat`);
 - waiting for a local service, e.g.
   `until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done`;
 - `rsync -e ssh`, `ssh -i key host`, `./setup.sh -i`, `perl -MIO::File`;
 - writing a Kubernetes manifest whose probes contain `exec:` and `tcpSocket:`.
 
+This scope applies to the reverse-shell check only. The
+[suspicious process execution](#process-level-threats) check has its own
+patterns: the compiled-in and GTFOBins ones match anywhere in the command line
+of the program they name (`python3 tools/scan.py --pattern socket.socket` is
+HIGH there), and a Sigma rule can match text in the command line of any
+program.
+
 `reverse_shell_one_liners` controls the severity of the one-liner class:
 
 | Value | Behavior |
 |-------|----------|
-| `"critical"` (default) | CRITICAL — auto-kills when `auto_kill_on_critical` is on |
+| `"critical"` (default) | CRITICAL — auto-kills (pauses a persistent container) when `auto_kill_on_critical` is on |
 | `"warn"` | WARNING — logged and audited, never kills or pauses |
 | `"off"` | Not reported at all |
 
@@ -193,12 +315,6 @@ CRITICAL — rather than turning `auto_kill_on_critical` off entirely. A downgra
 never affects the unambiguous class: a one-liner that *also* contains an
 unambiguous indicator (e.g. `python3 -c '...socket.socket()...'`) stays CRITICAL.
 
-> Historically the detector treated a bare `:` in a command as a "network
-> indicator," which made agent-run `python -c` / `perl -e` / `ruby -e` / `php -r`
-> commands kill-on-sight in headless runs (they nearly always contain a colon via
-> `PATH`, dict literals, or URLs). That is fixed: a colon alone is no longer an
-> indicator.
-
 ## Configuration
 
 Full configuration options for `~/.coi/config.toml`:
@@ -208,13 +324,17 @@ Full configuration options for `~/.coi/config.toml`:
 enabled = true                    # Enable security monitoring
 poll_interval_sec = 2             # How often to check (seconds)
 auto_pause_on_high = true         # Pause container on HIGH threats
-auto_kill_on_critical = true      # Kill container on CRITICAL threats
+auto_kill_on_critical = true      # Kill container on CRITICAL threats (pause a persistent one)
 forensics_on_kill = false         # Keep a *-forensics-* copy before an auto-kill (opt-in)
 reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 
 # File I/O thresholds
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
-file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained
+file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained (0 = unset, not off)
+
+# Firewall-rejected connection attempts (restricted and allowlist mode)
+rejected_burst_threshold = 10     # Distinct rejected destinations that make a HIGH (one alone: WARNING)
+rejected_burst_window_sec = 60    # Window for rejected_burst_threshold (seconds)
 
 [monitoring.nft]
 enabled = true                    # Enable nftables network monitoring
@@ -229,10 +349,12 @@ The monitoring system includes automatic threat deduplication with a 30-second w
 
 ## Audit Logs & `coi audit`
 
-All security events are written to a structured JSON Lines audit log
-(`~/.coi/audit/<container-name>.jsonl`) and can be streamed live with `coi audit`.
-This is the forensic record of what the monitor detected — it persists after the
-container is gone and is queryable with `jq`/`grep`.
+Threat events are written to a structured JSON Lines audit log
+(`~/.coi/audit/<container-name>.jsonl`), next to the policy decisions coi records
+when it sets up the container, and can be read with `coi audit`.
+This is the forensic record of what coi decided at setup and what the monitor
+detected — it persists after the container is gone and is queryable with
+`jq`/`grep`.
 
 ➡️ See the dedicated [Audit Log](Audit-Log) page for the on-disk format, the full
 field reference, and the `coi audit` command (dump/follow modes, event sources,
@@ -269,7 +391,7 @@ Or use the provided setup script:
 1. Coi injects nftables rules that log packet metadata to systemd-journal
 2. The monitoring daemon streams logs from journald in real-time
 3. Suspicious patterns trigger alerts based on destination IPs and ports
-4. All events are recorded to the audit log
+4. Flagged events are recorded to the audit log
 5. Rules are automatically cleaned up when containers are killed or stopped
 
 ### Environment Scanning Detection
@@ -329,7 +451,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
-3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` based on your project's normal behavior (large codebases may need higher thresholds)
+3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset
 
 4. **Use network isolation together** - Combine monitoring with [Network Isolation](Network-Isolation) for defense-in-depth
 
@@ -399,7 +521,7 @@ See the configuration section above for how to enable monitoring.
    cat ~/.coi/audit/<name>.jsonl
    ```
 
-2. Look for HIGH-level threats that triggered the pause
+2. Look for HIGH-level threats that triggered the pause, and for a persistent container also CRITICAL-level threats
 
 3. If it is a false positive (e.g., legitimate large file operation), you can:
 

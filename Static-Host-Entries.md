@@ -22,13 +22,13 @@ An entry may carry its own `ports` to scope the firewall reachability of that on
 ```toml
 [[network.hosts]]
 ip        = "192.168.1.50"
-hostnames = ["redmine.susanoo.pl"]
+hostnames = ["git.internal.example"]
 ports     = [443]                  # reachable ONLY on 443
 ```
 
-This is the piece the global `allowed_ports` cannot provide (it caps every destination, internet included): restricted mode can open one LAN service on one port while the internet stays fully open, and allowlist mode can reach one LAN service while everything else stays closed. Empty `ports` inherits the global `allowed_ports` (else all ports).
+This is the piece the global `allowed_ports` cannot provide (it applies to every destination without ports of its own, internet included): restricted mode can open one LAN service on one port while the internet stays fully open, and allowlist mode can reach one LAN service while everything else stays closed. Empty `ports` inherits the global `allowed_ports` (else all ports).
 
-It takes effect where the mode actually filters that class of address - a private host in restricted or allowlist mode, a public host in allowlist mode. A `ports` scope that could never be enforced is refused at setup with an explanation rather than silently ignored: a public host in restricted mode (already reachable on every port), a private host in allowlist mode with `allow_local_network_access = true` (the whole LAN is already open on the global `allowed_ports`), or anything in open mode. At runtime: `coi hosts add <container> <ip> <hostname> --ports 443`.
+It takes effect where the mode actually filters that class of address - a private host in restricted or allowlist mode, a public host in allowlist mode. A `ports` scope that could never be enforced is refused at setup with an explanation rather than silently ignored: a public host in restricted mode (already reachable on every port), a private host in allowlist mode with `allow_local_network_access = true` (the private networks are already open on the global `allowed_ports`), or anything in open mode. An address of the host itself is the exception: its `ports` are enforced in restricted and allowlist mode (without `allow_host_access`) whatever its class (see [Mode-Aware Reachability](#mode-aware-reachability)). At runtime: `coi hosts add <container> <ip> <hostname> --ports 443`.
 
 ### A LAN Service in Allowlist Mode
 
@@ -41,27 +41,31 @@ allowed_domains = ["github.com", "api.anthropic.com"]
 
 [[network.hosts]]
 ip        = "10.50.0.100"
-hostnames = ["redmine.susanoo.pl"]
+hostnames = ["git.internal.example"]
 ports     = [443]                  # required for a LAN host in allowlist mode
 ```
 
-The container reaches `redmine.susanoo.pl:443` and nothing else on that machine or the rest of the LAN, and you manage no firewall rules yourself. The name resolves from `/etc/hosts`, as every allowlisted name does: allowlist mode blocks all DNS from the container, so the LAN host's DNS ports are refused (`53`, and `853` for DNS-over-TLS) even if it is also your resolver. The host itself still resolves names normally.
+The container reaches `git.internal.example:443` and nothing else on that machine or the rest of the LAN, and you manage no firewall rules yourself. The name resolves from `/etc/hosts`, as every allowlisted name does: allowlist mode blocks all DNS from the container, so the LAN host's DNS ports are refused (`53`, and `853` for DNS-over-TLS) even if it is also your resolver. The host itself still resolves names normally.
 
 ## Mode-Aware Reachability
 
 Writing a name into `/etc/hosts` only makes it resolve — the firewall still decides whether the address is reachable. Coi reconciles the two per mode, and refuses any entry that could never be reached (so you never get a dead name), aborting before it changes `/etc/hosts` or the firewall:
 
-| Network mode | Public IP | Private IP (RFC1918) | Metadata / link-local (169.254.0.0/16) |
+| Network mode | Public IP | Private IP (RFC1918, 100.64.0.0/10) | Metadata / link-local (169.254.0.0/16) |
 |--------------|-----------|----------------------|----------------------------------------|
-| `open`       | Resolves (no firewall change needed) | Resolves | Resolves |
-| `restricted` | Resolves (public egress already allowed) | Resolves **+** a targeted per-address allow is punched through the RFC1918 block | **Refused** (cloud-metadata SSRF) |
-| `allowlist`  | Resolves **+** the address is added to the firewall allow set (scoped to its ports) | Resolves **+** a targeted allow on the entry's `ports` (required) is punched through the RFC1918 block; with `allow_local_network_access = true` the LAN is already open, so no extra rule | **Refused** (cloud-metadata SSRF) |
+| `open`, `learn` | Resolves (no firewall change needed) | Resolves | Resolves, but the firewall rejects it unless `block_metadata_endpoint = false` |
+| `restricted` | Resolves (public egress already allowed) | Resolves **+** a targeted per-address allow is punched through the private-network block | **Refused** (cloud-metadata SSRF) |
+| `allowlist`  | Resolves **+** the address is added to the firewall allow set (scoped to its ports) | Resolves **+** a targeted allow on the entry's `ports` (required) is punched through the private-network block; with `allow_local_network_access = true` the private networks (RFC1918 and 100.64.0.0/10) are already open, so no extra rule | **Refused** (cloud-metadata SSRF) |
+
+A tailnet peer (Tailscale, Headscale, NetBird) or a CGNAT address is in `100.64.0.0/10`, so it is a private address here. To reach one peer, add an entry for its address with `ports`. `allow_local_network_access = true` opens every private range instead; in allowlist mode an entry must then leave out `ports`.
 
 Metadata / link-local addresses (`169.254.0.0/16`, the cloud metadata endpoint) are refused in both enforcing modes regardless of `allow_local_network_access` — pointing a name there is a credential-theft SSRF vector.
 
+An address of the host itself (the bridge gateway or another host address) is the exception to the table: in restricted and allowlist mode (without `allow_host_access`) the host opens it only on the entry's `ports` (else the global `allowed_ports`), whatever its class. With neither, the host stays closed to it and Coi prints a warning; a private address in allowlist mode is refused instead, as for any LAN host. In allowlist mode such an entry is refused if its port scope (its `ports`, else the global `allowed_ports`) includes 53 or 853. See [Container Access to Host Services](Network-Isolation#container-access-to-host-services).
+
 ## Security Monitoring
 
-With [security monitoring](Security-Monitoring) on, a connection to a host entry on one of its permitted ports is not reported as a private-network threat and does not pause the container - in restricted and allowlist mode alike, including entries added at runtime with `coi hosts add`. The monitors check against the container's live firewall rules, so the same holds for a LAN resolver pinned with `dns_servers`. A connection to any other port on that host is still blocked and still flagged, and the other checks (such as known attack ports) still apply to the host.
+With [security monitoring](Security-Monitoring) on, a connection to a host entry on one of its permitted ports is not reported as a private-network threat and does not pause the container - in restricted and allowlist mode alike, including entries added at runtime with `coi hosts add`. The monitors check against the container's live firewall rules, so the same holds for a LAN resolver pinned with `dns_servers`. A connection to any other port on that host is still blocked and still flagged, and the other checks still apply to the host. A known attack port (C2/backdoor port) is flagged unless it is in the entry's `ports`; an entry without `ports` gets no such exemption.
 
 ## Trusted Scope Only
 

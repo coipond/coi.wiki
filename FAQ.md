@@ -7,20 +7,20 @@ Browse by category or use the troubleshooting quick links below.
 | Category | Questions | Description |
 |----------|-----------|-------------|
 | [Platform Comparisons](FAQ-Platform-Comparisons) | 5 | How Coi differs from Docker, DevContainers, Distrobox, plain VMs, and Docker Sandboxes |
-| [Security and Trust](FAQ-Security-and-Trust) | 5 | What Coi protects against, credential handling, prompt injection, and trustworthiness |
+| [Security and Trust](FAQ-Security-and-Trust) | 6 | What Coi protects against, credential handling, prompt injection, trustworthiness, and why it needs `incus-admin` |
 | [Setup and Operation](FAQ-Setup-and-Operation) | 9 | Platform support, configuration, Docker-in-Coi, local AI models, and daily use |
 
 ## Troubleshooting Quick Links
 
 **Agent freezes or hangs mid-task** - Almost always a full `/tmp`. See [Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task) for diagnosis and fixes.
 
-**Container paused unexpectedly** - The security monitor detected a HIGH-severity event. Check the audit log, then `coi unfreeze <name>`. See [Container Paused by Security Monitoring](Troubleshooting#container-paused-by-security-monitoring).
+**Container paused unexpectedly** - The security monitor detected a HIGH-severity event, or a CRITICAL one in a persistent container. Check the audit log, then `coi unfreeze <name>`. See [Container Paused by Security Monitoring](Troubleshooting#container-paused-by-security-monitoring).
 
-**Container killed unexpectedly** - The security monitor detected a CRITICAL event (reverse shell, metadata endpoint access). See [Container Killed by Security Monitoring](Troubleshooting#container-killed-by-security-monitoring).
+**Container killed unexpectedly** - The security monitor detected a CRITICAL event (reverse shell, metadata endpoint access); a persistent container is paused instead. See [Container Killed by Security Monitoring](Troubleshooting#container-killed-by-security-monitoring).
 
 **coi shell fails with "security.privileged=true"** - Remove privileged mode from the Incus default profile. See [Coi Refuses to Start](Troubleshooting#coi-refuses-to-start-securityprivilegedtrue).
 
-**Docker Compose fails inside the container** - Update Coi to get the three-step launch fix. See [Docker Compose Fails Inside Session Containers](Troubleshooting#docker-compose-fails-inside-session-containers).
+**Docker or Docker Compose fails inside the container** - Docker support is off: remove the setting that turns it off. See [Docker or Docker Compose Fails Inside Session Containers](Troubleshooting#docker-or-docker-compose-fails-inside-session-containers).
 
 **DNS fails during `coi build`** - systemd-resolved issue on Ubuntu. Coi auto-fixes this; see [DNS Issues During Build](Troubleshooting#dns-issues-during-build) for permanent fix.
 

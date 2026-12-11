@@ -8,7 +8,7 @@
 # List all containers and sessions
 coi list --all
 
-# Filter by container status (as of v0.10.0)
+# Filter by container status
 coi list --running            # only Running containers
 coi list --stopped            # only Stopped containers
 coi list --status frozen      # general form; accepts every Incus instance
@@ -29,11 +29,45 @@ coi list --json                    # shorthand for --format json (see below)
 #   coi-abc12345-2 (persistent)  - will be kept for reuse
 ```
 
+`coi list` reads each container's mode and workspace from its Incus config keys `user.coi.persistent` and `user.coi.workspace`. `coi shell` and `coi run` set both keys; `coi shell --container` and `coi persist` set only `user.coi.persistent`. `coi shell`, `coi run` and `coi container launch` set `user.coi.managed` when they create a container; `coi container launch` sets no `user.coi.workspace`. For a container that lacks `user.coi.persistent`, unless it has `user.coi.managed` and no `user.coi.workspace`, `coi list` instead reads the saved sessions of every tool, the configured tool's first, in `~/.coi/sessions-<tool>/`. It stops at the first tool's directory that has a saved session for the container, and from that directory it takes the most recently saved one: the configured tool's saved session wins even when another tool's is newer. A `coi container launch` container entered with `coi shell --container` shows no workspace in `coi list`: the directory `coi shell` ran in is not mounted there. `coi top` uses the same saved-session lookup for the workspace of a running container that lacks both `user.coi.workspace` and `user.coi.managed`. `coi list` reads why coi last stopped or froze a container from `user.coi.state_reason` and `user.coi.state_reason_at` (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
+
+`coi list` also reads `user.coi.image`, the image alias coi records when it creates a container, and `volatile.base_image`, the fingerprint of the image the container was created from. When the alias names another image than `volatile.base_image` (for example after `coi build --force`), the text output adds this line (under `Image:` when that line is shown):
+
+```text
+    Image outdated: <alias> was rebuilt since creation (coi shutdown <name>, then start again to recreate)
+```
+
+The JSON output sets `image_outdated` to `true` for that container (`false` for the others). A container without `user.coi.image` or `volatile.base_image`, or whose alias no longer exists, is never marked. `coi shell` and `coi run` warn about a marked container only when they reuse it in persistent mode without `--container`: see [From Inside the Container](Container-Lifecycle-and-Sessions#from-inside-the-container).
+
+With `--all`, the JSON output also has a `saved_sessions` array with the saved sessions of the configured tool (in `~/.coi/sessions-<tool>/`), when it has at least one. Each entry has `ID`, `SavedAt` and `Workspace`, and these keys, which `coi shell` writes to the session's `metadata.json` when the session starts:
+
+- `coi_version`: the coi version that ran the session.
+- `tool`: the name of the AI tool, for example `claude`.
+- `image_alias`: the image alias the container was created from (`user.coi.image`).
+- `image_fingerprint`: the fingerprint of the image the container was created from (`volatile.base_image`).
+
+Each of the four keys is left out when it is empty, for example when the session has no readable `metadata.json`, when its metadata has no such key, or when coi cannot read the container's `user.coi.image` or `volatile.base_image`. The AI tool's own version is not recorded.
+
+### Stop and Freeze Reason
+
+When the security monitor pauses a container, the runtime limit stops it, `coi freeze` freezes it, `coi container stop` stops a coi container, or `coi shutdown` stops any container, coi records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. Other stops record nothing. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
+
+```text
+    Reason: max_duration (2026-11-28T03:00:00Z)
+```
+
+`coi list --json` has them as `state_reason` and `state_reason_at`, an empty string when no reason is set. The reasons are:
+
+- `monitor:<threat title>`: the security monitor paused the container (see [Security Monitoring - Unfreezing Paused Containers](Security-Monitoring#unfreezing-paused-containers)).
+- `max_duration`: the runtime limit stopped it (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)).
+- `user`: `coi freeze` froze it, `coi container stop` stopped it, or `coi shutdown` stopped it and could not delete it.
+
+`coi unfreeze`, a `coi container start` that leaves a coi container running, and a `coi shell` or `coi run` session that reuses the container clear both keys. When `coi container start` stops the container again because its network isolation cannot be applied, the reason stays. An ephemeral container is deleted when it stops, so no reason is left on it. If coi cannot record or clear the reason, it logs a warning; the pause or stop still holds.
+
 ### JSON Output: `--json`
 
 Every command that offers `--format text|json` also accepts `--json` as a
-convenience alias for `--format json` (matching the `--json` that `coi top` and
-`coi monitor` already had). `--format` remains the canonical selector; when both
+convenience alias for `--format json`. `--format` is the canonical selector; when both
 are given, `--json` wins over `--format text`.
 
 ```bash
@@ -43,6 +77,7 @@ coi image list --json
 coi image info <image> --json
 coi container list --json
 coi container info <ctr> --json
+coi df --json
 coi snapshot list --json
 coi snapshot info <snap> --json
 coi profile list --json
@@ -71,32 +106,130 @@ coi kill --all
 coi kill --all --force
 ```
 
+- `coi kill` does not take `--slot`: it exits `2` before any container is touched. To kill a slot, name it as `<alias>-<N>` (see [Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots)) or use the container name.
+- `--all` takes no container names: `coi kill --all <name>` exits `2` before any container is touched.
+- An alias, or `<alias>-<N>`, that does not match exactly one running container makes `coi kill` exit `1` before it kills anything.
+- When some of the named containers cannot be killed (the container does not exist, or its delete fails), the others are still killed. Then `coi kill` exits `1` with `failed to kill X of Y container(s): <names>`.
+- A name given twice, or an alias and its container name, is killed once.
+- With `--all`, a container deleted while `coi kill --all` runs is not an error. `coi kill --all` fails only when nothing was killed.
+
+### Shut Down Containers
+
+`coi shutdown` (alias `coi close`) stops a container gracefully, force-kills it after the grace window (`[container] shutdown_timeout`, 60 seconds by default), then deletes it, even a persistent one. See [From Outside (Host)](Container-Lifecycle-and-Sessions#from-outside-host).
+
+```bash
+# Shut down specific container (graceful stop, then delete)
+coi shutdown <container-name>
+
+# Shut down multiple containers
+coi shutdown <container1> <container2>
+
+# Shut down all containers (with confirmation)
+coi shutdown --all
+
+# Shut down all without confirmation
+coi shutdown --all --force
+```
+
+- `coi shutdown` does not take `--slot`: it exits `2` before any container is touched. To shut down a slot, name it as `<alias>-<N>` (see [Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots)) or use the container name.
+- `--all` takes no container names: `coi shutdown --all <name>` exits `2` before any container is touched.
+- An alias, or `<alias>-<N>`, that does not match exactly one running container makes `coi shutdown` exit `1` before it shuts down anything.
+- When some of the named containers cannot be shut down (the container does not exist, coi cannot check whether it exists, or its delete fails), the others are still shut down. Then `coi shutdown` exits `1` with `failed to shut down X of Y container(s): <names>`. A container that coi stopped but could not delete keeps the stop reason `user` (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
+- A name given twice, or an alias and its container name, is shut down once.
+- With `--all`, a container that cannot be shut down is not an error. `coi shutdown --all` fails only when nothing was shut down.
+
+### Freeze Containers
+
+`coi freeze` freezes a running Coi container: its processes stop at once and keep their memory state. `coi unfreeze` resumes it (see [Security Monitoring - Unfreezing Paused Containers](Security-Monitoring#unfreezing-paused-containers)).
+
+```bash
+# Freeze a specific container
+coi freeze <container-name>
+
+# Freeze a container by alias
+coi freeze <alias>
+
+# Freeze this workspace's running container
+coi freeze
+
+# Freeze slot 2 of this workspace
+coi freeze --slot 2
+```
+
+- Without a container name, `coi freeze` freezes the running container of the current workspace: the one of `--slot`, or the only running one. Without `--slot`, when the workspace has more than one running container, it lists them and exits `2`; pick one with `--slot` or a container name. When the workspace has no running container, it exits `4`.
+- `<alias>-<N>` names slot `N` of an alias (see [Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots)). An alias, or `<alias>-<N>`, that does not match exactly one running container makes `coi freeze` exit `1`.
+- A container name together with `--slot`, or more than one argument, exits `2`. A name with the container prefix, or a `--slot`, that names no existing container exits `4`. A name without the prefix that matches no container and no alias exits `1`.
+- `coi freeze` refuses a container whose name does not start with the container prefix (see [Running Coi Next to Other Incus Containers](#running-coi-next-to-other-incus-containers)), a container that is already frozen and a container that is not running.
+- It records the reason `user`, so `coi list` shows `Reason: user` (see [Stop and Freeze Reason](#stop-and-freeze-reason)). If coi cannot record the reason, it warns; the freeze still holds.
+
 ### Clean Up
 
 ```bash
-# Clean up stopped containers (orphans/pools/sessions need their own flags or --all)
+# Clean up stopped containers, except persistent ones
+# (orphans/pools/sessions need their own flags or --all)
 coi clean
+
+# Also delete stopped persistent containers (with --pools: also those in unreferenced pools)
+coi clean --include-persistent
 
 # Delete saved session data of the configured tool (no containers)
 coi clean --sessions
 
 # Clean all: stopped containers, saved sessions, orphans, and the Coi containers
-# (running ones are stopped first) in pools no loaded profile references
+# (running ones are stopped first) in pools no loaded profile references;
+# persistent containers are kept
 coi clean --all    # or -a
 
 # Skip confirmation
 coi clean --force
 
 # Delete the Coi containers (running ones are stopped first) in pools no loaded
-# profile references; asks first unless --force. The pools themselves are kept
+# profile references, except persistent ones; asks first unless --force.
+# The pools themselves are kept
 coi clean --pools
 
-# Clean orphaned veths and stale nft/iptables rules
+# Clean orphaned veths that Coi recorded and stale nft/iptables rules
 coi clean --orphans
 
 # Dry run to see what would be cleaned
 coi clean --orphans --dry-run
 ```
+
+`coi clean`, `--pools` and `--all` keep persistent containers (stopped is their normal idle state) and print how many they kept, for example `Kept 2 stopped persistent container(s); add --include-persistent to delete them.` Add `--include-persistent` to delete them too; the lists of containers to delete mark them `(persistent)`. A container that only its saved session marks as persistent gets the `user.coi.persistent` key from `coi clean` (not with `--dry-run`), so it stays persistent after `coi clean --sessions` deletes that session.
+
+To keep recently used stopped containers, set `[clean] stopped_older_than` in `~/.coi/config.toml` or a profile:
+
+```toml
+[clean]
+stopped_older_than = "7d"    # a Go duration ("36h") or whole days ("7d")
+```
+
+- `coi clean` then deletes only the stopped containers whose Incus `last_used_at` is older than the value. Incus sets `last_used_at` when a container starts, not when it stops, so the age counts from the last start, or from the creation of a container that never started.
+- A profile's value applies with `--profile`, else from the [`[defaults] profile`](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile), of which `coi clean` takes only the `[clean]` section.
+- The setting is trusted-scope only: in a project's `.coi/config.toml` or `.coi/profiles` coi ignores it and prints a `WARNING`.
+- An invalid value makes `coi clean` fail, except `coi clean --sessions`, which does not read it. From the config or the `[defaults] profile` it is a config error, exit code `5`; from a profile given with `--profile`, exit code `1`.
+- `coi clean` does not delete a frozen container as a stopped one.
+
+### Disk Usage
+
+```bash
+# Disk space of Coi containers, images and saved sessions, and what coi clean can reclaim
+coi df
+
+# Also list each container, image and saved session
+coi df --verbose    # or -v
+
+# JSON output
+coi df --json
+```
+
+`coi df` counts the containers in every state whose name starts with the container prefix (see [Running Coi Next to Other Incus Containers](#running-coi-next-to-other-incus-containers)), the images named `coi-*`, and the saved sessions of the configured tool. Its table has one row each for containers, images and sessions, with the columns `TYPE`, `COUNT`, `SIZE`, `RECLAIMABLE` and `RECLAIM WITH`.
+
+- **Reclaimable:** what `coi clean` removes. For containers, these are the stopped ones that are not persistent, and not frozen ones (`coi clean`). With `[clean] stopped_older_than` set, only the stopped containers last used longer ago than that count (see [Clean Up](#clean-up)). For sessions, these are all saved sessions (`coi clean --sessions`). `coi clean` does not remove images: remove old image versions with `coi image cleanup`.
+- **Unknown size:** a container whose storage pool reports no usage (for example a `dir` pool without quotas), or a saved session whose size cannot be read, shows the size `unknown`, never `0`. A row's `SIZE` and `RECLAIMABLE` values add `(+N unknown)` for such resources, and show `unknown` when no size in them is known.
+- **Verbose output:** `--verbose` adds a table with one row per resource: `TYPE`, `NAME`, `STATUS`, `SIZE` and `RECLAIMABLE`. A persistent container shows `(persistent)` after its status.
+- **JSON output:** `--json` (or `--format json`) prints a `summary` array with the keys `type`, `count`, `size_bytes`, `unknown`, `reclaimable_count`, `reclaimable_bytes`, `reclaimable_unknown` and `reclaim_command` (left out for images). With `--verbose` it also prints a `resources` array with the keys `type`, `name`, `status` (containers only), `persistent` (only when `true`), `size_bytes` (`null` when unknown) and `reclaimable`.
+- **Invalid setting:** an invalid `[clean] stopped_older_than` makes `coi df` fail with the same exit code as `coi clean`.
 
 ### Session Info
 
@@ -143,22 +276,27 @@ Add `--no-descriptions` to leave out the command descriptions. `coi completion <
 
 ```bash
 # Run a command non-interactively inside a Coi container
-coi run -- <command> [args...]
+coi run [flags] [--] [command] [args...]
 
 # Examples
+coi run                 # run the workspace's coi-run script
 coi run -- npm test
 coi run -- pytest tests/
 coi run -- bash -c "pip install -r requirements.txt && python validate.py"
 ```
+
+Put Coi's flags before the command: everything after the command's name goes to the command, flags included. `coi run ls -la` passes `-la` to `ls`, and `coi run -w dir make` sets Coi's workspace (`coi run make -w dir` passes `-w dir` to `make`). The `--` before the command is optional.
+
+With no command, `coi run` runs the executable `coi-run` at the workspace root inside the container, straight from the workspace mount. The script's shebang picks the interpreter (`#!/usr/bin/env bash`, Ruby, Python, ...). Coi checks the script on the host before it starts a container, and exits with code `1` when `coi-run` is missing, is not executable (fix: `chmod +x coi-run`), is a directory, or is a symlink that is dangling or resolves outside the workspace. With `--prompt`, `--prompt-file` or `--prompt-name`, `coi run` runs the AI agent on the prompt instead and does not look for `coi-run` (see [Fire-and-Forget Prompt Runs](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt)).
 
 Key differences from `coi shell`:
 
 - **No image-build prompt without a TTY** - When run from an interactive terminal, a missing image triggers the same build-it-now prompt as `coi shell`; when stdin is not a terminal (CI, pipes), the error is returned immediately instead
 - **No tmux** - The command runs directly without a tmux session wrapper
 - **Suitable for piped input** - Works correctly when stdin is not a terminal
-- **Same isolation** - Uses the same container isolation, credential protection, and network modes as `coi shell`
+- **Same isolation** - Uses the same container isolation, credential handling, and network modes as `coi shell`
 
-All operational session flags are supported; image and persistence come from config or the selected profile (as of v0.10.0):
+All operational session flags are supported except `--resume` and `--continue`: `coi run` does not resume a tool session, and with either flag it exits with code `2`. To resume a tool session, use `coi shell --resume` or `coi shell --continue` (see [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions)). Image and persistence come from config or the selected profile:
 
 ```bash
 coi run --profile rust-dev -- cargo test    # profile carries image/persistence/limits
@@ -170,6 +308,8 @@ With `[container] persistent = true`, `coi run` reuses its stopped container on 
 
 > **Note: Build the Image First in CI**
 > Without an interactive terminal (CI, scripts, piped input), `coi run` cannot prompt to build a missing image and fails immediately. Run `coi build` before using `coi run` in CI environments.
+
+`coi run` exits with the command's exit code, or `124` when `[limits.runtime] max_duration` stopped the container (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)); Coi's own failures use the codes in [Exit Codes](#exit-codes).
 
 ## Advanced Container Operations
 
@@ -221,7 +361,7 @@ coi container launch coi-default my-container -s fastpool
 
 `-s, --storage` names the Incus storage pool for the new container; empty means the default pool. Coi checks that the pool exists before it creates anything and fails with a `storage pool "<name>" does not exist` error that shows how to create it.
 
-**Note:** Coi uses a three-step launch sequence (`incus init` → configure → `incus start`) to ensure Docker support flags and other configuration are applied before the container starts. This guarantees Docker and Docker Compose work correctly inside session containers.
+**Note:** Coi uses a three-step launch sequence (`incus init` → configure → `incus start`) to ensure Docker support flags and other configuration are applied before the container starts. When Docker support is on (the default) and the image has Docker installed (`coi-default` and images built on it), this guarantees Docker and Docker Compose work correctly inside session containers. `[container] docker = false`, `[security] reduce_kernel_surface` (or `reduce_kernel_surface_strict`), `[security] passwordless_sudo = false` and the built-in `hardened` profile turn Docker support off, and coi does not set the flags (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
 
 ### Start/Stop/Delete
 
@@ -244,6 +384,10 @@ coi container delete my-container --force
 
 **Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone.
 
+`coi container stop` records the stop reason `user` on a coi container, and a `coi container start` that leaves a coi container running clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
+
+`coi container start` refuses to start a container whose `[[mounts]]` source now resolves to a different directory than when `coi shell` or `coi run` created the container (see [Configuration - Mounting Additional Files](Configuration#mounting-additional-files)). The error names the device and ends with `point the path back, or remove the device (incus config device remove <container> <device>)`.
+
 ### Execute Commands
 
 ```bash
@@ -252,6 +396,10 @@ coi container exec my-container -- ls -la /workspace
 
 # With user, environment, and working directory
 coi container exec my-container --user 1000 --env FOO=bar --cwd /workspace -- npm test
+
+# Pass a variable by name: coi takes its own value of GITHUB_TOKEN, so the
+# secret stays off the command line
+coi container exec my-container --env GITHUB_TOKEN -- git push
 
 # With a group ID other than the user ID
 coi container exec my-container --user 1000 --group 100 -- id
@@ -271,6 +419,36 @@ coi container exec my-container --capture --format=raw -- pwd
 ```
 
 `--group` sets the group ID and takes effect only together with `--user`; without `--user` it is ignored. With `--user` and no `--group`, the group ID is the same as the user ID.
+
+`--env` sets a variable for the command. `--env KEY=VALUE` sets it directly. A bare `--env NAME` passes coi's own value of `NAME` and is skipped when coi's environment does not have it, so the caller keeps a secret off coi's command line. The values do not go on the host `incus` command line. A name that is not a shell name (letters, digits and `_`, not starting with a digit) stops the command with `invalid environment variable name`; a bare name that is unset is skipped before its name is checked. An exec with variables needs `sh` in the image.
+
+**Captured Output (`--capture`)**
+
+With `--capture`, `--format` selects the output: `json` (the default) or `raw`. `--format` without `--capture`, or any other value, exits `2`.
+
+In `json` format, coi prints one JSON object:
+
+```bash
+coi container exec my-container --capture -- sh -c 'echo hello; echo oops >&2; exit 3'
+```
+
+```json
+{
+  "error": "exit status 3: oops",
+  "exit_code": 3,
+  "stderr": "oops\n",
+  "stdout": "hello\n"
+}
+```
+
+- `stdout` - the command's standard output, not trimmed
+- `stderr` - the command's standard error, not trimmed, also when the command succeeds
+- `exit_code` - the command's exit code: `0` on success, `1` when coi cannot read the exit code
+- `error` - empty when the command succeeds. When it fails: `exit status N`, followed by `: ` and its standard error (trimmed) if it wrote any. When coi cannot read the exit code: coi's error message
+
+In `json` format coi itself exits `0` even when the command fails, so scripts read `exit_code`. In `raw` format coi prints only the command's standard output, unchanged, and exits with the command's exit code (`1` when coi cannot read it).
+
+coi cannot read the exit code when Incus reports none, for example when the `incus` binary is not found. Then `exit_code` is `1` and, in `raw` format, coi exits `1`. A command that exits non-zero keeps its exit code, also when its standard error contains text that looks like an Incus error.
 
 **PTY Allocation (`-t, --tty`)**
 
@@ -355,6 +533,30 @@ coi hosts remove my-container db.internal          # remove by hostname
 ```
 
 For entries that should be present on every launch, declare them in `[[network.hosts]]` config instead — see [Static Host Entries](Static-Host-Entries) for the full reference and the per-mode reachability rules.
+
+## Running Coi Next to Other Incus Containers
+
+- **Container names:** `coi list`, `coi df`, `coi kill --all`, `coi shutdown --all`, `coi clean`, `coi clean --pools`, `coi attach`, `coi tmux list`, `coi snapshot list`, `coi freeze` and `coi unfreeze` act only on containers whose name starts with the container prefix: `coi-` by default, or the value of `COI_CONTAINER_PREFIX` (see [Environment Variables](Configuration#environment-variables)). The prefix must be at the start of the name, so `web-coi-db` is not a Coi container. Do not start the names of your other containers with the prefix: `coi kill --all`, for example, would delete them.
+- **Profiles, networks and storage pools:** The `coi` commands do not change them. `install.sh` does: on a host with no managed network and no storage pool it runs `incus admin init --auto`, and when it creates its `zfs-pool` (or `btrfs-pool`) it sets the root disk of the `default` profile to that pool.
+- **Firewall:** Coi's network-isolation rules are in its own `ip coi` and `netdev coi` nftables tables and match only Coi containers, by their IP or by their host-side veth (see [nftables Setup](nftables-Setup#key-points)). The `coi-bridge-forward` ACCEPT rules that Coi can add to the host's FORWARD chain apply to all traffic of the network they are added for (the default Incus profile's bridge, or the network a Coi container's `eth0` is attached to), including your other containers on it (see [Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
+- **`coi clean --orphans`:** Removes only host-side veths that Coi recorded in `~/.coi/veths`, that have no master bridge and that no Incus instance uses. Coi records a container's host veth when it starts the container and sets up its network. The host-side veth of every Incus instance in every project is kept, including the veths of routed and p2p NICs, which have no bridge. `coi health` counts the same veths as orphaned.
+- **Veths Coi did not record:** `coi clean --orphans` keeps them. These include veths of other tools (CNI plugins, manual `ip link` pairs), veths recorded in another user's `~/.coi`, and veths of `open` mode containers on a host without nft. To remove a leftover one, see [Troubleshooting → Leftover Veth Interfaces Not Removed](Troubleshooting#leftover-veth-interfaces-not-removed).
+
+## Exit Codes
+
+Scripts (CI, cron) can test Coi's exit code:
+
+| Code | Meaning | Returned by |
+|------|---------|-------------|
+| `0` | Success | |
+| `1` | Unclassified failure | Any command, for an error that has no code of its own |
+| `2` | Bad flags, arguments or format | Command checks, for example an invalid `--format` or `--slot`, `coi kill --slot`, `coi attach` with both a container name and a positive `--slot`, `coi kill --all` with container names, `coi shutdown --slot`, `coi shutdown --all` with container names, `coi freeze` with both a container name and `--slot`, or conflicting `coi run --prompt` options. Also a wrong number of positional arguments for a command that is not a command group: an extra one (for example `coi build x`, `coi list foo` or `coi version x`), or no container name and no `--all` for `coi kill`, `coi shutdown` or `coi persist`. A command group such as `coi container`, given an argument that names no subcommand (`coi container foo`), prints its help and exits `0`. An unknown command and flag parse errors (an unknown flag, a flag value of the wrong type) exit `1`. |
+| `3` | Incus is not installed or not reachable | `coi shell`, `coi run`, `coi build`, `coi image list` and `coi df`, which check Incus first. Other commands can exit `3` when an Incus call fails because Incus is missing or its daemon does not answer. See [Incus Is Not Available](Troubleshooting#incus-is-not-available). |
+| `4` | The targeted container does not exist | `coi shell --container <name>` when that container does not exist, and `coi freeze <name>` when no container has that name and the name starts with the container prefix. Other commands can exit `4` when Incus reports `instance not found`. |
+| `5` | The configuration could not be loaded, parsed or validated | Every command that loads the configuration. `coi health` runs with the default config instead; `coi validate` and `coi schema` do not load it. |
+| `124` | The runtime limit stopped the container | `coi run`, when `[limits.runtime] max_duration` stopped the container, whatever the command returned. With `--prompt`, `--prompt-file` or `--prompt-name`, also when coi fails while it prepares the agent after the limit is reached. See [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop). |
+
+`coi run` exits with the command's exit code (with `--prompt`, `--prompt-file` or `--prompt-name`, the agent's) unless `max_duration` stopped the container, so a `2`-`5` or `124` from `coi run` can also come from the command. `coi container exec --capture --format raw` also exits with the command's exit code; with the default `--format json` it exits `0` and reports the command's code in the `exit_code` field. When coi cannot read the command's exit code (see [Execute Commands](#execute-commands)), it exits `1` in `raw` format, and in `json` format coi still exits `0` but the `exit_code` field is `1`. `coi container exists`, `coi container running` and `coi image exists` exit `1` for "no", `coi validate profile` exits `1` for an invalid profile, and `coi attach` exits `1` when `tmux attach` fails in the container. `coi health` uses its own codes: see [System Health Check](System-Health-Check#exit-codes).
 
 ## Use Cases
 

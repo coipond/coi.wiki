@@ -13,7 +13,7 @@ Each profile is a directory under `profiles/` containing a `config.toml` and opt
     ├── rust-dev/
     │   ├── config.toml      # profile config
     │   ├── build.sh         # profile-specific build script
-    │   └── CONTEXT.md       # AI agent context (appended to sandbox context)
+    │   └── CONTEXT.md       # AI agent context (ignored in a project profile)
     └── python-ml/
         ├── config.toml
         └── setup.sh
@@ -27,7 +27,11 @@ Profile directories are scanned in these locations:
 | `./.coi/profiles/NAME/config.toml` | project (untrusted) |
 | `$(dirname $COI_CONFIG)/profiles/NAME/config.toml` | when `COI_CONFIG` is set (trusted) |
 
-Profiles are read when each coi command starts. A profile directory removed while that happens (for example by an orchestrator that creates and deletes a profile per session) is skipped as if it were not there.
+`coi profile`, `coi health`, `coi build` and `coi clean` read every profile. Every other command reads only the profile it applies and the profiles it inherits from. The applied profile is the one given with `--profile`, an alias-saved or `--resume`-remembered profile, or the [`[defaults] profile`](#selecting-the-profile-a-bare-coi-uses-defaults-profile), which `coi shell`, `coi run`, `coi attach`, `coi monitor`, `coi snapshot` and `coi container launch/start` apply. `coi clean` takes only the `[clean]` section of the `[defaults] profile` (see [Clean Up](Container-Operations#clean-up)). One exception: `coi shell --resume` (or `--continue`) without `--profile` or an alias-saved profile also reads the `[defaults] profile`, even when it applies the `--resume`-remembered profile. A command that applies no profile, such as `coi container list` or `coi version`, reads none.
+
+A profile with invalid TOML or a setting the [JSON Schema](#json-schema) rejects fails `coi profile`, `coi build` and `coi clean`. Any other command fails on it only when it reads that profile: when it applies that profile or one that inherits from it, or in the `coi shell --resume` case above. In both cases the error contains `invalid configuration:` and the exit code is `5` (see [Exit Codes](Container-Operations#exit-codes)). `coi health` does not fail on it unless it applies that profile: it uses the default config instead.
+
+A profile directory removed while it is read (for example by an orchestrator that creates and deletes a profile per session) is skipped as if it were not there.
 
 Profiles from all discovered locations are merged into a single namespace. If the same profile name is defined in more than one location, Coi refuses to start and asks you to rename one so it is always unambiguous which profile is being applied. Operational CLI flags (`--slot`, `--workspace`, `--resume`) are per-invocation choices, not configuration, and never conflict with profile settings.
 
@@ -38,7 +42,7 @@ A profile `config.toml` uses the same sections as the main config. All fields ar
 ```toml
 # .coi/profiles/rust-dev/config.toml
 
-context = "CONTEXT.md"                    # context file (see below)
+context = "CONTEXT.md"                    # ignored in a project profile (see below)
 forward_env = ["CARGO_REGISTRY_TOKEN"]    # ignored in a project profile (see below)
 
 [container]
@@ -77,28 +81,28 @@ limit = "4GiB"
 max_duration = "4h"
 ```
 
-coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a `WARNING` on stderr: it would let a cloned repo pick host environment variables, often tokens, for the container. To forward them, put the profile in a trusted location: `~/.coi/profiles/` or `$(dirname $COI_CONFIG)/profiles/`. The same applies to `[ssh] forward_agent = true`, which would expose your host SSH agent to the container; `forward_agent = false` is honored.
+coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a `WARNING` on stderr: it would let a cloned repo pick host environment variables, often tokens, for the container. To forward them, put the profile in a trusted location: `~/.coi/profiles/` or `$(dirname $COI_CONFIG)/profiles/`. The same applies to `[ssh] forward_agent = true`, which would expose your host SSH agent to the container; `forward_agent = false` is honored. coi also ignores `context` in a project profile, with a `WARNING`, as it reads a host file into the container (see [Context Files](#context-files)).
 
 ### Available Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `context` | string | Path to context file (see [Context Files](#context-files)) |
+| `context` | string | Path to context file (see [Context Files](#context-files)). **Trusted-scope only** — ignored (with a warning) in a project profile |
 | `forward_env` | string[] | Host env vars to forward into the container. **Trusted-scope only** — ignored in a project profile |
 | `[env_commands]` | map | Env vars minted from host commands at session start (`VAR = "~/bin/mint.sh"`). **Trusted-scope only** — stripped from an untrusted project profile |
 | `env_command_timeout` | string | Profile-root duration bounding each `[env_commands]` invocation (e.g. `"5s"`; default `30s`). **Trusted-scope only**. Echoed by `coi profile info` |
-| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `session_name` — see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name--v0111), `shutdown_timeout`, `ready_timeout`, `docker` (default `true`), `stale_base_check` (`"warn"` default, `"error"`, `"off"`)). `session_name` and `docker = true` are **trusted-scope only** — stripped from a project profile |
-| `[container.build]` | section | Custom image build (`base`, `script`, `commands`, `compression` — `""` = Incus default, `agents` — default set claude/opencode/pi, `cloud_init` — default `false`) |
+| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `session_name` — see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name), `shutdown_timeout`, `ready_timeout`, `docker` (default `true`), `stale_base_check` (`"warn"` default, `"error"`, `"off"`), `keep_on_failed_save` (default `false`)). `session_name` and `docker = true` are **trusted-scope only** — stripped from a project profile |
+| `[container.build]` | section | Custom image build (`base`, `script`, `commands`, `compression` — `""` = Incus default, `agents` — default set claude/opencode2/pi, `cloud_init` — default `false`) |
 | `[environment]` | map | Static environment variables |
-| `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`, `pre_launch`). `context_file`, `context_json_file` and `pre_launch` are **trusted-scope only** — stripped (with a warning) from a project profile, since they read host files into the container or run commands at every session start |
+| `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`, `pre_launch`, `skills` (see [Installing Skills](Configuration#installing-skills-skills)), `memory` (`"keep"` default, `"fresh"`)). `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope only** — stripped (with a warning) from a project profile, since they read host files into the container or run commands at every session start |
 | `[tool.claude]` | section | Claude-specific settings (`model`, `effort_level`); `model` is delivered to Claude Code as `ANTHROPIC_MODEL` |
 | `[[mounts]]` / `[[mounts.default]]` | array | Additional mount points (`host`, `container`, `readonly`). Both the flat `[[mounts]]` form and the nested `[[mounts.default]]` form are accepted here and in the main config, so a mount block reads identically in either scope — you can copy it between a profile and your top-level config verbatim |
 | `[[credentials]]` | array | Credential files to copy into the container: `bundle = "<catalog name>"`, or ad-hoc `host`/`container`/`mode`. See [Configuration](Configuration) for the trust model |
-| `[network]` | section | Network isolation (`mode`, `allowed_domains`, …). From a project profile, isolation-weakening values (`mode = "open"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`) and `hosts`, `dns_servers`, `allowed_ports` are ignored |
+| `[network]` | section | Network isolation (`mode`, `allowed_domains`, …). From a project profile, isolation-weakening values (`mode = "open"`, `mode = "learn"` (see [Learn Mode](Network-Isolation#learn-mode)), `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true`) and `hosts`, `dns_servers`, `allowed_ports` are ignored |
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
-| `[limits.disk]` | section | Disk limits: IO rates (`read`, `write`, `max`), root disk `size`, `tmpfs_size` |
-| `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`) |
+| `[limits.disk]` | section | Disk limits: IO rates (`read`, `write`, `max`), root disk `size`, `tmpfs_size`, `/tmp` cleanup `tmp_max_age` and `tmp_max_size` |
+| `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`, `auto_stop`, `stop_graceful`, `restart_on_max_duration`, `stop_idle_wait`, `stop_idle_max_wait`). See [Runtime Limits](Resource-and-Time-Limits#runtime-limits) |
 | `inherits` | string | Parent profile name for inheritance (see [Inheritance](#profile-inheritance)) |
 | `[paths]` | section | Path overrides (`sessions_dir`, `storage_dir`, `logs_dir`, `preserve_workspace_path`) |
 | `[incus]` | section | Incus settings (`project`, `group`, `code_uid`, `code_user`) |
@@ -107,9 +111,10 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[security]` | section | Security settings (`host_immutable`, `protected_paths`, `additional_protected_paths`, `writable_paths`, `secret_paths`, …). From a project profile only the add-only `additional_protected_paths` and `secret_paths` are honored; the rest are **trusted-scope only** |
 | `[monitoring]` | section | Security monitoring settings |
 | `[timezone]` | section | Timezone settings (`mode`, `name`) |
-| `[shell]` | section | Shell settings (`use_tmux`, default `true`) |
+| `[shell.tmux]` | section | tmux settings (`enabled`, default `true`; `right_click_menu`, default `false`) |
 | `[[sockets]]` | array | Forward host Unix sockets into the container (`host`, `container`, `env`); gated behind `coi trust` from a project profile |
 | `[ports]` | section | Publish container TCP ports on the host (`pool`, `[[ports.map]]`); gated behind `coi trust` from a project profile. See [Port Publishing](Port-Publishing) |
+| `[clean]` | section | `coi clean` settings (`stopped_older_than`, see [Clean Up](Container-Operations#clean-up)). **Trusted-scope only** — ignored (with a warning) in a project profile |
 | `[prompts]` | map | Named prompts for `coi run --prompt-name` (inline string or `{ file = "..." }`, resolved relative to the profile dir). **Trusted-scope only** — stripped from a project profile |
 
 ## Profile Inheritance
@@ -141,15 +146,21 @@ The built-in `default` profile can be used as a parent via `inherits = "default"
 
 ## Context Files
 
-Profiles can include a context file - a markdown file with AI-agent-specific instructions that gets automatically appended to the sandbox context when the profile is used.
+Profiles can include a context file - a markdown file with AI-agent-specific instructions that gets automatically added to the sandbox context when the profile is used.
+
+Only a profile in a trusted location (`~/.coi/profiles/` or `$(dirname $COI_CONFIG)/profiles/`) can set `context`. In a project profile (`./.coi/profiles/`) coi ignores it, loads no context file and prints a `WARNING` on stderr:
+
+```text
+WARNING: ignoring 'context' in project profile /home/user/myproject/.coi/profiles/python-ml/config.toml; it reads a host file into the container. Move it to a profile under ~/.coi/profiles to apply it.
+```
 
 ```toml
-# .coi/profiles/python-ml/config.toml
+# ~/.coi/profiles/python-ml/config.toml
 context = "CONTEXT.md"
 ```
 
 ```markdown
-<!-- .coi/profiles/python-ml/CONTEXT.md -->
+<!-- ~/.coi/profiles/python-ml/CONTEXT.md -->
 ## Python ML Project Guidelines
 
 - Use pytest for all testing
@@ -164,7 +175,7 @@ When `coi shell --profile python-ml` is used:
 
 1. The context file path is resolved relative to the profile directory (absolute and `~` paths also work)
 2. The file is validated - if it does not exist, the session fails with a clear error
-3. The content is appended to `~/SANDBOX_CONTEXT.md` under a `# User-Provided Profile Context` heading
+3. The content is added to `~/SANDBOX_CONTEXT.md` under a `# User-Provided Profile Context` heading, before the last section, `# This Session` (see [Sandbox Context File](Sandbox-Context))
 4. The content is also rendered into tool-native auto-context files (e.g., `~/.claude/CLAUDE.md` for Claude Code) as part of Coi's single marker-delimited managed block, which is replaced — not appended — each session
 
 This means the AI agent automatically receives your profile-specific instructions on top of the standard sandbox environment info - no manual setup needed.
@@ -199,6 +210,8 @@ apt-get update && apt-get install -y rustup
 rustup default stable
 ```
 
+> **Note:** Coi pushes only the script file into the build container, as `/tmp/build.sh`, and runs it as root with no environment from coi. Other files in the profile directory are not copied, so a script that sources or reads them fails, and variables such as `COI_APT_MIRROR` do not reach it. Keep the script self-contained. See [Workflow 2: Profile with Build Script](Image-Management#workflow-2-profile-with-build-script).
+
 You can also use inline commands instead of a script:
 
 ```toml
@@ -218,6 +231,7 @@ coi profile list
 Shows all loaded profiles in a table:
 
 ```text
+WARNING: ignoring 'context' in project profile /home/user/myproject/.coi/profiles/rust-dev/config.toml; it reads a host file into the container. Move it to a profile under ~/.coi/profiles to apply it.
 WARNING: ignoring 'forward_env' in project config /home/user/myproject/.coi/profiles/rust-dev/config.toml; it hands host environment variables to the container. Move it to ~/.coi/config.toml (or a profile under ~/.coi/profiles) or set COI_CONFIG to apply it.
 NAME       IMAGE        PERSISTENT  INHERITS  SOURCE
 default    coi-default  -           -         (built-in)
@@ -229,7 +243,7 @@ rust-dev   coi-rust     true        -         /home/user/myproject/.coi/profiles
 
 `IMAGE` shows `(default)` when the profile sets no image, and `INHERITS` shows the parent profile. `SOURCE` is the absolute path of the profile's `config.toml`.
 
-A `default` profile is always present. The built-in one reflects your resolved config (built-in defaults plus your config files) and can be used as a parent via `inherits = "default"`, but cannot be edited or deleted. A disk profile named `default` (in any location from the [Directory Structure](#directory-structure) table, for example `~/.coi/profiles/default/config.toml`) replaces the built-in one everywhere coi uses the `default` profile, and can be edited. `coi profile delete` refuses it; to drop it, remove its directory by hand. Create its directory and `config.toml` by hand: `coi profile create default` scaffolds `~/.coi/config.toml` (or `./.coi/config.toml` with `--project`) instead.
+A `default` profile is always present. The built-in one reflects your resolved config (built-in defaults plus your config files) and can be used as a parent via `inherits = "default"`, but cannot be edited or deleted. A disk profile named `default` in a trusted location (`~/.coi/profiles/default/config.toml` or `$(dirname $COI_CONFIG)/profiles/default/config.toml`) replaces the built-in one everywhere coi uses the `default` profile, and can be edited. `coi profile delete` refuses it; to drop it, remove its directory by hand. A project profile cannot use the name `default` or `hardened`: with `./.coi/profiles/default/config.toml` (or `hardened`), every command that reads profiles fails with an error that names the file, exit code `5`, except `coi health`, which uses the default config instead. A directory of that name without `config.toml` is no profile. Create its directory and `config.toml` by hand: `coi profile create default` scaffolds `~/.coi/config.toml` (or `./.coi/config.toml` with `--project`) instead.
 
 For scripts, `--format json` (default `text`; `--json` is an alias, see [JSON Output](Container-Operations#json-output---json)) prints the same profiles as a JSON array, sorted by name. Any other format exits with code 2. With the profiles above:
 
@@ -302,6 +316,24 @@ profile source. Anything more explicit wins, and the default never stacks on top
 | 3 | an alias-saved profile |
 | 4 (highest) | an explicit `--profile <name>` on the command line |
 
+The alias-saved profile comes from `coi shell --profile <name>`: when the workspace has a
+[container alias](Container-Lifecycle-and-Sessions#container-aliases), `coi shell` saves `<name>`
+for that alias in `~/.coi/aliases.json`. A later `coi shell <alias>` without `--profile` uses it.
+`coi run` keeps the saved profile.
+
+`coi shell` saves into the alias only a profile that came from `--profile`, from the alias
+itself or from a resume. A profile that came only from `[defaults] profile` is never saved:
+the entry keeps its earlier saved profile (or none), so a later change of `[defaults] profile`
+applies to every alias that has no saved profile. This also holds for `coi shell --resume` of
+a session whose profile came only from the default: its session metadata records this
+(`profile_from_default`). The resume of a saved session with no such record, without
+`--profile` and for an alias with no saved profile, still saves the session's profile into
+the alias, also one that came from `[defaults] profile`.
+
+An alias entry that such a resume saved from `[defaults] profile` keeps that profile. To
+replace it, run `coi shell <alias> --profile <name>` once, or remove its `"profile"` field from
+`~/.coi/aliases.json`.
+
 **Trusted scope only.** Honored only from trusted config (`~/.coi/config.toml` or
 `$COI_CONFIG`). A project `./.coi/config.toml` naming a default profile is ignored
 with a warning — a cloned or agent-planted repo cannot silently redirect your no-flag
@@ -327,18 +359,47 @@ coi profile info hardened           # summary of its settings (full list below)
 
 | Setting | Value | Why |
 |---|---|---|
-| `network.mode` | `restricted` (+ block private nets & metadata endpoint) | no exfil path / SSRF |
+| `network.mode` | `allowlist` (+ block private nets & metadata endpoint), with the hosts below | no exfil path / SSRF |
 | `security.secret_paths` | `.env`, `*.pem`, `*.key`, `*.p12`, `id_rsa`, `id_ed25519`, `*.tfvars`, `*.tfstate`, `.npmrc`, `.netrc`, `.git-credentials`, `credentials.json`, `service_account.json`, `kubeconfig`, `database.yml`, `secrets/**` | mask repo-local secrets from the agent |
 | `security.host_immutable` | `true` | lock host-side protection of protected paths |
 | `container.persistent` | `false` | ephemeral — nothing from the session persists |
 | `ssh.forward_agent` | `false` | never hand an untrusted repo your SSH agent |
 | `monitoring` (+ nft) | enabled, auto-pause/kill | catch in-container exfil / reverse shells |
 | `security.reduce_kernel_surface` | `true` | no Docker/nesting, and the syscall families behind most recent kernel escape chains denied (io_uring, bpf, userfaultfd, keyring) — shrink the shared-kernel escape surface |
+| `security.passwordless_sudo` | `false` | no sudo: the agent cannot become root or install system packages, and Docker stays off |
 | `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy |
 
-It is a fixed baseline that overrides a weaker base config (a global `mode = "open"` still becomes `restricted` under `--profile hardened`), ships built-in (no setup), and can be overridden by a same-named disk profile (`~/.coi/profiles/hardened/` or `.coi/profiles/hardened/`).
+`.npmrc` is also in the default `protected_paths`: under `--profile hardened` the `secret_paths` mask covers it, and it is not mounted as its own read-only device ([Security Best Practices - How It Works](Security-Best-Practices#how-it-works)).
 
-**Limitations** (additive slice merges): the preset cannot subtract a `forward_env` you configured globally, nor re-enable protections if you globally set `disable_protection = true`. It hardens network egress, secrets, immutability, ephemerality, SSH-agent forwarding, monitoring, the kernel attack surface, and session duration. `secret_paths` is a sensible default set, not exhaustive — add repo-specific paths via your own config if needed.
+**Network:** only these hosts are reachable, plus the API hosts of the session's tool (`[tool] name`, from your config or the profile); all DNS egress is blocked:
+
+- Package registries: `rubygems.org`, `index.rubygems.org`, `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `sum.golang.org`
+- GitHub: `github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `raw.githubusercontent.com`
+- Tool API hosts: `api.anthropic.com` and `platform.claude.com` for Claude Code; `api.openai.com`, `auth.openai.com` and `chatgpt.com` for Codex. opencode, opencode2, pi, omp and goose talk to a provider you choose, so none are added for them.
+
+To reach other hosts (for example your model provider for opencode, pi, omp or goose), create a profile with `inherits = "hardened"` and `[network] allowed_domains`. Your list replaces the default one, so name the default hosts too; `coi profile info hardened` shows them. The tool API hosts are still added. A cloned repo's `.coi/config.toml` cannot change this network (see [Use a Profile](#use-a-profile)).
+
+It overrides only the keys it sets (a global `mode = "open"` still becomes `allowlist` under `--profile hardened`); every other key keeps the value from your config files (see Limitations below). It ships built-in (no setup), and can be overridden by a same-named disk profile in a trusted location (`~/.coi/profiles/hardened/` or `$(dirname $COI_CONFIG)/profiles/hardened/`); a project profile cannot use the name (see [List Profiles](#list-profiles)).
+
+Without sudo, packages come from the image ([`[container.build]`](Image-Management#workflow-2-profile-with-build-script) `script` or `commands`), and `close`/`poweroff` inside the container do not end the session: run `coi shutdown` on the host ([Stopping Containers](Container-Lifecycle-and-Sessions#from-inside-the-container)). A persistent container without sudo (for example after `coi persist`) is deleted by `coi shutdown`; see the note under [Long-Running Project](Container-Lifecycle-and-Sessions#long-running-project-persistent-mode).
+
+**Limitations:** the preset hardens network egress, secrets, immutability, ephemerality, SSH-agent forwarding, sudo, monitoring, the kernel attack surface, and session duration. `secret_paths` is a sensible default set, not exhaustive — add repo-specific paths via your own config if needed. It does not change `[tool] permission_mode`, so with the default `bypass` the AI tool still runs commands without asking. To approve each command yourself, set `permission_mode = "interactive"`: this works for Claude Code, opencode, opencode2, Codex CLI and [goose](Supported-Tools#goose); pi and omp ignore it ([Permission Prompts Are Bypassed](Limits-and-Non-Goals#permission-prompts-are-bypassed)).
+
+The preset replaces `[network] allowed_domains` with its own list. Some lists keep your entries, for example `forward_env`, `[security] secret_paths`, `[security] writable_paths`, `[security] additional_protected_paths`, `[[mounts]]`, `[[sockets]]` and `[[credentials]]`: the preset adds its entries to your list and cannot remove yours. Global settings that weaken a session and still apply under `--profile hardened` include:
+
+- `forward_env`: the variables are still forwarded.
+- `[security] disable_protection = true`: protections stay off.
+- `[security] protected_paths`: your list replaces the defaults, so a path it leaves out (for example `.git/hooks`) stays unprotected.
+- `[security] writable_paths`: the listed paths stay unprotected.
+- `[git] writable_hooks = true`: `.git/hooks` stays writable.
+- `[network] allow_host_access = true`: the container reaches every service on the coi host except DNS (port 53).
+- `[[network.hosts]]` entries: the ports they open stay open.
+- `[[mounts]]` and `[[sockets]]`: they are still added to the container.
+
+In allowlist mode these global settings make network setup fail:
+
+- `[network] dns_servers`: `network.dns_servers is not compatible with allowlist mode`.
+- A `[[network.hosts]]` entry that allowlist mode refuses ([Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability)). For example: a host address whose port scope (its `ports`, else the global `allowed_ports`) includes 53 or 853. With `allow_local_network_access` off (the default), also a private address whose port scope is empty or includes 53 or 853.
 
 ### Show Profile Details
 
@@ -349,15 +410,16 @@ coi profile info rust-dev
 Displays a summary of a named profile's configuration:
 
 ```text
+WARNING: ignoring 'context' in project profile /home/user/myproject/.coi/profiles/rust-dev/config.toml; it reads a host file into the container. Move it to a profile under ~/.coi/profiles to apply it.
 WARNING: ignoring 'forward_env' in project config /home/user/myproject/.coi/profiles/rust-dev/config.toml; it hands host environment variables to the container. Move it to ~/.coi/config.toml (or a profile under ~/.coi/profiles) or set COI_CONFIG to apply it.
 Profile: rust-dev
 Source:  /home/user/myproject/.coi/profiles/rust-dev/config.toml
 
-context = "/home/user/myproject/.coi/profiles/rust-dev/CONTEXT.md"
-
 [container]
 image = "coi-rust"
 persistent = true
+[container.build]
+script = "/home/user/myproject/.coi/profiles/rust-dev/build.sh"
 
 [environment]
 RUST_BACKTRACE = "1"
@@ -373,13 +435,26 @@ effort_level = "high"
 base = "coi-default"
 script = "/home/user/myproject/.coi/profiles/rust-dev/build.sh"
 
+[[mounts]]
+host = "~/.cargo"
+container = "/home/code/.cargo"
+
+[network]
+mode = "restricted"
+
 [limits.cpu]
 count = "4"
+
+[limits.memory]
+limit = "4GiB"
+
+[limits.runtime]
+max_duration = "4h"
 ```
 
-The `WARNING` goes to stderr: coi ignores `forward_env` in a project profile, so `rust-dev` above has none.
+The `WARNING` lines go to stderr: coi ignores `context` and `forward_env` in a project profile, so `rust-dev` above has neither.
 
-The summary is not complete. It leaves out, among others, `[env_commands]`, `[prompts]`, `[[sockets]]`, `[ports]`, `[[credentials]]`, `[shell]`, `[monitoring.nft]`, every `[network]` key except `mode` and `allowed_domains` (so not `block_private_networks`, `block_metadata_endpoint` or `allow_local_network_access`), and some keys of other sections (for example the `readonly` of a `[[mounts]]` entry). For the full settings, read the profile's `config.toml` (the `Source` line). The built-in `hardened` profile has no file: its settings are in the table under [Built-in `hardened` Profile](#built-in-hardened-profile-safe-open-for-untrusted-repos).
+The summary is not complete. It leaves out, among others, `[env_commands]`, `[prompts]`, `[[sockets]]`, `[ports]`, `[[credentials]]`, `[shell]`, `[monitoring.nft]`, every `[network]` key except `mode` and `allowed_domains` (so not `block_private_networks`, `block_metadata_endpoint`, `allow_local_network_access` or `allow_host_access`), and some keys of other sections (for example the `readonly` of a `[[mounts]]` entry). For the full settings, read the profile's `config.toml` (the `Source` line). The built-in `hardened` profile has no file: its settings are in the table under [Built-in `hardened` Profile](#built-in-hardened-profile-safe-open-for-untrusted-repos).
 
 ### Use a Profile
 
@@ -387,7 +462,7 @@ The summary is not complete. It leaves out, among others, `[env_commands]`, `[pr
 coi shell --profile rust-dev
 ```
 
-Profile settings are merged into the running config. An explicitly selected profile's `[container]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for).
+Profile settings are merged into the running config. An explicitly selected profile's `[container]` and `[network]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for). This also holds when you name the workspace with `-w` and start coi from another directory. Exception: the `default` profile is a copy of your own config, so with `--profile default` the workspace's `[network]` applies.
 
 ### Create a Profile
 
@@ -424,7 +499,7 @@ coi profile delete old-profile --force  # Skip confirmation
 
 Without `--force` (`-f`), coi prints the profile's path and asks `Continue? [y/N]:`. Any answer other than `y` or `yes` aborts.
 
-The built-in profiles `default` and `hardened` cannot be edited or deleted. A disk profile with one of these names replaces the built-in one; `coi profile delete` refuses it too, and its error names the profile's directory to remove by hand.
+The built-in profiles `default` and `hardened` cannot be edited or deleted. A disk profile with one of these names in a trusted location replaces the built-in one; `coi profile delete` refuses it too, and its error names the profile's directory to remove by hand.
 
 ## Examples
 
@@ -470,7 +545,7 @@ limit = "8GiB"
 ### Restricted Research
 
 ```toml
-# .coi/profiles/research/config.toml
+# ~/.coi/profiles/research/config.toml
 context = "CONTEXT.md"
 
 [tool]
@@ -491,9 +566,9 @@ limit = "2GiB"
 ## Validation
 
 - Profile directories without a `config.toml` are silently skipped
-- Invalid TOML in a profile `config.toml` causes a fatal error at config load time
-- Missing context files are validated at `--profile` usage time (not at config load) - this allows profiles to be loaded from all sources without requiring every referenced file to exist
-- Missing build scripts are validated at `--profile` usage time
+- Invalid TOML or a setting the JSON Schema rejects in a profile `config.toml` fails a command that reads that profile, except `coi health` (see [Directory Structure](#directory-structure))
+- Missing context files are validated when the profile is applied (not at config load) - so a command that reads every profile does not require every referenced file to exist
+- Missing build scripts are validated when the profile is applied
 - `coi profile info` displays all resolved paths (build scripts, context files) so you can verify they are correct
 
 ## JSON Schema
@@ -508,13 +583,20 @@ coi schema profile
 coi schema profile > profile.schema.json
 ```
 
-The self-contained schema (all `$defs` bundled inline) is produced by `coi schema profile`; the source files live under [`schema/`](https://github.com/coipond/coi/tree/master/schema) but are incomplete without the bundling step. It covers all field types, enum values (`network.mode`, `tool.permission_mode`, `tool.claude.effort_level`, `timezone.mode`), required fields on mount and socket entries, and rejects unknown keys.
+The self-contained schema (all `$defs` bundled inline) is produced by `coi schema profile`; the source files live under [`schema/`](https://github.com/coipond/coi/tree/master/schema) but are incomplete without the bundling step. It covers all field types, enum values (`network.mode`, `tool.permission_mode`, `tool.memory`, `tool.claude.effort_level`, `tool.codex.reasoning_effort`, `container.stale_base_check`, `limits.memory.enforce`, `monitoring.reverse_shell_one_liners`, `timezone.mode`), required fields on mount and socket entries, and rejects unknown keys.
 
 Any JSON Schema 2020-12 validator can use it — for example the Ruby [`json_schemer`](https://github.com/davishmcclurg/json_schemer) gem or the Python [`jsonschema`](https://python-jsonschema.readthedocs.io/) package.
 
 ### Agent Skill: `coi-profile`
 
 To have your coding agent write a profile for you, give it the [coi-profile skill](https://github.com/coipond/coi/blob/master/skills/coi-profile/SKILL.md). It teaches the agent to read the format from `coi schema profile`, scaffold with `coi profile create`, and check its work with `coi validate profile` and `coi profile info`.
+
+To install it in every session, put the folder on the host and list it in [`[tool] skills`](Configuration#installing-skills-skills) in `~/.coi/config.toml` or a profile under `~/.coi/profiles`:
+
+```toml
+[tool]
+skills = ["~/skills/coi-profile"]
+```
 
 ## Best Practices
 

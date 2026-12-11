@@ -1,6 +1,6 @@
 # Port Publishing
 
-Every Coi container has its own IP, so a service running inside was always reachable at `<container-ip>:<port>` — but nothing gave you `localhost` semantics, and nothing told the agent which ports you can actually reach. The `[ports]` config section (v0.10.1, #558) fixes both: it publishes container TCP ports on the host via Incus proxy devices, exports the mapping to the session environment, and instructs the agent (through the sandbox context file) to bind its servers to ports you can open directly.
+Every Coi container has its own IP, so a service running inside is reachable at `<container-ip>:<port>`. The `[ports]` config section publishes container TCP ports on the host via Incus proxy devices, exports the mapping to the session environment, and tells the agent (through the sandbox context file) to bind its servers to ports you can open directly.
 
 Typical use case: you ask a coding agent to build a web app, it starts a dev server, and you open `http://localhost:23410` on your machine — no `incus list` for IPs, no manual forwarding.
 
@@ -12,7 +12,7 @@ Typical use case: you ask a coding agent to build a web app, it starts a dev ser
 pool = 3
 ```
 
-Every session now publishes 3 identity-mapped ports: the host port and the container port are the SAME number. The sandbox context file tells the agent: *"when you start a web server or any service the user should access, bind it to one of these ports and tell the user the localhost URL."* The agent binds e.g. `--port 23410`, you open `http://localhost:23410`. The numbers are exported inside the container as `COI_PORTS` (space-separated) and printed in the session startup log.
+With this config, every session publishes 3 identity-mapped ports: the host port and the container port are the SAME number. (A repo's `.coi/config.toml` must be approved with `coi trust` first — see [Security Model](#security-model).) The sandbox context file tells the agent: *"when you start a web server or any service the user should access, bind it to one of these ports and tell the user the localhost URL."* The agent binds e.g. `--port 23410`, you open `http://localhost:23410`. The numbers are exported inside the container as `COI_PORTS` (space-separated) and printed in the session startup log.
 
 ## The Two Forms
 
@@ -86,7 +86,7 @@ Pool ports render as the bare identity-mapped number; named entries as `name:hos
 |------|-------|
 | Pool port numbers | `COI_PORTS` env var (space-separated), e.g. `23410 23411 23412` |
 | Named entry host ports | `COI_PORT_<NAME>` env vars, e.g. `COI_PORT_WEB=23412` |
-| Agent instructions | `~/SANDBOX_CONTEXT.md` "Published Ports" section |
+| Agent instructions | `~/SANDBOX_CONTEXT.md` "Published Ports" section, under `# This Session` |
 
 The proxy device connects to container-localhost, so a dev server bound to `127.0.0.1` inside the container is still reachable — the agent can bind `0.0.0.0` or `127.0.0.1`, both work.
 
@@ -125,6 +125,8 @@ When the same map entry `name` appears in multiple scopes (global config, profil
 | Port listed in `COI_PORTS` but `localhost:<port>` refuses | Nothing inside bound that port yet — check the agent actually started the server, and on the number from `COI_PORTS` (see also `coi list`). |
 | `[ports] declares N auto-allocated ports; at most 10 per slot` | pool + unpinned map entries exceed the block. Pin `host =` for some entries or shrink the pool. |
 | `ports.map "x" collides with "y"` | Two names sanitize to the same device/env name (`web_1` vs `web-1`). Rename one. |
+| `[ports] pool must be 0-10`, `ports[N] is missing 'name'`, `ports[N] duplicates name "x"`, `ports[N] (name) 'container' must be a TCP port (1-65535)`, `ports[N] (name) 'host' must be a TCP port (1-65535) or omitted for auto-allocation` | An invalid `[ports]` section: a config file with it fails to load, a profile fails when a command applies it. Fix the value the message names. |
+| `ports[N] (name) 'listen' must be an IP address` | A `[[ports.map]]` `listen` is not an IP address (e.g. `"localhost"`): a config file with it fails to load, a profile fails when a command applies it. Set an IP address, e.g. `"127.0.0.1"`. |
 | Warning: `ignoring untrusted port ...` | The `[ports]` section came from a repo's `.coi/config.toml` you haven't approved. Run `coi trust` in the workspace. |
 
 ## See Also

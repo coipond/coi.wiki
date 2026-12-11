@@ -20,7 +20,9 @@ work.
 
 For cron and other unattended automation, `coi run` can execute the AI agent
 against a predefined prompt, run it to completion, and exit with the agent's
-own status code — no external orchestrator, no TTY, no interaction:
+own status code (`124` when `[limits.runtime] max_duration` stopped the
+container, see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop))
+— no external orchestrator, no TTY, no interaction:
 
 ```bash
 coi run --prompt "Update all dependencies and open a PR"   # inline prompt text
@@ -37,10 +39,12 @@ prompt run is the command.
 - **`[tool] permission_mode = "bypass"`** — a headless run has no terminal to
   approve tool use, so bypass mode is required (it is the default; see
   [Configuration](Configuration)).
-- **Tool support** — supported for the `claude` and `opencode` tools; any
-  other tool exits 2 before any container work. With `opencode`, coi runs the
-  prompt with `opencode run`, and stdin piped into `coi run --prompt` does not
-  reach the agent (`claude` still reads it).
+- **Tool support** — supported for the `claude`, `goose`, `opencode` and
+  `opencode2` tools; any other tool exits 2 before any container work. coi runs
+  the prompt with `goose run --quiet --instructions -` (`goose`, prompt on
+  stdin), `opencode run --auto` (`opencode`) or `opencode2 run --standalone
+  --auto` (`opencode2`). With these three tools, stdin piped into `coi run
+  --prompt` does not reach the agent (`claude` still reads it).
 
 ## Named Prompts — the `[prompts]` Table
 
@@ -67,7 +71,7 @@ of a profile's config.
 
 ## Cron Example
 
-Because the run exits with the agent's status code, it drops straight into cron:
+Because the run exits with the agent's status code, it drops straight into cron. A run that `[limits.runtime] max_duration` stopped exits with code `124` (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)). Coi's own failures use the codes in [Exit Codes](Container-Operations#exit-codes).
 
 ```cron
 # Nightly maintenance at 03:00, logged for review
@@ -92,30 +96,41 @@ With `--json`, it emits a `command` (argv) and a tool-derived `env`:
 ```json
 {
   "command": ["claude","--verbose","--permission-mode","bypassPermissions",
-              "--session-id","<id>","\"$(cat /home/code/.coi/runs/<id>.prompt)\""],
+              "--session-id","<id>","</home/code/.coi/runs/<id>.prompt"],
   "env": { "ANTHROPIC_MODEL": "opus", "CLAUDE_CODE_EFFORT_LEVEL": "high" }
 }
 ```
 
 - **`command`** — the exact argv to run in the container, built from the profile's
-  tool, so it is correct for any tool (claude/codex/opencode/pi/omp). The
-  prompt is embedded via a staged-file `"$(cat …)"` reference, so arbitrary prompt
-  text (quotes, newlines, `$()`) cannot corrupt the command. Run it through a shell
-  (e.g. `bash -c "<command>"`) so the substitution expands.
+  tool, so it is correct for any tool (claude/codex/opencode/opencode2/pi/omp/goose, or a
+  [declared tool](Adding-New-Tools#declaring-a-tool)). The
+  claude and codex commands reference the prompt from a staged file, so arbitrary
+  prompt text (quotes, newlines, `$()`, a leading `-`) cannot corrupt the command:
+  claude reads the file on stdin through a `<` redirect (as in the example above),
+  codex gets `-- "$(cat …/<id>.prompt)"`. Run the command through a shell (e.g.
+  `bash -c "<command>"`) so the redirect and substitution apply. The opencode,
+  opencode2, pi, omp, goose and declared-tool commands carry no prompt, and neither does codex
+  with a prompt of 128 KiB or more: see
+  [Prompt Delivery for Tools That Cannot Embed It](#prompt-delivery-for-tools-that-cannot-embed-it).
 - **`env`** — tool-derived environment only. Per tool:
   claude: `ANTHROPIC_MODEL` and `CLAUDE_CODE_EFFORT_LEVEL`, when the profile sets
-  a model or effort; codex: none; opencode: `XDG_DATA_HOME` and `XDG_STATE_HOME`;
-  pi: `PI_CODING_AGENT_SESSION_DIR`; omp: `OMP_SESSION_DIR`. The opencode, pi and
-  omp paths point under the container's workspace mount. Secrets and
-  auth stay with the caller — the orchestrator adds its own `--env` (e.g.
-  `CLAUDE_CODE_OAUTH_TOKEN`) when it execs. No auth is baked into the spec.
+  a model or effort; goose: `GOOSE_MODE` (`auto`, or `approve` when
+  `permission_mode = "interactive"`); codex, opencode and opencode2: none; pi:
+  `PI_CODING_AGENT_SESSION_DIR`; omp: `PI_CODING_AGENT_SESSION_DIR` and `OMP_SESSION_DIR`. The pi and omp paths
+  point under the container's workspace mount. A declared tool: its `[env]`. Secrets and
+  auth stay with the caller — the orchestrator adds its own `--env` when it
+  execs: a bare `--env NAME` (e.g. `--env CLAUDE_CODE_OAUTH_TOKEN`) takes the
+  value from the orchestrator's own environment and keeps the secret off coi's
+  command line ([Execute Commands](Container-Operations#execute-commands)). No
+  auth is baked into the spec.
 
 ### Prompt Delivery for Tools That Cannot Embed It
 
-Tools that cannot put the initial prompt in argv (e.g. opencode) get a `prompt`
-field instead — the in-container path to the staged prompt file — so the
-orchestrator delivers it out-of-band after launch (e.g. `tmux load-buffer <path>`
-+ `paste-buffer`, or [`coi tmux send`](Tmux-Automation)).
+Tools that cannot carry the initial prompt in their `command` (e.g. opencode, or
+codex with a prompt of 128 KiB or more) get a `prompt` field instead — the
+in-container path to the staged prompt file — so the orchestrator delivers it
+out-of-band after launch (e.g. `tmux load-buffer <path>` + `paste-buffer`, or
+[`coi tmux send`](Tmux-Automation)).
 
 ## Flags
 
@@ -124,21 +139,25 @@ orchestrator delivers it out-of-band after launch (e.g. `tmux load-buffer <path>
 | `--container <ctr>` | **Required.** Existing container to build the launch spec for. |
 | `--session-id <id>` | **Required.** Session id for the launch. Validated as a safe token (letters, digits, `.`, `_`, `-`; starts alphanumeric; max 64) since it becomes a filename component and is joined into the shell-run command. |
 | `--prompt-file <host>` | Host file whose contents are staged as the tool's initial prompt. |
-| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only Claude supports one, via `--append-system-prompt`; codex, opencode, pi and omp reject it). |
+| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only Claude supports one, via `--append-system-prompt-file`; codex, opencode, opencode2, pi, omp, goose and declared tools reject it). |
 | `--json` | Print the spec as JSON (the machine-readable form orchestrators consume). |
 
 ### Resume Strategies (at Most One)
 
 | Flag | Meaning |
 |------|---------|
-| `--continue[=<id>]` | **Discover-or-fresh.** Looks up coi's **host-side** session store (`~/.coi/…`) via `DiscoverSessionID`; resumes if found, else starts fresh. Only claude and codex sessions are discoverable: for opencode, pi and omp it always starts fresh (use `--resume-latest`, or `--resume-id` for opencode). Bare `--continue` targets `--session-id`. Correct when *coi* owns session persistence. |
+| `--continue[=<id>]` | **Discover-or-fresh.** Looks up coi's **host-side** session store (`~/.coi/…`) via `DiscoverSessionID`; resumes if found, else starts fresh. Only claude and codex sessions, and those of a declared tool with `[session] files`, are discoverable: for opencode, opencode2, pi, omp and goose it always starts fresh (use `--resume-latest`, or `--resume-id` for opencode and opencode2; for goose only `--resume-id`). Bare `--continue` targets `--session-id`. Correct when *coi* owns session persistence. |
 | `--resume-id <id>` | **Assert, don't discover.** Builds a resume command for that exact id **verbatim** — no host-side lookup. For an orchestrator that owns session state itself (it restored the tool's state dir into the container and assigned the id). |
 | `--resume-latest` | **Resume-latest**, no id. Resumes the most recent conversation the tool can find. |
 
 `--continue` / `--resume-id` / `--resume-latest` are mutually exclusive (a
 usage error otherwise). Each renders in the tool's own vocabulary — e.g.
-`--resume-id` becomes claude `--resume <id>`, codex `resume <id>`, opencode
-`--session <id>`; pi/omp resume the latest conversation.
+`--resume-id` becomes claude `--resume <id>`, codex `resume <id>`, opencode and
+opencode2 `--session <id>`, goose `session --resume --session-id <id>`, a declared
+tool its `resume_args` (`continue_args` without `resume_args`); pi/omp
+resume the latest conversation. A declared tool renders `--resume-latest` with
+its `continue_args`. goose has no resume without an id:
+`--resume-latest` starts a new goose session.
 
 > **No bare `--resume` on `coi tool spec`.** That name belongs to
 > coi's root `--resume` (resume a coi session by id), which is inherited here but
@@ -155,13 +174,54 @@ coi tool spec --container <ctr> \
     --resume-id <prior-run-id> \
     --prompt-file <host-prompt> --json
 # → { "command": ["claude","--verbose","--permission-mode","bypassPermissions",
-#                 "--resume","<prior-run-id>","\"$(cat …/<new-run-id>.prompt)\""],
+#                 "--resume","<prior-run-id>","<…/<new-run-id>.prompt"],
 #     "env": { "ANTHROPIC_MODEL": "opus" } }
 ```
 
 The orchestrator then runs that argv in its own `coi container exec -t <ctr>
 --env … -- bash -c "<command>"` inside a tmux it controls, captured to its own
-stream, with input via `send-keys` — adding its own auth `--env`.
+stream, with input via `send-keys` — adding its own auth `--env`; a bare name
+keeps the value off coi's command line.
+
+## Tool Hooks
+
+An orchestrator often tracks the tool through hooks in the tool's own config:
+for Claude Code, `hooks` such as `PreToolUse`, `Stop` and `SessionEnd` in
+`~/.claude/settings.json`, with their scripts under `~/.claude/hooks/`. coi
+installs no tool hooks of its own. Write yours into the container:
+
+1. Start the container with `coi shell --debug --background`. Without
+   `--debug`, `--background` also starts the tool in coi's own tmux session,
+   before your hooks exist, so that instance runs without them. With `--debug`
+   the session runs `bash` instead of the tool. coi prints the container name
+   (see [Container Naming](Container-Lifecycle-and-Sessions#container-naming));
+   steps 2 and 3 use it as `<ctr>`.
+2. Write the hooks into the tool's config directory in the container home
+   (`/home/code/.claude/`), with `coi container exec <ctr>` or
+   [`coi file push`](File-Transfer).
+3. Get the launch command with
+   `coi tool spec --container <ctr> --session-id <id>` (see
+   [Synopsis](#synopsis)) and run it with `coi container exec`, as shown above.
+
+Merge your hooks into `settings.json`; do not replace the file. When the host
+has a `~/.claude` directory, coi writes the container's `settings.json` from the
+host `~/.claude/settings.json` (hooks included), merged with its own sandbox
+settings, such as the bypass-permission keys. coi does not copy
+`~/.claude/hooks/` by default; to share the host's scripts, mount that directory
+read-only (see [Mounting Additional Files](Configuration#mounting-additional-files)).
+
+coi writes the tool config during the start of a new container, so write the
+hooks after the start. On `coi shell --resume`, coi again copies the host
+`~/.claude/settings.json`, when there is one, over the container's file, so
+write the hooks again after each resume. On a reused container that already has
+the tool's config, without `coi shell --resume`, coi leaves that config as it
+is.
+
+Do not put the hooks in the workspace `.claude/settings.json` or
+`.claude/settings.local.json`. By default these are
+[protected paths](Security-Best-Practices#default-protected-paths), mounted
+read-only in the container, so a write from inside the container fails
+(`writable_paths` in trusted-scope config can lift this).
 
 ## Why Not Have coi Drive the Tool?
 

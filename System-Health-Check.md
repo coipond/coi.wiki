@@ -22,9 +22,9 @@ coi health --verbose
 
 | Check | Fix |
 |-------|-----|
-| Permissions | Adds you to the `incus-admin` group (log out and back in for it to take effect) |
+| Permissions | Adds you to the `incus-admin` group, which is root-equivalent on the host (log out and back in for it to take effect; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group)) |
 | IP forwarding | Enables IPv4 forwarding (`net.ipv4.ip_forward=1`) |
-| nft | Configures passwordless sudo for `nft`, needed for restricted/allowlist network isolation |
+| nft | Configures passwordless sudo for `nft`, needed for restricted/allowlist network isolation, learn mode, and open mode's `block_metadata_endpoint` |
 | iptables sudo | **Shown, not applied** — prints the command for you to run (see below) |
 
 ```bash
@@ -53,7 +53,7 @@ SYSTEM:
   [OK]   Timezone          : Host timezone: Etc/UTC
 
 CRITICAL:
-  [OK]   Incus             : Running (version 6.21)
+  [OK]   Incus             : Running (version 7.6)
   [OK]   Permissions       : User in incus-admin group
   [OK]   Default image     : coi-default (fingerprint: 3c946d37f573)
   [OK]   Image age         : 2 days old
@@ -111,16 +111,18 @@ Versions, addresses, sizes and counts depend on your host.
 - `1` = degraded (warnings but functional)
 - `2` = unhealthy (critical failures)
 
+These are `coi health`'s own codes. Other commands use the codes in [Exit Codes](Container-Operations#exit-codes). `coi health` with a positional argument (for example `coi health x`) also exits `2`, as a usage error, before any check runs.
+
 ## What Is Checked
 
 | Category | Checks |
 |----------|--------|
 | **System** | OS info and Colima/Lima detection, kernel version (warns if < 5.15), kernel build age (warns when built >6 months ago — distribution lag means unpatched kernel bugs), kernel mitigations (warns when CPU side-channel mitigations are disabled on the kernel command line, e.g. `mitigations=off`), distro support (warns past or within 6 months of the distribution's standard-support EOL), timezone |
-| **Critical** | Incus availability and version (>= 6.1 required, 6.7+ recommended as an advisory note), group permissions, default image, image age, privileged profile detection (`security.privileged=true`), security posture (seccomp + AppArmor verification), immutable capability |
+| **Critical** | Incus availability and version (>= 6.1 required, 7.6+ recommended as an advisory note that older Incus lacks security fixes), group permissions, default image, image age, privileged profile detection (`security.privileged=true`), security posture (seccomp + AppArmor verification), immutable capability |
 | **Networking** | Network bridge, IP forwarding, nft (mode-aware, with masquerade check), bridge forward rules (warns if FORWARD policy is DROP without bridge ACCEPT rules), iptables sudo, ufw conflict (warns if ufw's FORWARD DROP could block container traffic), Docker FORWARD policy (warns if Docker sets FORWARD to DROP), firewalld veth bloat (warns when dead veth registrations accumulate in firewalld zones — the ruleset grows quadratically; see [Troubleshooting](Troubleshooting#firewall-ruleset-grows-huge-firewalld--networkmanager)) |
 | **Storage** | Coi directory, sessions directory, disk space (warns if <5GB), Incus storage pools (per-pool stats and **driver**; warns if <5GB free or >80% used, fails if <2GB free or >90% used; **warns on `dir`-driver pools** — every launch re-unpacks the whole image, ~5-6s per unpacked GB; recreate the pool with zfs/btrfs, e.g. by re-running `install.sh`) |
 | **Configuration** | Config files, network mode, tool, git protected-branch guard |
-| **Status** | Running containers, saved sessions, orphaned resources (veth interfaces, nft rules/chains, iptables bridge rules) |
+| **Status** | Running containers, saved sessions, orphaned resources (veth interfaces that Coi recorded for its containers, nft rules/chains, iptables bridge rules; see [Running Coi Next to Other Incus Containers](Container-Operations#running-coi-next-to-other-incus-containers)) |
 | **Monitoring** | nftables availability, systemd journal access, libsystemd-dev (these three when NFT monitoring enabled), monitoring config, audit log directory, cgroup availability |
 | **Container Networking** | Container connectivity (DNS + HTTP to external host), network restriction verification (confirms restricted mode blocks private networks), secret masking proof, host-credential isolation proof |
 | **Optional** | DNS resolution, process monitoring capability (with `--verbose`) |
@@ -140,9 +142,10 @@ JSON output (`--format json`) includes detailed fields: `seccomp`, `apparmor`, `
 
 ### Version Checks
 
-Coi enforces minimum versions for critical dependencies:
+Coi checks critical dependencies against required minimum and recommended versions:
 
 - **Incus >= 6.1** - Required for UID mapping support. `coi health` warns; `coi shell`/`coi run`/`coi build` fail with an actionable error and a link to install from the Zabbly repository.
+- **Incus >= 7.6** - Recommended, because older Incus lacks security fixes. `coi health` adds a note to the Incus check, which stays OK; `coi shell`/`coi run`/`coi build` print a warning on stderr but do not block.
 - **nftables >= 0.9.0** - Required for network monitoring features. `coi health` warns if below minimum.
 - **Kernel >= 5.15** - Recommended for security features. `coi health` and CLI commands warn on stderr but do not block.
 
@@ -183,18 +186,20 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 
 ## Notes
 
-**Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` in the OS info. If `nft` is not available or passwordless sudo is not configured, the nft check provides Colima-specific guidance (set `mode = "open"`). AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
+**Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` in the OS info. If `nft` is not available or passwordless sudo is not configured, the nft check provides Colima-specific guidance (set `mode = "open"` and `block_metadata_endpoint = false`). AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
 
 **Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks fail. Fix with: `incus profile unset default security.privileged`
 
-**Large host UIDs (e.g. Google Cloud OS Login):** if your UID falls inside root's range in `/etc/subuid`, Incus can't map it into the container. `coi shell` stops with an explanation instead of giving you an unwritable workspace, and `coi health` skips the secret-masking and credential-isolation probes with a warning naming the cause. Fix it by giving Incus a dedicated mapping for your UID, then restarting Incus:
+**Host UID inside a `/etc/subuid` range:** if a `root:` line in `/etc/subuid` with a count above 1 holds your UID (e.g. a Google Cloud OS Login UID inside `root:1000000:1000000000`), Incus can't map the UID into the container. `coi shell` stops with an explanation instead of giving you an unwritable workspace, and `coi health` skips the secret-masking and credential-isolation probes with a warning naming the cause. Fix it by giving Incus a dedicated mapping for your UID, then restarting Incus:
 
 ```bash
 echo "root:$(id -u):1" | sudo tee -a /etc/subuid /etc/subgid
 sudo systemctl restart incus
 ```
 
-Until the line is in **both** files and Incus has been restarted, `coi health` keeps the warning and says which step is still missing.
+Until the line is in **both** files and Incus has been restarted, `coi health` keeps the warning and says which step is still missing. After that, the credential-isolation probe runs. A UID of 65536 or above still gets the secret-masking warning described below.
+
+**Host UIDs of 65536 or above (e.g. FreeIPA, LDAP or AD accounts):** a UID of 65536 or above needs no fix of its own. If a `root:` line in `/etc/subuid` with a count above 1 also holds the UID, apply the fix above first. `coi health` cannot run its secret-masking check for such a UID, so it reports that check as a warning that names the UID and says it is not a masking failure. Sessions are not affected: they map the UID with `raw.idmap` and mask secrets as usual. `coi build` also works for such a UID. `coi health` takes 65536 (Incus' default `security.idmap.size`) as the limit, also on a host that sets another size.
 
 
 ## Updating Coi

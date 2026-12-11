@@ -29,7 +29,9 @@ Two exceptions:
 - **On-only flags.** `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection` can only be turned on. Once a layer sets one to `true`, a later layer's `false` does not turn it off. This applies to config files, profiles and profile inheritance alike. For example, with `preserve_workspace_path = true` in `~/.coi/config.toml`, a profile that sets `preserve_workspace_path = false` still mounts the workspace at its host path. To turn the flag off, remove the `true` from the earlier layer.
 - **`--profile` with another workspace or an alias.** An explicit `--profile` is applied before the project config of a workspace other than the current directory (`-w <dir>`) or of an alias launch. coi then applies the profile's `[container]` section again, but not its other sections. So the profile still wins for `[container]` (image, persistent, storage pool, build), and that project config wins for the rest (for example `[limits]`, `[tool]`, `[timezone]`). For example, if the profile sets `[limits.cpu] count = "4"` and `/path/to/project/.coi/config.toml` sets `count = "1"`, then `coi shell --profile <name>` run from that project gets 4 CPUs, and `coi shell --profile <name> -w /path/to/project` run from another directory gets 1. A profile selected with `[defaults] profile` (no `--profile` flag) is applied after that project config and wins for all sections. An untrusted project config cannot weaken network, security or git settings this way: coi strips the weakening keys from it first.
 
-There is no environment-variable config layer (as of v0.10.0): the legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed — they silently outranked explicit config. `$COI_CONFIG`, `COI_TRUST_ALL`, `COI_CONTAINER_PREFIX` and test/debug toggles still exist (see [Environment Variables](#environment-variables)), but they select config files, gate trust, or diagnose — they do not set config keys. CLI flags are operational only (`--workspace`, `--slot`, `--resume`/`--continue`, `--profile`) and never carry configuration.
+A config file or profile with a key coi does not know (a typo, or a removed or renamed key) fails to load, and the error names each unknown key.
+
+There is no environment-variable config layer: the legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed — they silently outranked explicit config. `$COI_CONFIG`, `COI_TRUST_ALL`, `COI_CONTAINER_PREFIX` and test/debug toggles still exist (see [Environment Variables](#environment-variables)), but they select config files, gate trust, or diagnose — they do not set config keys. CLI flags are operational only (`--workspace`, `--slot`, `--resume`/`--continue`, `--profile`) and never carry configuration.
 
 ## Per-Repository Configuration
 
@@ -42,7 +44,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure Coi for
 - The `.coi/` directory can also contain build scripts, profile directories, and other project assets
 - Useful for teams: commit `.coi/` to the repo so every developer gets the same container image, environment, and resource limits without touching their personal config
 
-> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the migration command: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
+> **Note:** Project config lives in `.coi/config.toml`, not `.coi.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the command that moves it: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
 
 ### Example `.coi/config.toml`
 
@@ -86,8 +88,8 @@ Any section from the full config is valid in a project config:
 | `[container]` | Image, persistence, alias, storage pool, shutdown/readiness timeouts (but `session_name` and `docker = true` are **trusted-scope config only** — ignored from project config; `docker = false` is honored) |
 | `[defaults]` | Environment variables, `forward_env`, and `profile` — the profile a no-flag `coi` uses (`forward_env` and `profile` are trusted-scope only; ignored with a warning from a project config, and `forward_env` also from a project profile). In profiles, `forward_env` is a top-level key, not under `[defaults]`. |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
-| `[tool]` | Default AI tool, permission mode, executable (`binary`) — but `context_file`, `context_json_file` and `pre_launch` are **trusted-scope config only** (ignored with a warning from a project config or a project profile) |
-| `[network]` | Network isolation mode and allowed domains (but settings that weaken isolation — `mode = "open"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true` — and `[[network.hosts]]`, `dns_servers`, `allowed_ports` are **trusted-scope config only** — ignored from project config) |
+| `[tool]` | Default AI tool, permission mode, executable (`binary`) — but `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope config only** (ignored with a warning from a project config or a project profile) |
+| `[network]` | Network isolation mode and allowed domains (but settings that weaken isolation — `mode = "open"`, `mode = "learn"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true` — and `[[network.hosts]]`, `dns_servers`, `allowed_ports` are **trusted-scope config only** — ignored from project config) |
 | `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
 | `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
 | `[ports]` | Publish container TCP ports on the host — `pool` + `[[ports.map]]` (gated behind `coi trust`; see [Port Publishing](Port-Publishing)) |
@@ -97,8 +99,9 @@ Any section from the full config is valid in a project config:
 | `[git]` | Git settings — but `writable_hooks`, `name`/`email`, `seed_host_identity`, `readonly`, `strip_attribution`, `strip_attribution_patterns` and `protected_branches` are all **trusted-scope config only** (ignored from project config; a project config can't change the protected-branch list) |
 | `[ssh]` | SSH agent forwarding (`forward_agent = true` is **trusted-scope config only** — ignored with a warning from a project config or a project profile; `forward_agent = false` is honored) |
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
-| `[security]` | Add-only protections (`additional_protected_paths`, `secret_paths`) — everything that removes or replaces protection (`protected_paths`, `writable_paths`, `disable_protection`, `host_immutable`) and `reduce_kernel_surface`/`reduce_kernel_surface_strict` are **trusted-scope config only** (ignored from project config) |
+| `[security]` | Add-only protections (`additional_protected_paths`, `secret_paths`) — everything that removes or replaces protection (`protected_paths`, `writable_paths`, `disable_protection`, `host_immutable`) and `reduce_kernel_surface`/`reduce_kernel_surface_strict`/`passwordless_sudo` are **trusted-scope config only** (ignored from project config) |
 | `[monitoring]` | Security monitoring settings |
+| `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
 
 ## Full Config Reference
@@ -118,20 +121,26 @@ storage_pool = ""              # empty = Incus default pool
 # alias = "myproject"          # Human-friendly name for this workspace's containers
 # shutdown_timeout = 60        # Seconds to wait for graceful shutdown before force-killing (default: 60)
 # ready_timeout = 30           # Seconds to wait for a launched container to become ready (default: 30)
+#                              # Ready: it runs a command and, if the image boots systemd
+#                              # (`/sbin/init`), PID 1 is systemd and boot has reached
+#                              # sysinit.target (after boot empties /tmp)
 #                              # Raise on slow hosts (nested virt, cold storage pools)
 # docker = true                # Docker-in-container support (nesting + syscall interception,
 #                              # default: true). false shrinks the shared-kernel attack surface.
 #                              # An untrusted project config can set false, but not true.
 # stale_base_check = "warn"    # "warn" (default), "error", or "off" — react when the image
 #                              # is older than the base it was built from
+# keep_on_failed_save = false  # Keep a stopped non-persistent container when saving its
+#                              # session data fails, instead of deleting it (default: false)
 
 [container.build]
-# base = "coi-default"
+# base = "ubuntu:26.04"        # Base to build from (default: "ubuntu:26.04" for coi-default,
+#                              # "coi-default" for a custom image)
 # script = "build.sh"
 # commands = ["apt-get update"] # Inline build commands (alternative to script)
 # compression = ""             # Image compression: "none", "gzip", "xz" ("" = Incus default)
-# agents = ["claude"]          # AI agents to install (default set: claude, opencode, pi;
-#                              # codex and omp are opt-in and must be listed explicitly)
+# agents = ["claude"]          # AI agents to install (default set: claude, opencode2, pi;
+#                              # codex, omp, goose and opencode (v1) are opt-in and must be listed explicitly)
 # cloud_init = false           # Keep cloud-init in the built coi image. Off by default:
 #                              # it ran on every container boot and slowed starts.
 #                              # Takes effect on the next `coi build --force`.
@@ -158,6 +167,12 @@ storage_pool = ""              # empty = Incus default pool
 #                               # trusted-scope only. Also settable at a profile's root (see Profiles).
 # [defaults.env_commands]
 # AWS_BEARER_TOKEN_BEDROCK = "~/bin/mint-bedrock-key.sh"
+# A name in forward_env, [defaults.environment] or [defaults.env_commands] must
+# be a shell name: letters, digits and _, not starting with a digit. A name like
+# MY-VAR stops `coi run` and an attached `coi shell` with
+# `invalid environment variable name`; a forward_env name unset on the host is
+# skipped with a warning instead. The values are not on the host `incus`
+# command line.
 
 # Named prompts for headless `coi run --prompt-name <name>` (see Headless
 # Orchestration). Each value is an inline string OR a { file = "..." } table
@@ -168,8 +183,11 @@ storage_pool = ""              # empty = Incus default pool
 # nightly-maintenance = { file = "prompts/nightly.md" }
 
 [tool]
-name = "claude"              # AI coding tool: "claude", "codex", "opencode", "pi", "omp"
-permission_mode = "bypass"   # "bypass" (default) or "interactive"
+name = "claude"              # AI coding tool: "claude", "codex", "opencode", "opencode2", "pi", "omp", "goose"
+                             # or a tool declared in ~/.coi/tools/<name>/tool.toml (see Adding New Tools);
+                             # a built-in name always selects the built-in
+permission_mode = "bypass"   # "bypass" (default) or "interactive"; any other value warns
+                             # and runs as "bypass"
 # binary = "/workspace/scripts/claude-wrapper.sh"
 #                            # Optional: executable to launch instead of the tool's default
 #                            # (e.g. a wrapper script); it receives the tool's usual arguments.
@@ -182,6 +200,10 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # TRUSTED-SCOPE ONLY: ignored (with a warning) from a project ./.coi/config.toml
 # or a project profile. See "Running commands before the agent" below.
 # pre_launch = ["claude update"]
+# Host skill folders (each holding a SKILL.md), copied read-only into the
+# selected tool's skills directory at every launch. TRUSTED-SCOPE ONLY.
+# See "Installing Skills" below.
+# skills = ["~/skills/release"]
 # Path to a custom context file injected as ~/SANDBOX_CONTEXT.md in every container.
 # Supports ~ expansion. If empty, the built-in template is used.
 # context_file = "~/my-sandbox-context.md"
@@ -194,6 +216,9 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # Auto-inject sandbox context into tool's native context system (default: true)
 # Claude: writes to ~/.claude/CLAUDE.md; OpenCode: sets instructions field in opencode.json
 # auto_context = true
+# Tool memory in a reused persistent container: "keep" (default) or "fresh",
+# which starts each new `coi shell` session without the tool's earlier memory.
+# memory = "keep"
 
 # Claude-specific settings
 [tool.claude]
@@ -203,9 +228,10 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"
 # effort_level = "medium"    # "low", "medium", "high", "xhigh", "max", or "auto"
                              # unset (default): user controls it interactively
 
-[shell]
-# use_tmux = true            # false = run the tool directly without a tmux
+[shell.tmux]
+# enabled = true             # false = run the tool directly without a tmux
 #                            # session (was the removed `--tmux` flag)
+# right_click_menu = false   # true: right-click opens tmux's menu (split, swap, kill, zoom...)
 
 [paths]
 sessions_dir = "~/.coi/sessions"
@@ -219,7 +245,7 @@ group = "incus-admin"
 code_uid = 1000
 code_user = "code"
 # disable_shift = false      # Force UID shifting off; raw.idmap is used instead. Rarely
-                             # needed as of v0.11.1: Coi checks the workspace/mount source
+                             # needed: Coi checks the workspace/mount source
                              # filesystems itself and skips shift for FUSE-family/9p sources
                              # (OrbStack/Colima/Lima host shares), with an automatic
                              # raw.idmap fallback when an idmapped-mount start fails anyway.
@@ -230,29 +256,34 @@ code_user = "code"
 forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 [network]
-# mode = "restricted"        # "restricted" (default), "open", or "allowlist"
-# block_private_networks = true
-# block_metadata_endpoint = true
+# mode = "restricted"        # "restricted" (default), "open", "allowlist", or "learn"
+# block_private_networks = true                      # Block RFC1918 / 100.64.0.0/10 from the container
+# block_metadata_endpoint = true                     # Reject 169.254.0.0/16 (cloud metadata) in every mode
 # allowed_domains = ["github.com", "pypi.org"]       # Only used in "allowlist" mode
 # refresh_interval_minutes = 30                       # Max DNS refresh interval (actual uses DNS TTL if shorter)
 # allow_local_network_access = false                  # Allow connections from entire local network
+# allow_host_access = false                           # Let restricted/allowlist containers reach every service
+#                                                      # on the host itself (allowlist mode still blocks DNS).
+#                                                      # Trusted scope only.
 # use_sudo = true                                      # false = never invoke sudo for nft/iptables (see "Running without sudo")
 # dns_servers = ["192.168.1.2"]                        # Pin the resolvers the container may reach on port 53
 #                                                      # (restricted mode; IPv4; not valid in allowlist mode).
 #                                                      # Trusted scope only.
 # allowed_ports = [80, 443]                            # Restrict outbound destination ports (restricted and
-#                                                      # allowlist modes, LAN included). Trusted scope only.
+#                                                      # allowlist modes, LAN included). In allowlist mode, an
+#                                                      # entry with its own ports uses those instead.
+#                                                      # Trusted scope only.
 
-# Static /etc/hosts entries with mode-aware firewall reachability (v0.11.0).
+# Static /etc/hosts entries with mode-aware firewall reachability.
 # TRUSTED-SCOPE ONLY: entries in a project ./.coi/config.toml are ignored with a
 # warning. See the Static Host Entries wiki page for the per-mode reachability rules.
 # [[network.hosts]]
 # ip        = "10.0.0.5"              # IPv4 address
 # hostnames = ["db.internal", "db"]   # one or more names for that address
 
-[network.logging]
-# enabled = true                   # Network logging enabled by default
-# path = "~/.coi/logs/network.log" # Default log path
+# [network.logging] was removed: a config file or profile that still sets it fails
+# to load. For network threat events use [monitoring.nft]
+# (see the Security Monitoring wiki page).
 
 [mounts]
 # Default mounts applied to all sessions
@@ -277,7 +308,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 # Publish container TCP ports on the host via an Incus proxy device (the same
 # primitive as [[sockets]], pointed the other way), so agent-started services
-# are reachable at localhost:<port> (as of v0.10.1). Loopback-only by default;
+# are reachable at localhost:<port>. Loopback-only by default;
 # gated behind `coi trust` from an untrusted project ./.coi/config.toml.
 # See the Port Publishing wiki page for allocation, preflight, and trust details.
 # [ports]
@@ -291,8 +322,8 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # listen = "127.0.0.1"           # optional host listen address (default loopback;
 #                                # "0.0.0.0" opts into LAN exposure)
 
-# Copy credential FILES from host into the container at session setup (as of
-# v0.10.0) — for tools that read credentials from disk rather than an env var
+# Copy credential FILES from host into the container at session setup — for
+# tools that read credentials from disk rather than an env var
 # or a socket. Files are pushed (not mounted), chowned to the container user,
 # and optionally chmod'd; a missing host file is skipped with a log line.
 # Reference a named bundle from Coi's built-in catalog (the same catalog
@@ -310,11 +341,11 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 [limits.cpu]
 count = ""           # "2", "0-3", "0,1,3" or "" for unlimited
-allowance = ""       # "50%", "25ms/100ms" or "" for unlimited
+allowance = "50%"    # relative CPU weight "50%" or time slice "25ms/100ms"; "100%" = Incus default weight
 priority = 0         # 0-10
 
 [limits.memory]
-limit = ""           # "512MiB", "2GiB", "50%" or "" for unlimited
+limit = "80%"        # "512MiB", "2GiB", "80%" of host memory; "100%" for unlimited
 enforce = "soft"     # "hard" or "soft"
 swap = "true"        # "true", "false", or size like "1GiB"
 
@@ -325,12 +356,15 @@ max = ""             # Combined read+write limit
 priority = 0
 size = ""            # Rootfs disk quota: "" = unlimited, "20GiB" = cap (needs btrfs/zfs/lvm pool)
 tmpfs_size = ""      # "" = disk-backed /tmp (default), "4GiB" = RAM-backed (opt-in)
+tmp_max_age = "7d"   # Remove /tmp files unused this long; "0" = off
+tmp_max_size = "4GiB" # Above this, remove the least recently used /tmp files; "0" = off
 
 [limits.runtime]
 max_duration = ""    # "2h", "30m" or "" for unlimited
-max_processes = 0    # 0 for unlimited
+max_processes = 10000 # processes and threads; 0 for unlimited
 auto_stop = true
 stop_graceful = true
+restart_on_max_duration = false # restart a coi shell still open in your terminal after a max_duration stop
 
 [git]
 writable_hooks = false  # Allow container to write .git/hooks
@@ -355,8 +389,8 @@ writable_hooks = false  # Allow container to write .git/hooks
 
 [security]
 # host_immutable = true        # Apply chattr +i to protected paths (default: true)
-# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".husky", ".vscode", ".coi", ".claude/settings.json", ".claude/settings.local.json", ".codex/config.toml"]
-# additional_protected_paths = [".idea", "Makefile"]
+# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".git/commondir", ".husky", ".vscode", ".coi", ".claude/settings.json", ".claude/settings.local.json", ".codex/config.toml", ".pre-commit-config.yaml", "lefthook.yml", ".lefthook.yml", "lefthook-local.yml", ".lefthook-local.yml", ".lefthook", ".lefthook-local", ".mcp.json", ".gemini/settings.json", ".cursor/hooks.json", ".idea", ".devcontainer", ".devcontainer.json", ".npmrc", ".yarnrc.yml", ".pnpmfile.cjs", ".pnpmfile.mjs", ".irbrc", "irbrc", "_irbrc", ".pryrc", "mise.toml", ".mise.toml", "mise.local.toml", ".mise.local.toml", ".tool-versions"]
+# additional_protected_paths = [".gradle", "Makefile"]
 # writable_paths = [".claude/settings.json"]  # Remove entries from the effective protected paths so the
 #                                             # container can write them (default: none). Trusted scope only.
 # secret_paths = [".env", "*.pem"]            # Workspace-relative globs masked inside the container (contents
@@ -370,15 +404,28 @@ writable_hooks = false  # Allow container to write .git/hooks
 # reduce_kernel_surface_strict = false # STRICT tier: also deny perf_event_open (a kernel-LPE vector).
 #                                      # Implies reduce_kernel_surface. Removes kernel profiling (perf,
 #                                      # async-profiler) but degrades gracefully. Trusted scope only.
+# passwordless_sudo = true             # keep the image's NOPASSWD sudo rule for the code user (default).
+#                                      # false runs the session without any sudo: the agent cannot become
+#                                      # root or install system packages, so packages come from the image
+#                                      # ([container.build] script or commands). Also turns Docker off (the
+#                                      # docker socket gives root). Disabled by the built-in "hardened"
+#                                      # profile. A session that would run as root (no code user in
+#                                      # the image) does not start. Trusted scope only.
 
 [timezone]
 mode = "host"              # "host" (inherit from host, default), "fixed", or "utc"
 # name = "Europe/Warsaw"   # IANA timezone name, only used when mode = "fixed"
 
+[clean]
+# stopped_older_than = "7d"  # coi clean deletes only stopped containers whose last start
+#                             # (Incus last_used_at) is older; unset (default) = all stopped,
+#                             # except persistent ones.
+#                             # Trusted scope only (see Clean Up in Container Operations)
+
 [monitoring]
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
-# auto_kill_on_critical = true     # Kill container on critical threats
+# auto_kill_on_critical = true     # Kill container on critical threats; a persistent one is paused instead
 # forensics_on_kill = false        # Keep a forensic copy (*-forensics-*) before an auto-kill deletes the container
 # reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 # poll_interval_sec = 2
@@ -387,6 +434,8 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # process_count_threshold = 0      # Max processes before a fork-bomb alert (0 = disabled)
 # process_spawn_rate_threshold = 0 # Max processes spawned per poll interval before an alert (0 = disabled)
 # audit_log_retention_days = 30
+# rejected_burst_threshold = 10   # Distinct firewall-rejected destinations that make a HIGH (one alone: WARNING)
+# rejected_burst_window_sec = 60  # Window for rejected_burst_threshold (seconds)
 
 [monitoring.nft]
 # enabled = false                  # Enable nftables network monitoring
@@ -410,7 +459,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 ## Environment Variables
 
-There is no env-var config layer (as of v0.10.0). The legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed entirely — a stray value in a shell profile could silently defeat explicit config. Their replacements are ordinary config keys:
+There is no env-var config layer. The legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed entirely — a stray value in a shell profile could silently defeat explicit config. Their replacements are ordinary config keys:
 
 | Removed variable | Config replacement |
 |------------------|--------------------|
@@ -430,7 +479,7 @@ Two diagnostic env vars also exist and, like `COI_CONFIG`, never configure anyth
 
 ## CLI Flags
 
-Only operational, per-invocation flags remain on the CLI (as of v0.10.0). Everything config-shaped — image, persistence, tool selection, tmux, network, mounts, environment, SSH, monitoring, timezone, resource limits — lives exclusively in config files or [profiles](Profiles). Using a removed flag fails with a migration hint naming the exact replacement key.
+Only operational, per-invocation flags remain on the CLI. Everything config-shaped — image, persistence, tool selection, tmux, network, mounts, environment, SSH, monitoring, timezone, resource limits — lives exclusively in config files or [profiles](Profiles). Using a removed flag fails with a migration hint naming the exact replacement key.
 
 **Operational flags (global):**
 
@@ -448,6 +497,7 @@ coi shell \
 coi shell --debug          # Launch bash instead of AI tool (for debugging)
 coi shell --background     # Run in background
 coi shell --container NAME # Target specific container
+coi shell --json           # Print the effective grants as one JSON line on stderr
 ```
 
 **Removed flags and their config keys:**
@@ -456,14 +506,14 @@ coi shell --container NAME # Target specific container
 |--------------|--------------------|
 | `--image` | `[container] image = "..."` |
 | `--persistent` | `[container] persistent = true` |
-| `--tmux` / `--tmux=false` | `[shell] use_tmux = true/false` |
+| `--tmux` / `--tmux=false` | `[shell.tmux] enabled = true/false` |
 | `--tool <name>` | `[tool] name = "..."` (a per-tool [profile](Profiles) also carries the tool's whole setup) |
 | `coi build --compression` | `[container.build] compression = "..."` |
 | `coi shutdown --timeout` | `[container] shutdown_timeout = <seconds>` |
 
 ## Sandbox Context File
 
-Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
+Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each built-in tool's native context-loading mechanism, and into a declared tool's `auto_context_file` (`auto_context = true`).
 
 See the [Sandbox Context](Sandbox-Context) wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom (or JSON) context file.
 
@@ -480,7 +530,7 @@ Each mount entry accepts these fields:
 | `readonly` | bool | `false` | Mount the path read-only |
 | `shift` | bool | *(inherit)* | Override UID/GID shifting for this mount (see [Per-mount UID/GID shifting](#per-mount-uidgid-shifting) below) |
 
-> **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with Coi's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/skills` or `~/.config/opencode/agents` instead.
+> **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with Coi's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/commands` or `~/.config/opencode/agents` instead.
 
 ```toml
 # Mount specific subdirectories - NOT the parent config dir
@@ -490,16 +540,11 @@ container = "/home/code/.config/opencode/agents"
 readonly = true
 ```
 
-**Mounting Claude Code skills, commands, and plugins:**
+**Mounting Claude Code commands and plugins:**
 
-Coi copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `skills`, `commands`, and `plugins` are not included by default. Mount them individually as read-only for security:
+Coi copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `commands` and `plugins` are not included by default. Mount them individually as read-only for security:
 
 ```toml
-[[mounts.default]]
-host = "~/.claude/skills"
-container = "/home/code/.claude/skills"
-readonly = true
-
 [[mounts.default]]
 host = "~/.claude/commands"
 container = "/home/code/.claude/commands"
@@ -513,6 +558,8 @@ readonly = true
 
 **Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/coipond/coi/issues/260) for background on this pattern.
 
+> **Note:** To give a built-in tool skills, use [`[tool] skills`](#installing-skills-skills), not a mount. Do not combine the two: a mount at the tool's skills directory (`~/.claude/skills` for claude), at one of its parents below home (`~/.claude`), or at a path inside it skips the `[tool] skills` install with a warning.
+
 **Common use cases:**
 
 | What to mount | Host path | Container path |
@@ -522,6 +569,16 @@ readonly = true
 | Shared coding standards | `~/my-standards` | `/home/code/standards` |
 
 Do not mount the entire `~/.config/opencode` or `~/.claude` directory - Coi manages those automatically and mounting over them will cause config files to be wiped on both host and container.
+
+> **Note:** With `[container] persistent = true`, Coi attaches mount entries only when it creates the container. A mount added to the config later is not attached when the container is reused, and Coi shows no warning for it. To attach it, recreate the container: delete it with [`coi shutdown <container>`](Container-Operations#shut-down-containers), then run `coi shell`. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)). A mount from an untrusted project `./.coi/config.toml` that points outside the workspace is the exception: Coi attaches it only after `coi trust` (or with `COI_TRUST_ALL=1`), in a new container too, and a reused container prints a warning with the number of such untrusted mounts.
+
+When `coi shell` or `coi run` creates a container with mounts, coi records the directory each mount's `host` path resolves to (symlinks followed) in the container's Incus config key `user.coi.mount_sources`. Before `coi shell`, `coi run` or `coi container start` starts that container again, and before `coi shell` attaches to it while it runs, coi resolves each recorded mount's source again. When one now resolves to a different directory, for example because a symlink in the path points elsewhere, coi refuses to start or attach:
+
+```text
+container <container>: mount source now resolves to a different directory than when it was added: device <device> (<source> resolves to <new path>, was <recorded path>); point the path back, or re-create the container (coi kill <container>, then launch again)
+```
+
+With `coi shell --container` and with `coi container start`, the error ends with `remove the device (incus config device remove <container> <device>)` instead of re-creating the container. For a running container, the remedy at the end of the error starts with `stop it (coi container stop <container>), then`. A container without the Incus config key `user.coi.mount_sources` is not checked.
 
 ### Per-Mount UID/GID Shifting
 
@@ -551,7 +608,7 @@ shift = true      # force an idmapped mount → host files show up owned by `cod
 
 ## Replacing the Tool's Executable (`binary`)
 
-`[tool] binary` makes `coi shell` (and `coi run --prompt`) launch a different executable in place of the tool's default (`claude`, `codex`, `opencode`, `pi`, `omp`). The executable receives the tool's usual arguments, so a wrapper script can do its own setup and then hand off:
+`[tool] binary` makes `coi shell` (and `coi run --prompt`) launch a different executable in place of the tool's default (`claude`, `codex`, `opencode`, `opencode2`, `pi`, `omp`, `goose`). For a [declared tool](Adding-New-Tools#declaring-a-tool) it replaces the definition's `binary` in `coi shell`; `coi run --prompt` does not run a declared tool. The executable receives the tool's usual arguments, so a wrapper script can do its own setup and then hand off:
 
 ```toml
 [tool]
@@ -580,10 +637,30 @@ pre_launch = ["claude update"]
 - Commands run as the container user, in the workspace, with the session's environment. Their output shows in the session.
 - Each command gets **5 minutes**; after that it is stopped (anything it left running in the background may keep running). A failing or timed-out command is reported and the next one runs; the tool **always starts**. Ctrl+C skips the current command and the remaining ones, and the tool starts right away.
 - Commands get no terminal input, so they must not prompt.
-- It applies to `coi shell` (new sessions, re-launching into an existing tmux session, and `use_tmux = false`), not to headless `coi run`.
+- It applies to `coi shell` (new sessions, re-launching into an existing tmux session, and `[shell.tmux] enabled = false`), not to headless `coi run`.
 - **Trusted-scope only.** Commands that run automatically at every session start are honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` — never from a project's `.coi/config.toml` or a project profile, where they are ignored with a warning (a cloned repo can't switch them on).
 
 `pre_launch` and `binary` combine: the `pre_launch` commands finish first, then `binary` (or the default tool) starts.
+
+## Installing Skills (`skills`)
+
+`[tool] skills` lists skill folders on the host, each holding a `SKILL.md`. Every time `coi shell` or `coi run` in prompt mode (`--prompt`, `--prompt-file`, `--prompt-name`) starts, coi copies each folder into the selected tool's skills directory in the container ([Supported Tools → Skills](Supported-Tools#skills) lists the directory of each tool):
+
+```toml
+# ~/.coi/config.toml (or a profile under ~/.coi/profiles)
+[tool]
+skills = ["~/skills/release"]
+```
+
+- Paths are absolute or start with `~`. A folder keeps its name, so `~/skills/release` lands in `~/.claude/skills/release` for claude.
+- The copied files are read-only. A copy from an earlier launch is replaced. Edits inside the container do not change the skill folders on the host.
+- The list follows the selected tool, so a profile that switches tool needs no per-tool skills mount.
+- Skipped with a warning: a path that is not absolute or not a directory, `/`, and a second folder with the same name. A tool without a skills directory skips the whole list with a warning.
+- **Do not combine it with a skills mount.** A mount at the tool's skills directory (`~/.claude/skills` for claude), at one of its parents below home (`~/.claude`), or at a path inside it skips the whole install with this warning, so the install never writes through a mount:
+  `Warning: [tool] skills skipped: a mount overlaps <dir>`
+- A failed install only warns; the session starts.
+- A `skills` list in a profile replaces the list from `~/.coi/config.toml`; it does not add to it.
+- **Trusted-scope only.** Honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` or `$(dirname $COI_CONFIG)/profiles`; ignored with a warning in a project's `.coi/config.toml` or a project profile, because it copies host folders into the container.
 
 ## Protected Branches
 
@@ -610,7 +687,7 @@ See the [Profiles](Profiles) wiki page for complete documentation including conf
 ## See Also
 
 - [Profiles](Profiles) - Reusable config bundles that extend per-project settings
-- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, and open network modes
+- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, open and learn network modes
 - [Supported Tools](Supported-Tools) - Tool-specific configuration options
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How containers and sessions use your config
 - [Security Best Practices](Security-Best-Practices) - Recommended security settings

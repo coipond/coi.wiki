@@ -4,7 +4,7 @@
 
 **Symptom:** The agent stops producing output entirely - no error, no progress, just silence for minutes at a time. Often happens partway through `npm install`, a `cargo build`, running tests, or any operation that writes a lot of temporary data.
 
-**Cause:** `/tmp` inside the container is full. Since v0.7 `/tmp` is disk-backed by default (`tmpfs_size = ""`), so this freeze only applies when you have set `[limits.disk] tmpfs_size` in your config (or are running an older version) - in that case `/tmp` is a tmpfs, a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully - they freeze waiting for a write that never succeeds.
+**Cause:** `/tmp` inside the container is full. `/tmp` is disk-backed by default (`tmpfs_size = ""`), so this freeze only applies when you have set `[limits.disk] tmpfs_size` in your config - in that case `/tmp` is a tmpfs, a RAM-backed filesystem with a hard size cap. When it fills up the kernel returns `ENOSPC` to every process that tries to write. Most build tools (npm, cargo, pytest, TypeScript compilers, Docker) are not written to handle this gracefully - they freeze waiting for a write that never succeeds.
 
 Common sources of large `/tmp` usage:
 
@@ -15,7 +15,7 @@ Common sources of large `/tmp` usage:
 - Docker builds - layer staging and build context tarballs
 - `sort`, `grep`, `awk` on large datasets - write temp files to `/tmp` by default
 
-**Why Linux does not auto-clean it:** Ubuntu's `systemd-tmpfiles-clean.timer` runs daily and only removes files older than 10 days. Nothing in a normal session ever ages out. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory.
+**Why the `/tmp` cleanup does not prevent it:** By default `tmp_max_age` removes only files not used for 7 days, so it does not remove the files a running build writes. `tmp_max_size` checks `/tmp` only every 15 minutes and keeps files used in the last hour, and with a tmpfs smaller than `tmp_max_size` the tmpfs fills up first. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory. See [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
 
 **Diagnosis:** From your host while the agent is running:
 
@@ -52,11 +52,10 @@ mkdir -p "$TMPDIR"
 
 Note: `/workspace/.tmp` is on your host filesystem, so files persist after the session - add it to `.gitignore` and clean it up periodically.
 
-**Coi's built-in protection (since v0.7.0):**
+**Coi's built-in protection:**
 
 - `/tmp` defaults to the container's root virtual disk - no RAM cap, shares the storage pool
-- `/etc/tmpfiles.d/coi-tmp-cleanup.conf` in the base image removes files not accessed for 1 hour
-- `systemd-tmpfiles-clean.timer` overridden to run every 15 minutes so abandoned artefacts are reclaimed automatically
+- Old `/tmp` files removed by age and total size (`tmp_max_age`, `tmp_max_size`; see [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size))
 - Optional RAM-backed tmpfs available by setting `tmpfs_size = "4GiB"` in `[limits.disk]`
 
 ## DNS Issues During Build
@@ -101,13 +100,15 @@ The in-container approach is self-contained and only affects Coi images, leaving
 
 **Symptom:** Your session suddenly freezes and `coi list` shows the container in "Frozen" state.
 
-**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity.
+**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity. A CRITICAL threat also pauses a persistent container (see [Container Killed by Security Monitoring](#container-killed-by-security-monitoring)).
 
 **Common triggers:**
 
-- Large file read operations (>50MB) - could be legitimate if analyzing big files
-- Large file write operations (>50MB) - could be legitimate if creating archives
+- Large file read operations (by default more than 50MB in one poll interval, or faster than 10MB/s) - could be legitimate if analyzing big files
+- Large file write operations (same thresholds as reads) - could be legitimate if creating archives
+- A connection to a suspicious port other than 4444 or 5555, seen by process-level monitoring
 - Suspicious process patterns that match known attack tools
+- A write to a persistence or credential file, such as `~/.bashrc` or a tool's credential file when the tool refreshes its token (see [Security Monitoring → Sensitive File Access](Security-Monitoring#sensitive-file-access))
 
 **Diagnosis:**
 
@@ -117,6 +118,9 @@ cat ~/.coi/audit/<container-name>.jsonl
 
 # Look for HIGH-level threats
 cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"high"'
+
+# A persistent container can also be paused by a CRITICAL threat
+cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
 ```
 
 **Resolution:**
@@ -141,6 +145,7 @@ For projects that legitimately need large file operations, increase the threshol
 # ~/.coi/config.toml or .coi/config.toml
 [monitoring]
 file_read_threshold_mb = 200    # Increase from default 50MB
+file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 ```
 
 **Note:** Only increase thresholds if you understand the security implications. The defaults are set to catch most exfiltration attempts while allowing normal development work.
@@ -149,13 +154,15 @@ file_read_threshold_mb = 200    # Increase from default 50MB
 
 **Symptom:** Your session terminates unexpectedly and `coi list` shows no container for your workspace.
 
-**Cause:** The security monitoring daemon detected a CRITICAL-severity threat and automatically killed the container to prevent malicious activity.
+**Cause:** The security monitoring daemon detected a CRITICAL-severity threat and automatically killed the container to prevent malicious activity. A persistent container is not killed: it is paused (see [Container Paused by Security Monitoring](#container-paused-by-security-monitoring)).
 
 **Common triggers:**
 
 - Reverse shell patterns detected (an interactive `bash -i`, a shell opening a `/dev/tcp/` connection to another machine, `nc` with suspicious flags)
 - Metadata endpoint access (169.254.169.254) - cloud credential theft attempt
-- Connection to known attack ports (4444, 5555, 31337)
+- Connection to a suspicious port, seen by nftables monitoring (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables))
+- Connection to port 4444 or 5555, seen by process-level monitoring
+- A shell whose input or output is a TCP connection (see [Security Monitoring](Security-Monitoring))
 
 **Diagnosis:**
 
@@ -196,25 +203,25 @@ reverse_shell_one_liners = "warn"   # audit interpreter one-liners; "off" to ign
 ```
 
 The unambiguous patterns (`nc -e`, `socat EXEC:`, `/dev/tcp/`, `bash -i`, ...)
-always stay CRITICAL. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
+always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` prevents the kill, or the pause of a persistent container. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
 
-**Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised.
+**Note:** Unlike HIGH threats (pause), a CRITICAL threat that kills the container requires starting a new session. This is intentional - the container state may be compromised.
 
-## Docker Compose Fails Inside Session Containers
+## Docker or Docker Compose Fails Inside Session Containers
 
-**Symptom:** `docker compose up` or `docker-compose` commands fail inside containers started with `coi shell`. Docker itself may work fine, but Compose specifically errors out.
+**Symptom:** `docker` or `docker compose` commands fail inside containers started with `coi shell`.
 
-**Cause:** Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) were not being set on session containers. This was a race condition where `incus launch` started the container before the configuration was applied.
+**Cause:** Docker support is off, so Coi does not set the Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on the session container. For the settings that turn it off, see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally).
 
-**Fix:** This was fixed in Coi. The container launch now uses a three-step sequence: `incus init` → configure flags → `incus start`, ensuring Docker support flags are always applied before the container starts. Update to the latest version of Coi.
+**Fix:** Remove the setting that turns Docker support off; `[container] docker = true` in a project config does not turn it back on. With Docker support on (the default), Coi launches the container in three steps: `incus init` → configure flags → `incus start`, so the flags are set before the container starts.
 
-## "missing or unsuitable terminal" Under kitty (and foot/rio/contour/st)
+## "missing or unsuitable terminal" With a Non-Standard TERM
 
-**Symptom:** `coi shell` fails immediately with a "missing or unsuitable terminal" error in a terminal that exports a non-standard `TERM` — kitty (`TERM=xterm-kitty`), plus `foot`, `rio`, `contour`, and `st-*` terminals.
+**Symptom:** `coi shell` fails immediately with a "missing or unsuitable terminal" error.
 
-**Cause:** These terminals advertise a `TERM` value that is not present in the container's terminfo database, so tmux refused to start the session.
+**Cause:** Your terminal exports a `TERM` value that the container's terminfo database lacks, so tmux refuses to start the session. Coi maps to `xterm-256color` every `xterm-*` value except `xterm`, `xterm-color` and `xterm-256color` (for example kitty's `xterm-kitty`), and values that start with `wezterm`, `alacritty`, `kitty`, `foot`, `rio`, `contour`, `st-`, `tmux-256color` or `screen-256color`. Other values reach the container unchanged.
 
-**Fix:** Handled automatically now — Coi maps these `TERM` values to `xterm-256color` inside the container. Update to the latest version and run `coi shell` normally. The old workaround `env TERM=xterm-256color coi shell` is no longer needed.
+**Fix:** Start the session with a `TERM` value the container has: `env TERM=xterm-256color coi shell`.
 
 ## "Permission denied" or "I have no name!" in Container
 
@@ -222,7 +229,7 @@ always stay CRITICAL. See [Security Monitoring → Interpreter one-liner policy]
 
 **Cause:** The container's `code` user has a default UID/GID of 1000 baked into the base image, but your `code_uid` config is set to a different value. The mismatch means files owned by UID 1000 are inaccessible to the new UID.
 
-**Fix:** Coi now automatically remaps the container user's UID/GID when `code_uid` differs from the image default, running `groupmod`, `usermod`, and `chown` during session setup. Update to the latest version.
+**Fix:** Coi remaps the container user's UID/GID when `code_uid` differs from the image default, running `groupmod`, `usermod`, and `chown` during session setup.
 
 If you need to fix this manually for a persistent container:
 
@@ -236,11 +243,11 @@ incus exec <container-name> -- chown -R <your-uid>:<your-uid> /home/code
 
 **Symptom:** Security features like `block_private_networks`, `auto_pause_on_high`, or `auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
 
-**Cause:** In older versions, the multi-layer config merge (global → project → CLI) used plain `bool` fields. When a higher-priority config file omitted a boolean field, it defaulted to `false` and overwrote the `true` value from a lower-priority config. This meant security-critical defaults could be silently lost.
+**Cause:** A config layer of higher priority sets the field to `false`, or another setting overrides it: for example, `allow_local_network_access = true` turns private-network blocking off while `block_private_networks` stays `true`.
 
-**Fix:** This was fixed by converting 13 boolean config fields to pointer types (`*bool`), so omitted fields are `nil` (no override) rather than `false`. Update to the latest version.
+**Fix:** A field that a config file omits does not override the value from a lower-priority layer. Find the layer that sets the field to `false`, or the overriding setting, and remove it. A project config's `block_private_networks = false` is ignored with a warning.
 
-**Verification:** After updating, check that your security settings are applied:
+**Verification:** Check that your security settings are applied:
 
 ```bash
 coi health --format json | jq '.checks.monitoring_configuration.details'
@@ -252,43 +259,97 @@ Confirm `auto_pause_on_high: true` and `auto_kill_on_critical: true` (the text o
 
 **Symptom:** `sudo nft list ruleset` shows hundreds or thousands of stale rules. System may slow down processing a bloated ruleset.
 
-**Cause:** This could happen when containers were killed via signals, `coi shutdown` was used without proper cleanup, or containers crashed. Older versions had paths where deferred firewall cleanup was skipped.
+**Cause:** Coi removes a container's firewall rules when the container ends through Coi: normal exit, shutdown, kill, or security responder auto-kill. A container that ends any other way leaves its rules behind.
 
-**Fix:** Coi now cleans up firewall rules on all termination paths (normal exit, shutdown, kill, security responder auto-kill). To clean up existing stale rules:
+**Fix:** To clean up stale rules:
 
 ```bash
 # Dry run - see what would be cleaned
 coi clean --orphans --dry-run
 
-# Clean orphaned veth interfaces and stale nft rules
+# Clean orphaned veths that Coi recorded and stale nft rules
 coi clean --orphans
 ```
 
 **Prevention:** Always stop containers via `coi shutdown` or `coi kill` rather than directly via `incus stop/delete`.
 
+## Leftover Veth Interfaces Not Removed
+
+**Symptom:** A host veth with no master bridge, left by a Coi container, stays after `coi clean --orphans`, and `coi health` does not count it as orphaned.
+
+**Cause:** `coi clean --orphans` removes only veths that Coi recorded in `~/.coi/veths`, and Coi did not record this one (see [Container Operations → Running Coi Next to Other Incus Containers](Container-Operations#running-coi-next-to-other-incus-containers) for which veths Coi does not record).
+
+**Fix:** Delete the veth by hand:
+
+```bash
+sudo ip link delete <veth>
+```
+
+Delete only a veth that you know a Coi container left: other tools (CNI plugins, manual `ip link` pairs) also make host veths with no master bridge.
+
+## Warning: "could not ensure bridge forwarding rules"
+
+**Symptom:** `coi shell`, `coi run`, `coi build`, `coi container launch` or `coi container start` prints one of these warnings when it starts a container:
+
+```text
+Warning: could not ensure bridge forwarding rules: the FORWARD chain drops <bridge>'s traffic and coi cannot add rules: ...
+Warning: could not ensure bridge forwarding rules: could not inspect the FORWARD chain for <bridge>, no rules added: ...
+Warning: could not ensure bridge forwarding rules: could not determine bridge name: no eth0 network found for container <name>
+```
+
+**Cause:** Coi cannot add its `coi-bridge-forward` rules (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)). For the first two warnings, Coi could not run `iptables` through sudo (for example, only the `coi-nft` rule is in place):
+
+- **"the FORWARD chain drops"**: Coi read the chain through `nft`, and it drops the bridge's traffic. The container may not get an IP.
+- **"could not inspect the FORWARD chain"**: Coi could not read the chain (for example, iptables is the legacy variant, which `nft` does not show). Coi does not know whether the traffic is dropped.
+- **"no eth0 network found"**: the container's `eth0` has no `network` and is not a `bridged` NIC (for example macvlan, ipvlan, routed or physical), so Coi has no network to add rules for. Coi adds no rules and the command continues; whether the container gets network access then depends on how that NIC is set up in Incus, not on Coi's rules. The fixes below do not apply to this warning.
+
+**Fix:** do one of these:
+
+- Grant passwordless sudo for `iptables`, so Coi adds its rules itself. This is root-equivalent: `coi health --fix` prints the command for you to run, and does not apply it (see [System Health Check → Fixing Problems](System-Health-Check#fixing-problems---fix)).
+- Add ACCEPT rules for the bridge yourself, the same ones Coi adds:
+
+  ```bash
+  sudo iptables -I FORWARD -i incusbr0 -j ACCEPT -m comment --comment coi-bridge-forward
+  sudo iptables -I FORWARD -o incusbr0 -j ACCEPT -m comment --comment coi-bridge-forward
+  ```
+
+  Replace `incusbr0` with the bridge name from the warning.
+
+When Coi can read the FORWARD chain through `nft` and the chain accepts the bridge's traffic, Coi prints no warning, even if it cannot run `iptables` through sudo.
+
 ## Settings.json Overwritten (Lost API Credentials)
 
 **Symptom:** Your `~/.claude/settings.json` is overwritten with sandbox/bypass settings after running `coi shell`. Custom settings like AWS Bedrock credentials, environment variables, or personal preferences are lost.
 
-**Cause:** Older versions would overwrite the entire settings file with sandbox permissions rather than merging.
+**Cause:** The existing `~/.claude/settings.json` is not valid JSON. Coi then warns `Existing <file> has invalid JSON, overwriting with sandbox settings` and writes only the sandbox settings.
 
-**Fix:** Coi now performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
+**Fix:** When the file is valid JSON, Coi performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
 
-If your settings were already lost, restore from backup or recreate them. Going forward, updates should preserve your configuration.
+Fix the JSON before the next session. If your settings are already lost, restore them from backup or recreate them.
 
 ## Sandbox Context Duplicated in ~/.claude/CLAUDE.md
 
-**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container keeps growing — the Coi sandbox context appears multiple times — and Claude Code eventually warns the file exceeds its 40k-character limit.
+**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container holds the Coi sandbox context multiple times, and Claude Code warns the file exceeds its 40k-character limit.
 
-**Cause:** Versions before v0.11.1 appended the sandbox context block on every session without checking for a prior copy, so a persistent container reused across many sessions accumulated one copy per session (one report hit 16 copies / 108k characters).
+**Cause:** The file holds unmarked copies of the sandbox context block (one report hit 16 copies / 108k characters).
 
-**Fix:** As of v0.11.1 the block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — old unmarked copies are removed. Just update Coi and start a session; no manual cleanup needed.
+**Fix:** The block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — unmarked copies are removed. Start a session; no manual cleanup needed.
 
 ## Cross-Device Link Error When Saving Session
 
 **Symptom:** Session save fails with `EXDEV` (cross-device link) error, typically when `/tmp` and the session storage directory are on different filesystems or mount points.
 
-**Fix:** Coi now uses a recursive copy with proper symlink handling as a fallback when `os.Rename` fails with `EXDEV`. Update to the latest version.
+**Fix:** Coi falls back to a recursive copy when `os.Rename` fails with `EXDEV`. The saved session leaves out symlinks and special files (FIFOs, sockets, device nodes).
+
+## Parent Dir of a Protected Path Cannot Be Renamed or Removed
+
+**Symptom:** In the container, renaming or removing a dir such as `.git`, `.git/info`, `.claude` or `.codex` fails with `Device or resource busy`. Moving a file between that dir and the rest of the workspace with a plain `rename(2)` (for example Python's `os.rename`) fails with `EXDEV` (`Invalid cross-device link`).
+
+**Cause:** The dir lies between the workspace root and a protected path, so Coi mounts it over itself - see [Security Best Practices - Parent Dirs Are Pinned](Security-Best-Practices#parent-dirs-are-pinned). The pin exists only in the container. This is a different cause from [Cross-Device Link Error When Saving Session](#cross-device-link-error-when-saving-session).
+
+**What to do:**
+
+- **Moving files:** use `mv`, which falls back to copy and delete; in your own code, copy the file and then delete the original.
 
 ## Coi Refuses to Start: "security.privileged=true"
 
@@ -343,15 +404,73 @@ coi health
 
 **Note:** This check is skipped on macOS/darwin and on any failure to read the kernel version.
 
+## Incus Version Warning on Startup
+
+**Symptom:** `coi shell`, `coi run`, or `coi build` prints this warning on stderr:
+
+```text
+WARNING: Incus <version> is older than the recommended 7.6, which includes security fixes. Coi still runs on it. Please upgrade Incus to 7.6 or newer, for example from the Zabbly repository: https://github.com/zabbly/incus
+```
+
+**Cause:** The Incus server meets the required minimum 6.1 but is older than the recommended 7.6, so it lacks security fixes. Below 6.1 these commands stop with an error instead.
+
+**What to do:** Upgrade Incus to 7.6 or newer: see the [Linux Setup Guide](Linux-Setup-Guide) or the [macOS Setup Guide](macOS-Setup-Guide).
+
+**Verification:**
+
+```bash
+incus version
+# "Server version" should show 7.6 or higher
+
+coi health
+# Should show:
+#   [OK]   Incus             : Running (version <version>)
+# On Incus older than 7.6 the check also stays [OK], with the note
+# "works, but 7.6+ is recommended; older Incus lacks security fixes"
+```
+
+**Note:** No warning appears when Coi cannot read the Incus server version.
+
 ## Container Fails to Start
 
 **Symptom:** `coi shell` / `coi run` stops with a start error, or a container that briefly looked up stops again during startup.
 
-**What to do:** Coi stops waiting as soon as the container is no longer running and quotes the first errors from its start log (`lxc.log`) — read those first. See the full log with `incus info --show-log <container>`. Common causes are a missing mount source (a path in `[[mounts]]` or a protected path that was deleted) and an idmap/shift problem on the mounted filesystem (`coi health` checks both).
+**What to do:** Coi stops waiting as soon as the container is no longer running and quotes the first errors from its start log (`lxc.log`) — read those first. See the full log with `incus info --show-log <container>`. After a failed `coi shell` start, coi removes a container the launch created unless it is persistent (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)), so this log stays only for a persistent container, one the launch restarted, or one coi could not check or delete (see [Leftover Container After a Failed or Interrupted Launch](#leftover-container-after-a-failed-or-interrupted-launch)). Common causes are a missing mount source (a path in `[[mounts]]` or a protected path that was deleted) and an idmap/shift problem on the mounted filesystem (`coi health` checks both).
+
+## Leftover Container After a Failed or Interrupted Launch
+
+**Symptom:** A `coi shell` launch failed or was interrupted (Ctrl+C or `SIGTERM`) after it created or restarted the container but before setup finished, and printed one of these warnings:
+
+- `Warning: could not check container ...`, `Warning: Failed to delete container` or `Warning: Failed to stop container`: `coi list` still shows that container.
+- `Warning: Failed to clear immutable on ...`: on the host, the protected paths it names (for example `.git/hooks`) cannot be changed or deleted, also when the container was removed.
+
+**Cause:** A launch whose setup fails or is interrupted undoes its container start (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)). When that undo cannot check, delete or stop the container, the container stays. The undo first clears the host-side immutable bits on the protected paths; a path it cannot clear keeps its bit, and the undo still removes or stops the container (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
+
+**What to do:**
+
+1. If `coi list` still shows the container, delete it: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped and not persistent, together with every other stopped Coi container that is not persistent (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that).
+2. Run `coi clean`. It clears the immutable bits of containers that no longer exist, using the records in `~/.coi/immutable-locks/`. When it finds stopped Coi containers, it first asks before it deletes them; if you answer no, it stops before it clears the bits.
+
+## Incus Is Not Available
+
+**Symptom:** `coi shell`, `coi run`, `coi build` or `coi image list` stops with one of these messages and exits with code `3` (see [Container Operations - Exit Codes](Container-Operations#exit-codes)).
+
+**What to do:** follow the message:
+
+| Message | Fix |
+|---------|-----|
+| `incus is not installed — please install Incus first` | Install Incus: see the [Linux Setup Guide](Linux-Setup-Guide) or the [macOS Setup Guide](macOS-Setup-Guide). |
+| `incus is not available — please ensure you are in the incus-admin group` | Check that your user is in the `incus-admin` group. |
+| `the incus-admin group does not exist; please install Incus` | Install Incus: see the [Linux Setup Guide](Linux-Setup-Guide) or the [macOS Setup Guide](macOS-Setup-Guide). |
+| `you have been added to the incus-admin group but your current session does not have it active yet` | Log out and back in, or run `newgrp incus-admin`. |
+| `please add your user to the incus-admin group and re-login` | Run `sudo usermod -aG incus-admin $USER`, then log out and back in, or run `newgrp incus-admin`. |
+| `please check that the Incus daemon is running (sudo systemctl start incus)` | Start the daemon: `sudo systemctl start incus`. |
+
+`coi health` also checks Incus availability and group permissions.
 
 ## "Waiting for another coi launch of this workspace"
 
-Another `coi shell` / `coi run` for the same workspace is picking its slot at the same moment; launches take turns until each one's container is up, which usually takes a few seconds. If it waits much longer, the other launch is probably building the image. Ctrl-C cancels the wait.
+Another `coi shell` / `coi run` for the same workspace is picking its slot at the same moment; launches take turns until each one's container is up, which usually takes a few seconds. Two workspaces that set the same `[container] session_name` share one launch lock, so a launch of either waits for the other even though the message names only this workspace (see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name)). If it waits much longer, the other launch is probably building the image. Ctrl-C cancels the wait.
 
 ## Profiling Slow Startup
 
@@ -359,7 +478,7 @@ Another `coi shell` / `coi run` for the same workspace is picking its slot at th
 
 **Cause:** Almost all of a session's startup is `incus` subprocesses — typically ~95%+ of wall time — and most of that is a single `incus init` that unpacks the base image. On a `dir` storage pool that one unpack can be ~70% of a `coi run` (~5-6s per unpacked GB, every session).
 
-**Check the storage pool first (v0.11.1):** `coi health` names each pool's driver in its storage line (`default (zfs): …`) and warns outright on `dir` pools. If it warns, the fix is recreating the pool with a copy-on-write driver (zfs/btrfs) — re-running `install.sh` sets one up — and startup cost drops to near-free cloning. On `dir` pools, image size is a per-session cost, so lean images pay off twice.
+**Check the storage pool first:** `coi health` names each pool's driver in its storage line (`default (zfs): …`) and warns outright on `dir` pools. If it warns, the fix is recreating the pool with a copy-on-write driver (zfs/btrfs) — re-running `install.sh` sets one up — and startup cost drops to near-free cloning. On `dir` pools, image size is a per-session cost, so lean images pay off twice.
 
 **What to do:** Set `COI_TIMING_DEBUG=1` on any command to print a wall-clock startup timeline to stderr at exit — every pipeline phase, every teardown, and each `incus` and `nft` call, nested by containment, followed by per-category totals and the slowest `incus` calls. It also shows how long coi took before its first phase (process start, config load):
 
@@ -397,7 +516,7 @@ sudo nft list ruleset | awk '/^table/ {t=$0} /^\t\t/ {r[t]++} END {for (x in r) 
 sudo firewall-cmd --get-active-zones
 ```
 
-As of v0.11.2, `coi health` detects this directly (the `firewalld_veth_bloat` check warns when dead veth registrations accumulate).
+`coi health` detects this directly (the `firewalld_veth_bloat` check warns when dead veth registrations accumulate).
 
 **Fix:**
 
@@ -412,7 +531,7 @@ sudo firewall-cmd --permanent --zone=trusted --list-interfaces   # must include 
 sudo firewall-cmd --reload
 
 # 3. Prevent recurrence — stop NM enrolling veths at all
-#    (the install script sets this up automatically as of v0.11.2):
+#    (the install script sets this up automatically):
 sudo tee /etc/NetworkManager/conf.d/99-coi-unmanaged.conf <<'EOF2'
 [keyfile]
 unmanaged-devices+=interface-name:veth*
@@ -431,7 +550,7 @@ Established container connections survive the reload (conntrack state is kept, a
 
 **Cause:** The Ubuntu base image pulls in `udisks2` (as an `fwupd` dependency). `udisksd` keeps `/proc/swaps` open in its main loop to watch for swap changes. Under Incus, `/proc/swaps` is backed by `lxcfs`, so that `poll()` is a FUSE request served by a daemon on the host. When the host suspends, the kernel freezer stops `lxcfs` while the request is in flight - it can never be answered, `udisksd` wedges in uninterruptible `D` state and refuses to freeze, and after the freezer's 20 s timeout the whole suspend is aborted.
 
-**Fix:** The image build now disables and masks `udisks2` (it is disk / removable-media management, useless inside a sandbox), closing the deadlock. This shipped in 0.12.0 (#706).
+**Fix:** The image build disables and masks `udisks2` (it is disk / removable-media management, useless inside a sandbox), closing the deadlock.
 
 **What to do:**
 
@@ -452,15 +571,16 @@ systemctl is-enabled udisks2.service
 
 ## Chrome Sandbox, Rootless Podman or Flatpak Fail With a User-Namespace Error
 
-**Symptom:** After rebuilding the image on 0.15.0 or later, running as the non-root user: Chrome reports it has no usable sandbox, rootless `podman` / `buildah` cannot set up their user namespace, `flatpak` apps will not start, or a plain `unshare -Ur` fails with `write failed /proc/self/uid_map: Operation not permitted`.
+**Symptom:** Running as the non-root user: Chrome reports it has no usable sandbox, rootless `podman` / `buildah` cannot set up their user namespace, `flatpak` apps will not start, or a plain `unshare -Ur` fails with `write failed /proc/self/uid_map: Operation not permitted`.
 
-**Cause:** The host restricts unprivileged user namespaces (Ubuntu 24.04+, `kernel.apparmor_restrict_unprivileged_userns = 1`), and the restriction applies inside containers. Ubuntu exempts specific programs through AppArmor profiles, but the coi image no longer loads the guest's AppArmor profiles - see [Image Management - AppArmor Inside the Container](Image-Management#apparmor-inside-the-container).
+**Cause:** The host restricts unprivileged user namespaces (Ubuntu 24.04+, `kernel.apparmor_restrict_unprivileged_userns = 1`), and the restriction applies inside containers. Ubuntu exempts specific programs through AppArmor profiles, but the coi image masks `apparmor.service`, so the guest's AppArmor profiles are not loaded - see [Image Management - AppArmor Inside the Container](Image-Management#apparmor-inside-the-container).
 
 **What to do:**
 
 - **Chrome / Chromium:** run with `--no-sandbox`; the container is the sandbox. Playwright's headless default needs no change.
-- **Podman / Buildah:** run them with `sudo`, or use Docker, which works unchanged.
-- **Flatpak, snaps:** install the tool another way (apt, mise, a release binary).
+- **Podman / Buildah:** run them with `sudo` (not available with `[security] passwordless_sudo = false`), or use Docker, which works unchanged when Docker support is on (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
+- **Flatpak:** install the tool another way (apt, mise, a release binary).
+- **Snaps:** the image has no snapd ([Image Management - No snapd in the Image](Image-Management#no-snapd-in-the-image)); install the tool another way.
 
 **Verification:**
 
@@ -468,7 +588,7 @@ systemctl is-enabled udisks2.service
 # On the host - 1 means unprivileged user namespaces are restricted
 cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns
 
-# Inside a container built on 0.15.0+ - should report "masked"
+# Inside a session container - should report "masked"
 systemctl is-enabled apparmor.service
 ```
 

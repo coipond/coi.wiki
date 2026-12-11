@@ -77,7 +77,7 @@ Cleanup orders versions by a `-YYYYMMDD-HHMMSS` suffix on the alias (e.g. `mypro
 
 ```bash
 # Start a persistent session ([container] persistent = true in your
-# project config or profile — as of v0.10.0 there is no --persistent flag)
+# project config or profile — there is no --persistent flag)
 coi shell
 
 # Inside container: install your tools
@@ -130,6 +130,8 @@ apt update
 apt install -y your-tools
 pip install your-packages
 ```
+
+> **Note:** Coi pushes only the script file into the build container, as `/tmp/build.sh`, and runs it as root. Other files in the profile directory (helper scripts, data, version lists) are not copied, so a script that sources or reads them fails. The script also gets no environment from coi: variables such as `COI_APT_MIRROR` are not forwarded to it. Keep the script self-contained: embed the data in it, or generate one bundled script before you run `coi build`.
 
 Build and use:
 
@@ -184,7 +186,7 @@ coi image cleanup myproject- --keep 3
 
 ## Image Compression
 
-By default, Incus compresses images with gzip when publishing. For `coi build`, the algorithm is a config key (as of v0.10.0 — the `coi build --compression` flag was removed); `coi image publish` keeps its `--compression` flag as raw plumbing:
+By default, Incus compresses images with gzip when publishing. For `coi build`, the algorithm is a config key (`coi build` has no `--compression` flag); `coi image publish` sets it with its `--compression` flag:
 
 ```toml
 # Global, per-project, or per-profile — like all of [container]
@@ -231,6 +233,25 @@ Answering `y` triggers the build inline and continues into the session. Answerin
 
 See also [Profiles - Build Scripts](Profiles#build-scripts) for per-profile build configuration.
 
+## Base Image
+
+`coi build` builds `coi-default` from Ubuntu 26.04 LTS (`ubuntu:26.04`). To build it from another base, set `base`:
+
+```toml
+[container.build]
+base = "ubuntu:24.04"
+```
+
+An existing image keeps the base it was built from: run `coi build --force` to rebuild it from `ubuntu:26.04` or the `base` you set. A custom image builds on `coi-default` unless its `base` names another image (see [Build Configuration in Project Config](#build-configuration-in-project-config)).
+
+Coi imports each Ubuntu base it downloads as a local image with the alias `coi-ubuntu-<version>`, the base cache. After each build that creates an image, coi removes the base caches that no build still needs. This includes the build that `coi shell` or `coi run` starts from its prompt. Coi keeps the base cache for:
+
+- `ubuntu:26.04`, the default base
+- each `ubuntu:<version>` set as `[container.build] base` in your config or one of its profiles
+- the base recorded in `~/.coi/image-meta.json` for each image coi built, while that image exists
+
+A base cache that an instance was created from is kept. If its image has other aliases too, coi removes only the `coi-ubuntu-<version>` alias and keeps the image. Each removal prints a line such as `Removed unused Ubuntu base image 'coi-ubuntu-24.04'`. `coi build --all` cleans up once, at the end, if it built at least one image. When the cleanup fails, coi prints a warning and the build still succeeds.
+
 ## cloud-init
 
 The coi image is built from Ubuntu's cloud image but ships with **cloud-init disabled**: it ran on every container boot, ahead of the network, and slowed every start. Coi containers don't need it — Incus sets the hostname and the image brings its own DHCP network config.
@@ -250,9 +271,9 @@ The setting only affects newly built images. In an existing persistent container
 
 ## AppArmor Inside the Container
 
-Since 0.15.0 the coi image masks the guest's `apparmor.service`, so the profiles in the container's `/etc/apparmor.d` are not loaded. They add nothing to the sandbox's isolation: the container is confined by Incus's host-side AppArmor profile and seccomp either way, and `coi health` still checks that both are active.
+The coi image masks the guest's `apparmor.service`, so the profiles in the container's `/etc/apparmor.d` are not loaded. They add nothing to the sandbox's isolation: the container is confined by Incus's host-side AppArmor profile and seccomp either way, and `coi health` still checks that both are active.
 
-Most tools are unaffected. Docker loads its own `docker-default` profile, so `docker run` works and is confined as before, and Playwright's headless Chromium launches normally.
+Most tools are unaffected. Docker loads its own `docker-default` profile, so `docker run` works and stays confined, and Playwright's headless Chromium launches normally.
 
 What changes is unprivileged user namespaces for a non-root user, on hosts that restrict them (Ubuntu 24.04 and later, `kernel.apparmor_restrict_unprivileged_userns = 1`). There, the guest profiles were what allowed specific programs to create one. Without them:
 
@@ -261,9 +282,18 @@ What changes is unprivileged user namespaces for a non-root user, on hosts that 
 | Google Chrome / Chromium, own sandbox | Fails to start its sandbox | Run with `--no-sandbox` (the container is the sandbox); Playwright's headless default already does |
 | Rootless Podman / Buildah | Cannot set up the user namespace | Run them with `sudo`, or use Docker |
 | Flatpak | Cannot start apps | None inside the container |
-| Snaps installed in the container | May fail to start | Install the tool another way (apt, mise, a release binary) |
 
-Root inside the container is unaffected, as are hosts that do not restrict unprivileged user namespaces. The mask applies to images built with 0.15.0 or later (`coi build --force`); existing images and containers keep the old behavior until rebuilt.
+Root inside the container is unaffected, as are hosts that do not restrict unprivileged user namespaces. To get the mask into an existing image, run `coi build --force`; a persistent container keeps the image it was created from until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) and start a new session. The new container does not keep the packages and services of the old one (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
+
+## No snapd in the Image
+
+The Ubuntu base image ships snapd, which contacts the Snap Store as soon as a container starts. In `restricted` and `allowlist` modes the [security monitor](Security-Monitoring) could flag that connection and pause the container, if security monitoring is on (`[monitoring] enabled = true`, off by default; see [Enabling Security Monitoring](Security-Monitoring#enabling-security-monitoring)). So `coi build` removes snapd and pins it in apt: `snap` is not available, and apt does not install snapd or a package that needs it (such as Ubuntu's `firefox` and `chromium` packages). Install such tools another way (mise, a release binary).
+
+An existing image keeps snapd until you run `coi build --force`, and a persistent container until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) and start a new session (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
+
+## SSH Host Keys
+
+The image's `~/.ssh/known_hosts` holds the SSH host keys of github.com, gitlab.com and bitbucket.org. `coi build` gets them over HTTPS, not with `ssh-keyscan`, so the build makes no connection to port 22: the github.com keys from `https://api.github.com/meta`, the bitbucket.org keys from `https://bitbucket.org/site/ssh`, and the gitlab.com keys from the published keys built into coi. When a fetch fails or returns incomplete keys, that host gets the keys built into coi, and the build continues.
 
 ## Pre-installed Runtime Manager (mise)
 
@@ -281,10 +311,10 @@ Install additional runtimes inside your container or build script:
 ```bash
 mise use --global go@latest      # Install Go
 mise use --global ruby@3         # Install Ruby
-mise use node@22                 # Install Node.js 22 (per-project)
+mise use node@22                 # Install Node.js 22 (per-project, see below)
 ```
 
-Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically. Workspaces containing `mise.toml` or `.tool-versions` are automatically trusted inside the container (via `MISE_TRUSTED_CONFIG_PATHS`), so you do not need to run `mise trust` manually.
+Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically. Workspaces containing `mise.toml` or `.tool-versions` are automatically trusted inside the container (via `MISE_TRUSTED_CONFIG_PATHS`), so you do not need to run `mise trust` manually. With the default `[security]` settings, a `mise.toml`, `.mise.toml`, `mise.local.toml`, `.mise.local.toml` or `.tool-versions` at the workspace root that exists at session start is read-only in the container, so the per-project `mise use` above cannot change it there. To change it, see [Security Best Practices - Default Protected Paths](Security-Best-Practices#default-protected-paths).
 
 **Note:** System Node.js (v22 LTS) is retained for Claude CLI and core tooling alongside mise-managed runtimes.
 
@@ -328,7 +358,7 @@ The build output names each step (for example `[coi] Updating package lists...` 
 **Common causes and fixes:**
 
 - **Network issue during build** - The build runs inside a container with internet access. Check your internet connection and DNS resolution. If using a restrictive firewall, try temporarily switching to open mode.
-- **Slow or failing apt mirror** - To speed up builds you can point apt at a nearby Ubuntu mirror by exporting `COI_APT_MIRROR` (e.g. `COI_APT_MIRROR=http://azure.archive.ubuntu.com/ubuntu coi build`). If an apt step fails while a mirror is set, the build switches back to the standard Ubuntu archive for the rest of the build and retries, so a broken mirror slows a build down instead of failing it.
+- **Slow or failing apt mirror** - To speed up builds you can point apt at a nearby Ubuntu mirror by exporting `COI_APT_MIRROR` (e.g. `COI_APT_MIRROR=http://azure.archive.ubuntu.com/ubuntu coi build`). If an apt step fails while a mirror is set, the build switches back to the standard Ubuntu archive for the rest of the build and retries, so a broken mirror slows a build down instead of failing it. A mirror that keeps sending data very slowly counts as failing: while a mirror is set, each package list update and each package download step has a time limit of `COI_APT_MIRROR_TIMEOUT` seconds (default `300`), and past it the build switches to the standard Ubuntu archive. Only the download is limited, not the installation.
 - **Full disk or storage pool** - Check available space with `coi health` or `incus storage info default`. Free up space and retry.
 - **Custom build script error** - Run the script manually in a persistent container to debug:
 

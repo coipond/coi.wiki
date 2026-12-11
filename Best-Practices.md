@@ -10,7 +10,7 @@ Recommended patterns for getting the most out of Coi safely and efficiently, dra
 |----------|-----------------|
 | Code review, refactoring, writing tests | Ephemeral (default) |
 | Installing language runtimes or build tools | Persistent (`[container] persistent = true`) |
-| One session shared by several checkouts, or a workspace you plan to move | Persistent + `[container] session_name` ([Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name--v0111)) |
+| One session shared by several checkouts, or a workspace you plan to move | Persistent + `[container] session_name` ([Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name)) |
 | Long-running overnight tasks | Persistent |
 | Untrusted or unfamiliar codebase | Ephemeral — malicious container state is discarded on exit |
 | Parallel feature work | Ephemeral multi-slot (each slot isolated, same workspace) |
@@ -43,7 +43,7 @@ Match the network mode to your threat model:
 | Your own trusted project | `restricted` (default) | Internet for packages; no internal network access |
 | Third-party or unfamiliar repo | `allowlist` | Constrain egress to only the services the project needs |
 | Internal tooling that needs local services | `restricted` + `allow_local_network_access = true` | Only if you genuinely need cross-machine access |
-| Fully offline work or testing | `open` with monitoring | No egress filtering; rely on monitoring instead |
+| Fully offline work or testing | `open` with monitoring | No egress filtering except the cloud metadata endpoint (the block needs nftables plus passwordless sudo for `nft`; without them, set `block_metadata_endpoint = false`, see [Open Mode](Network-Isolation#open-mode)); rely on monitoring instead |
 
 When in doubt, start with `restricted`. If package managers fail, add the required registries to an allowlist config rather than switching to open.
 
@@ -51,7 +51,7 @@ When in doubt, start with `restricted`. If package managers fail, add the requir
 
 - **Enable monitoring for any project you did not write** — Set `[monitoring] enabled = true` in your global `~/.coi/config.toml` so it applies everywhere, then disable per-project only if you have a specific reason.
 - **Review the audit log after suspicious sessions** — `cat ~/.coi/audit/<container-name>.jsonl` before deleting the container. Once the container is gone, the audit log is the only record.
-- **Tune thresholds for large codebases** — Projects with many large files (ML datasets, compiled artifacts) may trigger the default 50MB read threshold legitimately. Increase `file_read_threshold_mb` to reduce false positives.
+- **Tune thresholds for large codebases** — Projects with many large files (ML datasets, compiled artifacts) may trigger the default read thresholds (50MB in one poll interval, or 10MB/s) legitimately. Increase `file_read_threshold_mb` and `file_read_rate_mb_per_sec` to reduce false positives.
 - **Do not disable `auto_pause_on_high`** — A paused container is recoverable (`coi unfreeze`). A killed process is not. Leave auto-pause enabled and investigate before resuming.
 
 ## Long-Running and Overnight Tasks
@@ -65,7 +65,7 @@ When in doubt, start with `restricted`. If package managers fail, add the requir
 max_duration = "8h"
 ```
 
-- Check `coi list` on return to see whether the container is still running or was killed by the security monitor
+- Check `coi list` on return to see whether the container is still running or was paused or killed by the [security monitor](Security-Monitoring#automated-response)
 
 ## Team and Shared Environments
 
@@ -98,10 +98,11 @@ git -c core.hooksPath=/dev/null commit --no-verify -m "ai: your message"
 
 ## Storage and Cleanup
 
+- Run `coi df` to see how much disk space Coi containers, images and saved sessions use, and how much of it `coi clean` can reclaim
 - Run `coi clean` periodically to remove stopped containers that were not cleanly deleted
 - Run `coi clean --orphans` if you notice nftables rule accumulation (especially if Docker is also running on the host)
 - Run `coi image cleanup myproject- --keep 3` to prune old custom image versions
-- Check storage pool health with `coi health` — it reports per-pool free space (warning at 80% usage) and, as of v0.11.1, each pool's driver: a `dir`-driver pool is flagged because every launch re-unpacks the full image (~5-6s per unpacked GB); recreate it with zfs/btrfs (re-running `install.sh` sets one up). On `dir` pools image size is a per-session cost, so lean images pay off twice
+- Check storage pool health with `coi health` — it reports each pool's free space and driver (when known); [System Health Check](System-Health-Check) lists the warning and failure thresholds. A `dir` pool is flagged because every launch re-unpacks the full image (~5-6s per unpacked GB); an LVM pool without a thin pool pays the same per-launch cost with a full logical-volume copy. Recreate a `dir` pool with a copy-on-write driver (zfs/btrfs), e.g. by re-running `install.sh`; for an LVM pool, recreate it with a copy-on-write driver or, for the `lvm` driver, with the Incus pool option `lvm.use_thinpool` enabled. On such pools image size is a per-session cost, so lean images pay off twice
 
 ## See Also
 

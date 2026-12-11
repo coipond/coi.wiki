@@ -1,4 +1,4 @@
-Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI coding tools (Claude Code, opencode, Codex, pi, omp, and more) inside isolated Incus system containers — with credential protection, network controls, and real-time security monitoring built in.
+Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI coding tools (Claude Code, opencode, opencode2, Codex, pi, omp, goose, and more) inside isolated Incus system containers — with network controls built in and opt-in real-time security monitoring. Your SSH keys and host environment variables (except `TERM`) stay out unless you pass them in.
 
 > **New to Coi?** Start with [Getting Started](Getting-Started) for a step-by-step walkthrough, then read [Architecture and Security Model](Architecture-and-Security-Model) to understand what Coi protects against and how.
 
@@ -16,14 +16,15 @@ Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI c
 - **[Best Practices](Best-Practices)** - Session modes, network selection, team workflows, and storage management
 - **[Configuration](Configuration)** - Config files, hierarchy, per-repo `.coi/config.toml`, full reference, and environment variables
 - **[Profiles](Profiles)** - Self-contained profile directories with build scripts, context files, and full config bundling
-- **[Supported Tools](Supported-Tools)** - Claude Code, opencode, Codex, pi, omp, and tool selection
+- **[Supported Tools](Supported-Tools)** - Claude Code, opencode, opencode2, Codex, pi, omp, goose, and tool selection
   - **[Sandbox Context](Sandbox-Context)** - The `~/SANDBOX_CONTEXT.md` / `.json` environment description and auto-context injection
-  - **[Adding New Tools](Adding-New-Tools)** - Implement the `Tool` interface to add a new AI assistant
+  - **[Adding New Tools](Adding-New-Tools)** - Declare a new AI assistant in `~/.coi/tools/<name>/tool.toml`, or implement the `Tool` interface
 - **[Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions)** - Understanding how containers and sessions work
 - **[Container Operations](Container-Operations)** - Container management and low-level operations
 - **[Snapshot Management](Snapshot-Management)** - Create checkpoints, rollback, and branch experiments
 - **[File Transfer](File-Transfer)** - Push/pull files between host and containers
 - **[Port Publishing](Port-Publishing)** - Publish container TCP ports on the host so agent-started services are reachable at `localhost:<port>`
+- **[Host-Side Credential Proxy](Host-Side-Credential-Proxy)** - Keep an API key on the host in a proxy that the container reaches through a host port or a forwarded socket
 - **[Tmux Automation](Tmux-Automation)** - Automate AI sessions with tmux commands
 - **[Headless Orchestration](Headless-Orchestration)** - Drive any supported tool from an external orchestrator with `coi tool spec`
 - **[Image Management](Image-Management)** - Create and manage custom images

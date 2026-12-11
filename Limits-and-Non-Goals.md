@@ -17,11 +17,11 @@ Coi does not try to:
 
 The workspace is mounted read-write. Only the paths in `protected_paths` (and `additional_protected_paths`) are read-only. The agent can change or delete every other file, and the change lands on your host.
 
-Files that host tools run on their own are not protected unless you add them. Examples: `.envrc`, `.pre-commit-config.yaml`. To protect more paths, see [Configuring Protected Paths](Security-Best-Practices#configuring-protected-paths).
+Files that host tools run on their own are not protected unless they are in `protected_paths` or `additional_protected_paths`. Example: `.envrc`. The host tool configs in the default `protected_paths`, such as `.pre-commit-config.yaml`, are protected only when they exist at session start: the agent can create an absent one. To protect more paths, see [Configuring Protected Paths](Security-Best-Practices#configuring-protected-paths).
 
 ### An Allowed Destination Can Receive Anything the Agent Can Read
 
-In `restricted` mode (the default), Coi blocks private networks and metadata endpoints and accepts all other traffic. Any public host can receive any file or credential the agent can read. Without `allowed_ports`, all ports are open. Only `allowlist` mode limits which hosts the agent can reach. See [Network Isolation](Network-Isolation).
+In `restricted` mode (the default), Coi blocks private networks and metadata endpoints and accepts all other traffic unless `dns_servers` or `allowed_ports` limit it. Any public host can receive any file or credential the agent can read. Only `allowlist` mode limits which hosts the agent can reach. See [Restricted Mode](Network-Isolation#restricted-mode-default), which also lists the settings that change these blocks.
 
 ### DNS Still Resolves in `restricted` Mode
 
@@ -31,11 +31,11 @@ In `restricted` mode (the default), Coi blocks private networks and metadata end
 
 ### Copied Tool Credentials Are Readable by the Agent's Processes
 
-Coi does not pass host environment variables into the container unless you list them in `forward_env`. But it copies the AI tool's own credential files in (for Claude Code, `~/.claude/.credentials.json`) and gives them to the `code` user. The agent, and every command it starts, runs as that user. The `code` user also has passwordless sudo for all commands in the Coi image. So any process the agent starts can read these credentials, and the same applies to every `forward_env`, `[[credentials]]` and `environment` value.
+Coi does not pass host environment variables into the container (except `TERM`) unless you list them in `forward_env`. But it copies in the credential files of the AI tool the session runs, if they exist on the host (for Claude Code, `~/.claude/.credentials.json`), and gives them to the user the AI tool runs as (`code` by default, set by `[incus] code_user`; root on an image without that user). The agent, and every command it starts, runs as that user. By default, the `code` user also has passwordless sudo for all commands in the Coi image; the built-in [`hardened` profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos) and `[security] passwordless_sudo = false` remove it. Either way, any process the agent starts can read these credentials, and the same applies to every `forward_env`, `[[credentials]]`, `[defaults.environment]` and profile `[environment]` value, and to the env vars that `[defaults.env_commands]` and profile `[env_commands]` set from host command output.
 
 ### Permission Prompts Are Bypassed
 
-The AI tool runs with its permission prompts bypassed by default (`permission_mode = "bypass"`; for Claude Code, `--permission-mode bypassPermissions`). Nobody approves a command before it runs. To approve commands yourself, set `permission_mode = "interactive"` ([Permission Mode](Supported-Tools#permission-mode)).
+The AI tool runs with its permission prompts bypassed by default (`permission_mode = "bypass"`; for Claude Code, `--permission-mode bypassPermissions`). Nobody approves a command before it runs. To approve commands yourself, set `permission_mode = "interactive"` ([Permission Mode](Supported-Tools#permission-mode)). This works for Claude Code, opencode, opencode2, Codex CLI and [goose](Supported-Tools#goose); pi and omp ignore the setting. The built-in `hardened` profile does not change this setting.
 
 ### Monitoring Is Off by Default and Only Matches Patterns
 
@@ -47,16 +47,17 @@ Before you trust Coi with a repository you did not write:
 
 - Use `allowlist` mode, or at least set `allowed_ports`, if the agent must not reach arbitrary hosts.
 - Turn on `[monitoring]` (and `[monitoring.nft]` for network detection).
-- Assume the tool credentials in the container can leak. Use a credential you can revoke.
+- Assume the tool credentials in the container can leak. Use a short-lived or scoped token where the provider supports it, and a credential you can revoke.
 - Add the workspace files your host tools run to `additional_protected_paths`.
 - Review workspace changes before you run them on the host.
+- If you watch the session and your tool supports it, set `permission_mode = "interactive"` to approve each command. This helps only if you read each command: a command that looks routine is easy to approve.
 - For an adversarial agent, put a VM or a dedicated host under Coi ([When a Container Is Not Enough](Threat-Model-Containment-Limits#when-a-container-is-not-enough)).
 
 ## See Also
 
 - [Threat Model: Containment Limits](Threat-Model-Containment-Limits) - The shared-kernel residual risk
 - [Architecture and Security Model](Architecture-and-Security-Model) - How the isolation layers fit together
-- [Network Isolation](Network-Isolation) - `restricted`, `allowlist` and `open` modes, `dns_servers`, `allowed_ports`
+- [Network Isolation](Network-Isolation) - `restricted`, `allowlist`, `open` and `learn` modes, `dns_servers`, `allowed_ports`
 - [Security Monitoring](Security-Monitoring) - What monitoring detects and how it responds
 - [Security Best Practices](Security-Best-Practices) - Protected paths and safe commit practices
 - [Profiles](Profiles) - The built-in `hardened` profile

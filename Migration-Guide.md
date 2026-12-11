@@ -2,6 +2,169 @@
 
 This page documents breaking changes between Coi versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
+# Upgrading to 0.19
+
+0.19.0 makes usage errors exit `2`, gives the default profile CPU, memory and process limits, keeps stopped persistent containers out of `coi clean`, refuses to start `open` mode when it cannot block the cloud metadata endpoint, and widens what the security monitor flags and what coi mounts read-only. Check any script that tests coi's exit codes or reads `coi container exec --capture` output.
+
+```bash
+coi update          # get the 0.19.0 binary
+coi version         # confirm 0.19.0
+```
+
+## Breaking: Commands
+
+- **Usage errors exit `2`** - a wrong number of arguments, an extra positional argument (now rejected by every command instead of ignored), an unknown flag, an unknown command and a mistyped subcommand (which printed help and exited `0`) all exit `2`. A flag value of the wrong type still exits `1`. `coi kill`, `coi persist` and `coi shutdown` still take any number of names. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
+- **A config load error prints only the error** - a config file that fails to load no longer prints the command's usage text before the `Error:` line; the exit code is still `5`. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
+- **`coi run` exits `124` when `max_duration` stops the container** - as `timeout(1)` does, whatever the command returned, and says so on stderr: `Command stopped: max_duration reached` (`Agent stopped: max_duration reached` with `--prompt`, `--prompt-file` or `--prompt-name`). See [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop).
+- **`coi clean` keeps stopped persistent containers** - also with `--force`, `--all` and `--pools`; add `--include-persistent` to delete them. See [Container Operations - Clean Up](Container-Operations#clean-up).
+- **`coi container exec --capture` reports the command's real stderr** - in `json` format the `stderr` field held the error text instead of the command's own output: `exit status N`, plus `: ` and the command's stderr when it wrote any, or coi's own message when coi cannot read the exit code. That text is now in a new `error` field. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
+- **Environment values are no longer on the host `incus` command line** - `coi shell`, `coi run` and `coi container exec` passed them as `--env KEY=VALUE`, readable by any host user with `ps`; they now go over stdin or a private temp file. A variable name that is not a shell name (e.g. `MY-VAR`) now fails, and an exec with variables needs `sh` in the image. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
+- **`coi tool spec` gives Claude the system prompt as `--append-system-prompt-file <file>`** - the previous `--append-system-prompt "$(cat …)"` failed at 128 KiB. See [Headless Orchestration - Flags](Headless-Orchestration#flags).
+
+## Breaking: Config and Profiles
+
+- **Default CPU, memory and process limits** - the default profile sets `[limits.cpu] allowance = "50%"`, `[limits.memory] limit = "80%"` (soft) and `[limits.runtime] max_processes = 10000`. A persistent container gets them on its next `coi shell` or `coi run`. Set `"100%"`, `"100%"` and `0` to lift them. See [Resource and Time Limits - When Limits Apply](Resource-and-Time-Limits#when-limits-apply).
+- **A project profile cannot use a built-in profile's name, and `context` in a project profile is ignored** - rename a project profile named `default` or `hardened`; put `context` in a profile under `~/.coi/profiles`. See [Profiles - Directory Structure](Profiles#directory-structure) and [Profiles - Context Files](Profiles#context-files).
+
+## Breaking: Network Isolation
+
+- **`open` mode fails to start when it cannot block the cloud metadata endpoint** - `coi shell`, `coi run`, `coi container start` and `coi container launch` ran with 169.254.0.0/16 reachable when nft was unusable. Fix nft (`coi health --fix`) or set `block_metadata_endpoint = false`. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
+- **`coi container launch` and `coi container start` set eth0 anti-spoofing on coi containers** - `coi container launch` sets the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`) before the first boot, as `coi shell` does, and fails in `restricted` and `allowlist` mode when they cannot be set (`open` mode warns). `coi container start` sets them only on a stopped container in those two modes, and refuses a running or frozen one that lacks them. An `open`-mode container they launch no longer reaches siblings on the bridge. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what those keys block.
+
+## Breaking: Security Monitor
+
+- **`auto_kill_on_critical` pauses a persistent container instead of deleting it** - `coi list` shows `Reason: monitor:<threat>`; then `coi unfreeze` or `coi kill` it. Non-persistent containers are still deleted. See [Security Monitoring - Automated Response](Security-Monitoring#automated-response).
+- **The monitor flags writes to tool credential files in root's home** - a HIGH threat that pauses the session, as in the `code` user's home; a `sudo <tool> login` now pauses too. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+- **`coi monitor` checks connections with the session's `[network]` and `[monitoring]` settings** - not the current directory's, so it flags and permits what the session monitor does. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+
+## Breaking: Containers and Protected Paths
+
+- **A persistent container does not start when a `[[mounts]]` source now resolves elsewhere** - point the path back or re-create the container. See [Configuration - Mounting Additional Files](Configuration#mounting-additional-files).
+- **Host tool configs that host tools run or load without a prompt are read-only in the container when present** - edit them on the host, or opt out with `writable_paths`. See [Security Best Practices - Default Protected Paths](Security-Best-Practices#default-protected-paths) for the paths (the rows from `.pre-commit-config.yaml` on).
+
+## Breaking: Audit Log
+
+- **The audit log holds policy records, also without monitoring** - filter threat events with `.category != "policy"`. See [Audit Log - Policy Decision Records](Audit-Log#policy-decision-records).
+
+# Upgrading to 0.18
+
+0.18.0 makes config files strict, renames the tmux setting, changes what the security monitor flags and checks the NIC anti-spoofing of reused persistent containers. Fix your config files first: coi no longer loads a file with an unknown or removed key.
+
+```bash
+coi update          # get the 0.18.0 binary
+coi version         # confirm 0.18.0
+coi build --force   # rebuild the image (needed for the /tmp size limit)
+```
+
+## Breaking: Config
+
+- **Config files refuse unknown keys** - `~/.coi/config.toml`, `$COI_CONFIG` and a project `.coi/config.toml` fail to load and name each unknown key, as profiles already did. Removed sections fail too: delete `[network.logging]`. See [Configuration](Configuration).
+- **`[shell] use_tmux` is renamed to `[shell.tmux] enabled`** - the old key fails to load:
+
+  ```toml
+  # Before
+  [shell]
+  use_tmux = false
+
+  # After
+  [shell.tmux]
+  enabled = false
+  ```
+
+- **Removed config-shaped flags fail as plain unknown flags** - `--tmux`, `--tool`, `--image`, `--persistent`, `coi build --compression` and `coi shutdown --timeout` no longer print a migration hint. For their config replacements, see [Config-Shaped CLI Flags Were Removed](#1-config-shaped-cli-flags-were-removed); `--tmux` maps to `[shell.tmux] enabled`.
+
+## Breaking: Commands
+
+- **`coi list` rejects positional arguments** - `coi list foo` exits `2` instead of ignoring `foo`. Filter with `--running`, `--stopped` or `--status`. See [Container Operations - List Containers](Container-Operations#list-containers).
+
+## Breaking: Network Isolation
+
+- **`restricted` and `allowlist` modes need NIC anti-spoofing on `eth0`, also on a reused persistent container** - the egress rules depend on the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). coi sets the missing keys when `coi shell` or `coi run` restarts a stopped container, and refuses to start when it cannot (for example on a macvlan or unmanaged `eth0`): use a bridged `eth0` or `network.mode = "open"`. It also refuses a running container, or one named with `--container`, that lacks them. `open` mode still only warns. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what the keys block.
+  - Running container: stop it with `coi container stop <name>`, then run `coi shell` or `coi run` again.
+  - `--container`: stop the container, then set the keys yourself, or run without `--container`. For an `eth0` inherited from a profile: `incus config device override <name> eth0 security.ipv4_filtering=true security.mac_filtering=true security.port_isolation=true`. For an `eth0` already defined on the container: `incus config device set <name> eth0 security.ipv4_filtering=true security.mac_filtering=true security.port_isolation=true`.
+
+## Breaking: Security Monitor
+
+- **In `restricted` and `allowlist` mode, a connection attempt the firewall rejects is a WARNING, not a HIGH threat** - it no longer pauses the container. This covers the checks for a private address, an address outside the allowlist and a suspicious port; the CRITICAL checks (such as the metadata endpoint) are not affected. When coi cannot get the container's IP address, rejected attempts stay HIGH. Rejected attempts to `[monitoring] rejected_burst_threshold` (default 10) distinct destinations within `rejected_burst_window_sec` (default 60) seconds are HIGH. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **Writes to persistence and credential files are flagged** - the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file coi copies into that home. A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+
+## Notes
+
+- **Right-click no longer opens tmux's menu** - a right-click goes to the program in the pane, Shift+right-click reaches the terminal's menu, and the wheel still scrolls. Set `[shell.tmux] right_click_menu = true` to keep tmux's menu. A persistent container that already ran a 0.18.0 session gets the menu back only after its tmux server restarts: stop it with `coi container stop <name>` and start a new session.
+- **The `hardened` profile uses `allowlist` network mode** - with a default host list; `coi profile info hardened` shows it. See [Profiles - Built-in `hardened` Profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos).
+- **`/tmp` files are no longer removed after one hour unused** - `[limits.disk] tmp_max_age` (default `"7d"`) and `tmp_max_size` (default `"4GiB"`) replace that rule; `"0"` turns a limit off. The size limit needs an image rebuilt with `coi build --force`; a persistent container keeps its image until it is recreated. See [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
+- **Session start fails when a protected path cannot be protected** - `coi shell` and `coi run` stop with an error instead of continuing without that path protected. See [Security Best Practices - How It Works](Security-Best-Practices#how-it-works).
+- **`coi container exec --capture` keeps the command's exit code** - an Incus error no longer collapses it to `1` or prefixes the JSON `stderr`. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
+
+# Upgrading to 0.17
+
+0.17.0 changes network isolation and what the security monitor flags, reuses persistent containers by default and builds the image from Ubuntu 26.04 LTS by default. The image changes reach only images built with 0.17.0.
+
+```bash
+coi update          # get the 0.17.0 binary
+coi version         # confirm 0.17.0
+coi build --force   # rebuild the image (default base Ubuntu 26.04, no snapd)
+```
+
+## Breaking: Network Isolation
+
+- **`open` mode blocks the cloud metadata endpoint** - 169.254.0.0/16 is rejected by default. Set `block_metadata_endpoint = false` to reach it. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
+- **`restricted` and `allowlist` modes block Tailscale and CGNAT addresses** - `100.64.0.0/10` is treated as a private network. To reach a peer, use `[[network.hosts]]` or `allow_local_network_access = true`. See [Static Host Entries - Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability).
+
+## Breaking: Security Monitor
+
+- **LAN connections are flagged in `restricted` mode** - as they already were in `allowlist` mode. Destinations the firewall allows are not flagged. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **LAN connections are no longer flagged in `open` mode** - use `restricted` or `allowlist` mode to have them detected. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **I/O alerts count workspace I/O where possible** - installing packages or pulling images no longer counts as a large workspace read. Where coi cannot tell the two apart, the alert says "container I/O". See [Security Monitoring - Filesystem Threats](Security-Monitoring#filesystem-threats).
+
+## Breaking: Containers and the Image
+
+- **Persistent containers are reused when config does not say otherwise** - a container made persistent (for example with `coi persist`) is restarted and kept instead of being replaced. Set `[container] persistent = false` for the old behavior. See [Container Lifecycle and Sessions - Slot Allocation](Container-Lifecycle-and-Sessions#slot-allocation).
+- **Restarting a persistent container applies the current `[limits]`** - limits set by hand with `incus config` are replaced. Move them into `[limits]`. See [Resource and Time Limits - When Limits Apply](Resource-and-Time-Limits#when-limits-apply).
+- **`coi build` uses Ubuntu 26.04 LTS** - an existing image keeps its base until rebuilt. To stay on 24.04, set `[container.build] base = "ubuntu:24.04"`. See [Image Management - Base Image](Image-Management#base-image).
+- **The image no longer includes snapd** - takes effect after `coi build --force`. See [Image Management - No snapd in the Image](Image-Management#no-snapd-in-the-image).
+
+## Breaking: Commands and Config
+
+- **`coi kill`, `coi shutdown` and `coi attach` reject arguments they used to ignore** - each of these exits `2` before it touches a container: `coi kill --slot` and `coi shutdown --slot` (the flag was ignored), `coi kill --all <name>` and `coi shutdown --all <name>` (the names were ignored and every container was killed or shut down), and `coi attach <name> --slot N` (the name was ignored). To target a slot, use `<alias>-<N>` or the container name. See [Container Operations - Kill Containers](Container-Operations#kill-containers).
+- **An alias ending in `-<N>` means the alias** - `app-2` is no longer read as slot 2 of `app` when an alias with that full name exists. See [Container Lifecycle and Sessions - Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots).
+- **`coi run` passes everything after the command to the command** - put coi flags before the command. See [Container Operations - Running Sessions Non-Interactively](Container-Operations#running-sessions-non-interactively-coi-run).
+- **`coi clean --orphans` only removes network interfaces coi created** - remove older leftovers with `sudo ip link delete <veth>`. See [Troubleshooting - Leftover Veth Interfaces Not Removed](Troubleshooting#leftover-veth-interfaces-not-removed).
+- **`coi file pull` refuses symlinks on every Incus version** - pull the target path instead. See [File Transfer - Pull Files from Container](File-Transfer#pull-files-from-container).
+- **An invalid `[ports]` section in a config file is an error** - config files get the same checks as profiles. See [Port Publishing - Troubleshooting](Port-Publishing#troubleshooting).
+
+# Upgrading to 0.16
+
+0.16.0 changes the default image: it installs OpenCode v2 (`opencode2`) instead of OpenCode v1 (`opencode`). This reaches only images built with 0.16.0.
+
+```bash
+coi update          # get the 0.16.0 binary
+coi version         # confirm 0.16.0
+coi build --force   # rebuild the image
+```
+
+## Breaking: The Image Ships opencode2 Instead of opencode
+
+The default `[container.build] agents` set is now `claude`, `opencode2`, `pi`. To keep using OpenCode v1 (`[tool] name = "opencode"`), add `"opencode"` to `agents` before you rebuild:
+
+```toml
+[container.build]
+agents = ["claude", "opencode2", "pi", "opencode"]
+```
+
+To move to v2, set `[tool] name = "opencode2"`. See [Supported Tools - opencode2](Supported-Tools#opencode2-opencode-v2).
+
+## Other Breaking Changes
+
+- **`default` and `hardened` profiles can't be deleted** - `coi profile delete` refuses both names. See [Profiles - Delete a Profile](Profiles#delete-a-profile).
+- **`coi file push -r` no longer merges into an existing directory** - it follows the same destination rules as `coi file pull`. See [File Transfer](File-Transfer#push-files-to-container).
+- **Project config can't forward host secrets** - `forward_env` and `[ssh] forward_agent = true` in a repo's `.coi/` config are ignored. Set them in `~/.coi/config.toml` or a profile under `~/.coi/profiles/`. See [Container Lifecycle and Sessions - Environment Variable Forwarding](Container-Lifecycle-and-Sessions#environment-variable-forwarding).
+
+## Notes
+
+- **opencode data moves out of the workspace** - opencode's session data is now stored on the host under `~/.coi/tool-data/<tool>/`. Data an older coi kept in the workspace (`.local/share/opencode/`, `.local/state/opencode/`) is moved once, to the first of opencode or opencode2 that runs on that workspace. If the move fails, coi warns and the data stays in the workspace. See [Supported Tools - opencode](Supported-Tools#opencode).
+- **Recover opencode v1 history that opencode2 took** - if opencode2 runs first on a workspace, it takes that data and opencode starts with no sessions. 0.17.0 moves the data to opencode only, so opencode2 never takes it ([coi #947](https://github.com/coipond/coi/pull/947)). If opencode2 on 0.16.0 already took it, the v1 sessions are in `~/.coi/tool-data/opencode2/<workspace-hash>/share/`: copy `opencode.db*` from there to `~/.coi/tool-data/opencode/<workspace-hash>/share/`, with no session running, to use them with opencode again.
+
 # Upgrading to 0.15
 
 0.15.0 has one breaking change, in the image: the guest `apparmor.service` is masked, so the AppArmor profiles inside the container are no longer loaded. It reaches only images built with 0.15.0 (`coi build --force`); existing images keep the old behavior until rebuilt.
@@ -14,7 +177,7 @@ coi build --force   # rebuild the image to pick up the image changes
 
 ## Breaking: Guest AppArmor Profiles Are Not Loaded
 
-Docker and Playwright are unaffected. On hosts that restrict unprivileged user namespaces (Ubuntu 24.04+), a non-root user inside the container can no longer use Chrome's own sandbox (use `--no-sandbox`), rootless Podman or Buildah (use `sudo`, or Docker), or Flatpak; snaps installed in the container may fail to start. See [Image Management - AppArmor Inside the Container](Image-Management#apparmor-inside-the-container).
+Docker and Playwright are unaffected. On hosts that restrict unprivileged user namespaces (Ubuntu 24.04+), a non-root user inside the container can no longer use Chrome's own sandbox (use `--no-sandbox`), rootless Podman or Buildah (use `sudo`, or Docker), or Flatpak; snaps installed in the container may fail to start. See [Image Management - AppArmor Inside the Container](Image-Management#apparmor-inside-the-container). Images built with a coi release after 0.16.0 have no snapd ([No snapd in the Image](Image-Management#no-snapd-in-the-image)).
 
 ## New in 0.15 (No Action Needed)
 
@@ -32,7 +195,7 @@ coi version         # confirm 0.12.0
 
 ## New in 0.12 (Opt-in, No Action Needed)
 
-- **Switch AI tools in one persistent container** — point two profiles at the same `[container] session_name` (both `persistent = true`) and each re-enters that same box under its own `[tool] name`; the new tool's credentials are seeded on first switch. See [Running a different AI tool in the same container](Container-Lifecycle-and-Sessions#running-a-different-ai-tool-in-the-same-container-v012).
+- **Switch AI tools in one persistent container** — point two profiles at the same `[container] session_name` (both `persistent = true`) and each re-enters that same box under its own `[tool] name`; the new tool's credentials are seeded on first switch. See [Running a different AI tool in the same container](Container-Lifecycle-and-Sessions#running-a-different-ai-tool-in-the-same-container).
 - **Headless "fire and forget" prompt runs** — `coi run --prompt` / `--prompt-file` / `--prompt-name` runs the agent to completion on a predefined prompt and exits with its status code; register reusable prompts in a `[prompts]` table. See [Headless Orchestration](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt).
 - **Config/profile symmetry** — a `[mounts]` block works in both the flat `[[mounts]]` and nested `[[mounts.default]]` form in either top-level config or a profile (copy it between them verbatim), and `env_command_timeout` is now settable at a [profile](Profiles)'s root.
 - **[`coi tool spec`](Headless-Orchestration)** — print a tool's launch command + env for an external orchestrator to run (with `--continue` / `--resume-id` / `--resume-latest`).
@@ -73,7 +236,7 @@ model = "opus"
 model = "opus"          # alias like "opus", or a full ID like "claude-opus-4-8"
 ```
 
-The old location is no longer accepted: a profile `config.toml` with a root `model` now fails schema validation, and a global `[defaults] model` is silently ignored. The value is passed through to Claude Code verbatim as `ANTHROPIC_MODEL`.
+The old location is no longer accepted: a profile `config.toml` with a root `model` now fails schema validation, and a global `[defaults] model` fails to load as an unknown key. The value is passed through to Claude Code verbatim as `ANTHROPIC_MODEL`.
 
 ## Notes
 
@@ -82,7 +245,7 @@ The old location is no longer accepted: a profile `config.toml` with a root `mod
 
 # Upgrading from 0.9 to 0.10
 
-0.10 completes a single principle: the configuration hierarchy is exactly `defaults → user config ($COI_CONFIG) → project config → profile` — nothing else. All config-shaped CLI flags and both legacy env-var config layers are gone. Using a removed flag fails with a migration hint naming the exact replacement key, so `coi update` + running your usual command tells you precisely what to move where.
+0.10 completes a single principle: the configuration hierarchy is exactly `defaults → user config ($COI_CONFIG) → project config → profile` — nothing else. All config-shaped CLI flags and both legacy env-var config layers are gone. Through 0.17, a removed flag failed with a migration hint naming the exact replacement key; from 0.18.0 it fails as an unknown flag, so use the table below to find the replacement.
 
 ```bash
 coi update          # get the 0.10 binary
@@ -98,7 +261,7 @@ coi health --verbose
 |--------------|----------------------------------------------------------|
 | `--image` | `[container] image = "..."` |
 | `--persistent` | `[container] persistent = true` |
-| `--tmux` / `--tmux=false` | `[shell] use_tmux = true/false` |
+| `--tmux` / `--tmux=false` | `[shell.tmux] enabled = true/false` |
 | `--tool <name>` | `[tool] name = "..."` (a per-tool [profile](Profiles) carries the tool's whole setup) |
 | `coi build --compression` | `[container.build] compression = "..."` |
 | `coi shutdown --timeout` | `[container] shutdown_timeout = <seconds>` |
@@ -179,14 +342,25 @@ In `network.mode = "allowlist"`, egress to an allowed host is now limited to TCP
 
 ### 6. Stricter IPv6 / Boot-Time Network Enforcement
 
-IPv6 egress is now blocked host-side (previously a container-reversible sysctl), the boot-time network block fails closed in restricted/allowlist mode, and bridge NIC anti-spoofing + port isolation block container-to-container and host-gateway traffic. These only surface if something relied on the previous gaps; legitimate egress is unaffected.
+When coi creates a container, it sets NIC anti-spoofing and port isolation on its bridged `eth0` (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). These block source IP/MAC spoofing and container-to-container traffic.
+
+In `restricted` and `allowlist` mode:
+
+- IPv6 egress is blocked host-side, so the container cannot re-enable it with a sysctl.
+- The boot-time network block fails closed.
+- The egress rules also filter traffic to the host itself, including the bridge gateway.
+- When coi cannot set the keys on a new container (for example on a macvlan or unmanaged `eth0`), `coi shell` and `coi run` stop with an error. Use a bridged `eth0` or `network.mode = "open"`. For a reused persistent container, see [Upgrading to 0.18](#upgrading-to-018).
+
+A setup notices these changes if it used IPv6 egress, container-to-container or host-gateway traffic, or egress during boot before the mode's rules are in place, or if its `eth0` cannot take the keys.
+
+In `open` mode, coi does not need the keys: when it cannot set them on a new container, it only warns.
 
 ## New in 0.9 (Opt-in, No Action Needed)
 
 - **`[[sockets]]`** — forward arbitrary host Unix sockets into the container (credential-broker building block). See [Configuration](Configuration); gated by `coi trust`.
 - **`[defaults.env_commands]`** — mint short-lived secrets by running a host command at session start and injecting its stdout as an env var. **Trusted-scope config only.** See [Configuration](Configuration).
 - **`coi trust` / `coi untrust` / `coi trust --list`** — manage approvals for out-of-workspace mounts and forwarded sockets.
-- **`coi audit`** — stream the structured (JSON Lines) threat-event audit log for a session. See [Audit Log](Audit-Log).
+- **`coi audit`** — stream the structured (JSON Lines) audit log for a session. See [Audit Log](Audit-Log).
 - **pi tool support** — `coi shell --tool pi` (in 0.10+ the flag is gone: set `[tool] name = "pi"` instead). See [Supported Tools](Supported-Tools).
 - **Stronger monitoring** — host-side fanotify file monitoring, Sigma + runtime-loadable exec-pattern detection (`coi update patterns`), fork-bomb / spawn-rate detection, UID-namespace isolation per container.
 - **`coi profile create default`** scaffolds a documented starter config.

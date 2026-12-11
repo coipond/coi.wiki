@@ -16,7 +16,7 @@ Windows support via WSL2 is experimental and not officially tested. Linux or mac
 Incus requires a Linux kernel - LXC (Linux Containers) is a Linux kernel feature. On macOS, a Linux VM is needed to run Incus.
 
 - **On Linux**: Coi uses Incus directly. No Colima, no VM layer.
-- **On macOS**: [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) provides a lightweight Linux VM where Incus runs. As of v0.11.1 Coi handles each VM's UID-mapping quirks automatically (including OrbStack's FUSE-backed macOS share, which gets a `raw.idmap` mapping instead of idmapped mounts).
+- **On macOS**: [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) provides a lightweight Linux VM where Incus runs. Coi handles each VM's UID-mapping quirks automatically (including OrbStack's FUSE-backed macOS share, which gets a `raw.idmap` mapping instead of idmapped mounts). The rare host folder Coi mounts that still cannot do idmapped mounts needs `[incus] disable_shift` (see [Manual Override](macOS-Setup-Guide#manual-override)).
 
 If you are on Linux, there is no Colima involved. See the [macOS Setup Guide](macOS-Setup-Guide) for macOS-specific instructions.
 
@@ -27,7 +27,7 @@ If you are on Linux, there is no Colima involved. See the [macOS Setup Guide](ma
 **After setup:** `cd your-project && coi shell` - same simplicity as running Claude Code directly, but with:
 
 - ✅ Automatic file ownership (no permission issues)
-- ✅ Credential isolation (your SSH keys stay safe)
+- ✅ Host credential isolation (your SSH keys stay out unless you pass them in)
 - ✅ Session save/resume (continue later)
 - ✅ Parallel sessions (multiple workspaces/slots)
 - ✅ Clean environment (no host pollution)
@@ -65,20 +65,23 @@ With this enabled, if your project is at `/home/user/projects/my-app`, it is mou
 
 ## Can I Use Docker and Docker Compose Inside Coi?
 
-**Yes.** Coi automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. Docker and Docker Compose work out of the box without any additional configuration (unless Docker support is disabled via `[container] docker = false`, `[security] reduce_kernel_surface`, or the built-in `hardened` profile).
+**Yes, with `coi-default` (the image [`coi build`](Image-Management#base-image) builds) and images built on it.** Coi automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. Docker and Docker Compose then work out of the box without any additional configuration, and Docker commands work without `sudo`: the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership. `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false` and the built-in `hardened` profile turn Docker support off.
 
-Docker commands also work without `sudo` - the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership.
+With any other image, Docker, Docker Compose and access without `sudo` depend on what its own build installs and configures (see [Image Management - Creating Custom Images](Image-Management#creating-custom-images)).
 
 If Docker commands fail, verify that:
 
-1. Your Coi image was built with the latest `coi build`
-2. You are using `coi shell` (not raw `incus exec`)
+1. None of the settings above turns Docker support off
+2. Your image has Docker installed: `coi-default` built with the latest `coi build`, an image built on it, or an image whose own build installs Docker
+3. You are using `coi shell` (not raw `incus exec`)
 
 ## How Do I Add Extra Context Files (Agents, Rules, Configs) Into My Container?
 
-Use `[[mounts.default]]` in your config to mount host directories into the container. The key rule is: mount subdirectories, not the parent config directory (e.g., mount `~/.claude/skills`, not `~/.claude`).
+Use `[[mounts.default]]` in your config to mount host directories into the container. The key rule is: mount subdirectories, not the parent config directory (e.g., mount `~/.claude/commands`, not `~/.claude`).
 
-See the [Configuration - Mounting Additional Files](Configuration#mounting-additional-files) section for full examples, common patterns (Claude skills/commands/plugins, opencode agents), and security guidance.
+For skills, use [`[tool] skills`](Configuration#installing-skills-skills) instead of a mount: it works for every built-in tool, and coi skips the install when a mount overlaps the tool's skills directory.
+
+See the [Configuration - Mounting Additional Files](Configuration#mounting-additional-files) section for full examples, common patterns (Claude commands/plugins, opencode agents), and security guidance.
 
 ## Why Run an AI Agent Locally Instead of in the Cloud?
 
@@ -97,10 +100,12 @@ Running in the cloud adds latency, requires syncing files, and complicates acces
 Coi supports multiple AI coding tools through its extensible tool interface. Currently supported:
 
 - **Claude Code** (default) - Anthropic's CLI agent
-- **opencode** - open-source AI coding agent
+- **opencode** - open-source AI coding agent (v1, opt-in at image build)
+- **opencode2** - OpenCode v2
 - **pi** - open-source AI coding agent
 - **codex** - OpenAI's Codex CLI (opt-in at image build)
-- **omp** - Oh My Pi
+- **omp** - Oh My Pi (opt-in at image build)
+- **goose** - open-source coding agent (opt-in at image build)
 
 Coming soon:
 
